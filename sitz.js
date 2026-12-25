@@ -144,18 +144,25 @@ function schritt(now) {
 /* ---------- der Name des anderen: klein neben der Figur, auf Schulterhöhe ----------
    Er wandert mit dem Blick mit und nimmt die Seite mit mehr Platz. Reicht der Platz auf keiner Seite, bleibt er weg: Über oder auf der
    Figur steht er nie, und der Punktestand oben nennt ihn ohnehin. */
-const tafel = $('gegName'); let tText = '', tBreit = 0, tRechts = true, tLage = '';
+const tafel = $('gegName'); let tText = '', tBreit = 0, tHoch = 0, tRechts = true, tLage = '';
 const jetzt = (x, y) => { P3.set(SEITE + x * mass, S.TABLE_Y + y * mass, KANTE).project(S.cam); return { x: (P3.x + 1) / 2 * S.view.W, y: (1 - P3.y) / 2 * S.view.H, z: P3.z }; };
 function schild() {
   const m = S.M(), name = m && m.mode === 'online' && S.net.opp ? S.net.oppName : '';
   if (!name || document.querySelector('.ov.open') || $('app').classList.contains('bare') || S.replay()) { if (!tafel.hidden) tafel.hidden = true; return; }
-  if (name !== tText || tafel.hidden) { tafel.textContent = tText = name; tafel.hidden = false; tBreit = tafel.offsetWidth; tLage = ''; }
-  const h = hoehe() * 0.6, neigt = schau ? eng(-schau[0] * 0.5, -17, 17) / mass : 0, l = jetzt(-BREIT + Math.min(0, neigt), h), r = jetzt(BREIT + Math.max(0, neigt), h), W = S.view.W, y = r.y, RAND = 8;
-  const passtR = W - r.x - RAND, passtL = l.x - RAND;
-  if ((tRechts ? passtR : passtL) < tBreit && (tRechts ? passtL : passtR) >= tBreit) tRechts = !tRechts;
+  if (name !== tText || tafel.hidden) { tafel.textContent = tText = name; tafel.hidden = false; tBreit = tafel.offsetWidth; tHoch = tafel.offsetHeight / 2; tLage = ''; }
+  const neigt = schau ? eng(-schau[0] * 0.5, -17, 17) / mass : 0, W = S.view.W, RAND = 8, kn = [$('btnEmo'), $('btnReplay')].filter((b) => !b.hidden).map((b) => b.getBoundingClientRect());
+  /* Schulterhöhe zuerst, dann etwas tiefer, wo die Arme breiter sind; die runden Knöpfe am rechten Rand bleiben frei */
+  let ok = false, x = 0, y = 0;
+  for (const [hh, b] of [[0.6, BREIT], [0.42, BREIT + 8]]) {
+    const l = jetzt(-b + Math.min(0, neigt), hoehe() * hh), r = jetzt(b + Math.max(0, neigt), hoehe() * hh); y = r.y;
+    if (y < S.view.oben + 14 || y > S.view.H * 0.8 || r.z >= 1) continue;
+    const ende = Math.min(W, ...kn.filter((q) => q.top < y + tHoch && q.bottom > y - tHoch).map((q) => q.left)), rechts = ende - r.x - RAND >= tBreit, links = l.x - RAND >= tBreit;
+    if (!rechts && !links) continue;
+    if (!(tRechts ? rechts : links)) tRechts = !tRechts;
+    ok = true; x = tRechts ? r.x : l.x - tBreit; break;
+  }
   tafel.classList.toggle('fort', akt.mood !== 'ruhig' && akt.mood !== 'zielt');      // jubelt oder winkt sie, gehört ihr der Platz
-  const ok = (tRechts ? passtR : passtL) >= tBreit && y > S.view.oben + 14 && y < S.view.H * 0.8 && r.z < 1;
-  const k = ok ? Math.round(tRechts ? r.x : l.x - tBreit) + 'px,' + Math.round(y) + 'px' : 'weg';
+  const k = ok ? Math.round(x) + 'px,' + Math.round(y) + 'px' : 'weg';
   if (k !== tLage) { tLage = k; tafel.style.visibility = ok ? '' : 'hidden'; if (ok) tafel.style.transform = 'translate(' + k + ') translateY(-50%)'; }
 }
 window.__sitz = {

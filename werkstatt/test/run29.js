@@ -18,7 +18,7 @@ await A.screenshot({path:'/tmp/menu.png'});
 for(const [p,n] of [[A,'samsung'],[B,'ios']]){await p.click('#mApp');ok('Anleitung '+n,await p.evaluate(n=>[...document.querySelectorAll('#appInfo [data-g]')].every(e=>e.hidden!==(e.dataset.g===n)),n));await p.screenshot({path:'/tmp/app-'+n+'.png'});await p.click('#appBack')}
 await A.click('#mOnline');await until([A],async()=>/Warte/.test((await st(A)).t));const a=await st(A);await A.screenshot({path:'/tmp/lobby-neu.png'});
 ok('Erstes Mal: Raum mit Code',/^[a-z0-9]{6}$/.test(a.code)&&a.path==='/crokinole/'&&a.list.length===0,a.code);
-await B.click('#mOnline');await B.fill('#codeIn','xy');await B.click('#codeForm button');ok('Falscher Code abgelehnt',(await B.textContent('#toast')).includes('sechs'));
+await B.click('#mOnline');await B.fill('#codeIn','xy');await B.click('#codeForm button');await B.waitForTimeout(200);ok('Falscher Code abgelehnt',(await B.textContent('#toast')).includes('sechs'));
 await B.fill('#codeIn',a.code.toUpperCase().replace(/^(...)/,'$1 '));await B.click('#codeForm button');
 ok('Code eintippen verbindet',await until([A,B],async()=>await inM(A)&&await inM(B)));
 await until([A,B],async()=>false,6);let sa=await st(A),sb=await st(B);ok('Beide merken sich den Raum',sa.list[0]?.code===a.code&&sb.list[0]?.code===a.code&&sb.ck.includes(a.code),JSON.stringify(sb.list)+sb.ck);
