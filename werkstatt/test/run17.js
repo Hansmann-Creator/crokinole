@@ -14,8 +14,8 @@ const THREE_FILE = path.resolve(__dirname, '../vendor/node_modules/three/build/t
   let ok = true; const need = (c, m) => { if (!c) { ok = false; console.log('FAIL', m); } };
   const A = await mk(), B = await mk();
   // B is practising when A starts waiting: B is offered to join and taps once
-  await B.click('#mSolo'); await step(B, 30);
-  await A.click('#mOnline'); for (let i = 0; i < 12; i++) { await step(A, 6); await step(B, 6); }
+  await B.click('#mNeu'); await B.click('#mSolo'); await step(B, 30);
+  await A.click('#mNeu'); await A.click('#mOnline'); for (let i = 0; i < 12; i++) { await step(A, 6); await step(B, 6); }
   const chip = await B.evaluate(() => [document.getElementById('joinChip').hidden, window.__crok.M()]); console.log('chip while practising:', chip);
   need(chip[0] === false && chip[1] === null, 'a practising phone is offered to join, not pulled in');
   await B.click('#joinChip');

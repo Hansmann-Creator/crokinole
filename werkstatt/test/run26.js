@@ -42,7 +42,7 @@ const { open, step, shot } = require('./browser2.js');
   need(await page.evaluate(() => document.getElementById('menu').classList.contains('open')), 'menu opens');
   await page.mouse.click(8, 8); await step(page, 2);
   need(await page.evaluate(() => !document.getElementById('menu').classList.contains('open') && !!window.__crok.M()), 'a tap beside the menu closes it and the match goes on');
-  await page.click('#btnMenu'); await page.click('#mHelp'); await page.mouse.click(8, 8); await step(page, 2);
+  await page.click('#btnMenu'); await page.click('#mMehr'); await page.click('#mHelp'); await page.mouse.click(8, 8); await step(page, 2);
   need(await page.evaluate(() => document.getElementById('menu').classList.contains('open') && !document.getElementById('help').classList.contains('open')), 'a tap beside the help leads back to the menu');
   await page.click('#menu .card h1'); need(await page.evaluate(() => document.getElementById('menu').classList.contains('open')), 'a tap on the card itself does not close it');
   const bad = errs.filter((e) => !/ERR_FAILED/.test(e)); if (bad.length) { ok = false; console.log(bad); }

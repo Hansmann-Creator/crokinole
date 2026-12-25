@@ -18,12 +18,12 @@ const THREE_FILE = path.resolve(__dirname, '../vendor/node_modules/three/build/t
   const settle = async () => { await until('moving'); await until('aim'); await step(4); };
   await step(3); await pic('y0-menu');
   // help page
-  await page.click('#mHelp'); need(await ov() === 'help', 'help opens');
+  await page.click('#mMehr'); await page.click('#mHelp'); need(await ov() === 'help', 'help opens');
   const help = await page.evaluate(() => { const h = document.getElementById('helpText'); return { heads: [...h.querySelectorAll('h3')].map((e) => e.textContent), scroll: h.scrollHeight > h.clientHeight, probe: document.getElementById('helpProbe').hidden, fits: document.getElementById('helpBack').getBoundingClientRect().bottom <= innerHeight }; });
   console.log('help', help); need(help.heads.length >= 6 && help.probe && help.fits, 'help has its sections, scrolls, and the back button is on screen');
   await pic('y1-help'); await page.click('#helpBack'); need(await ov() === 'menu', 'back to the menu');
   // tutorial
-  await page.click('#mTut'); await until('aim'); await step(5);
+  await page.click('#mMehr'); await page.click('#mTut'); await until('aim'); await step(5);
   let t = await tut(); console.log('1', t.head); need(t.shown && t.step === 0 && /1 von 4/.test(t.head), 'tutorial starts with the flick');
   await pic('y2-tut1');
   const lay = await page.evaluate(() => { const a = document.getElementById('tut').getBoundingClientRect(), p = window.__crok.discPx(), h = window.__crok.toScreen(0, 0, 0); return { tutBottom: a.bottom, hole: h.y, disc: p.y }; });
@@ -49,7 +49,7 @@ const THREE_FILE = path.resolve(__dirname, '../vendor/node_modules/three/build/t
   const end = await page.evaluate(() => ({ T: window.__crok.T(), tut: document.getElementById('tut').hidden, kraft: document.getElementById('app').classList.contains('tutor'), banner: document.getElementById('banner').textContent, toast: document.getElementById('toast').textContent }));
   console.log('end', end); need(end.T === null && end.tut && !end.kraft && /Geschafft/.test(end.banner) && /Hilfe/.test(end.toast), 'hitting it ends the tutorial; practice goes on');
   // leaving in the middle
-  await page.click('#btnMenu'); await page.click('#mTut'); await until('aim'); await page.click('#tutSkip');
+  await page.click('#btnMenu'); await page.click('#mMehr'); await page.click('#mTut'); await until('aim'); await page.click('#tutSkip');
   need(await page.evaluate(() => window.__crok.T() === null && document.getElementById('tut').hidden), 'the tutorial can be ended at any time');
   console.log('errors', errs); need(!errs.length, 'no errors'); console.log(ok ? 'ok' : 'FAILED');
   await browser.close(); process.exit(ok ? 0 : 1);

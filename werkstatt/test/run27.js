@@ -16,7 +16,7 @@ const THREE_FILE = path.resolve(__dirname, '../vendor/node_modules/three/build/t
     copies: r ? r.w.discs.map((d) => [d.owner, d.st, +d.x.toFixed(3), +d.z.toFixed(3)]).sort().join(';') : '', real: c.world().discs.filter((d) => d.st === 0 && d !== c.G.aimDisc).map((d) => [d.owner, +d.x.toFixed(3), +d.z.toFixed(3)]).sort().join(';') }; });
   const A = await mk(), B = await mk();
   // ---- practising
-  await A.click('#mSolo'); await step(A, 40);
+  await A.click('#mNeu'); await A.click('#mSolo'); await step(A, 40);
   let s = await st(A); need(!s.btn, 'no replay button before the first shot');
   // two shots, so that the second one has something to hit: both must stay inside (a valid practice shot stays on the board)
   await A.evaluate(() => { const c = window.__crok, d = c.G.aimDisc, L = Math.hypot(d.x, d.z); c.launch(d, -d.x / L * 62, -d.z / L * 62, 0); });
@@ -38,7 +38,7 @@ const THREE_FILE = path.resolve(__dirname, '../vendor/node_modules/three/build/t
   need(!s.on && !s.tag && s.btn, 'it ends by itself and can be asked for again');
   need(end === s.real.split(';').map((q) => { const v = q.split(','); return [v[0], 0, v[1], v[2]].join(','); }).join(';'), 'the replay ends exactly where the real discs lie');
   // ---- two phones
-  await A.click('#btnMenu'); await A.click('#mSets button:nth-child(3)'); await B.click('#mSets button:nth-child(5)'); await A.click('#mOnline');                    // B has just opened the page: it sits down by itself
+  await A.click('#btnMenu'); await A.click('#mStein'); await A.click('#mSets button:nth-child(3)'); await A.click('.mBlatt:not([hidden]) .mZu'); await B.click('#mStein'); await B.click('#mSets button:nth-child(5)'); await B.click('.mBlatt:not([hidden]) .mZu'); await A.click('#mNeu'); await A.click('#mOnline');                    // B has just opened the page: it sits down by itself
   const info = (p) => p.evaluate(() => { const c = window.__crok, M = c.M(); return M ? { v: M.v, seat: c.seat(), turn: M.turn, g: c.G.phase, aim: !!c.G.aimDisc } : null; });
   let a, b;
   for (let i = 0; i < 60; i++) { await step(A, 6); await step(B, 6); a = await info(A); b = await info(B); if (a && b && a.aim && b.aim) break; }

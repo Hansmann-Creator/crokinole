@@ -46,7 +46,7 @@ const { open, step, shot } = require('./browser2.js');
   need(h.list.length === 2 && h.list[0].pts[0] === 2 && h.list[0].pts[1] === 6 && h.list[1].pts[0] === 5, 'the rematch is its own entry, newest first');
   // the page in the menu
   await page.evaluate(() => { document.getElementById('roundMenu').click(); }); await step(page, 5);
-  await page.click('#mHist'); await step(page, 5);
+  await page.click('#mMehr'); await page.click('#mHist'); await step(page, 5);
   const ui = await page.evaluate(() => ({ open: document.getElementById('hist').classList.contains('open'), sum: document.getElementById('histSum').textContent, n: document.querySelectorAll('.hEntry').length,
     first: document.querySelector('.hEntry .hTop b').textContent, who: document.querySelector('.hEntry .hWho').textContent, hole: !!document.querySelector('.hEntry .hWho .ic-hole'), rounds: [...document.querySelectorAll('.hEntry')[1].querySelectorAll('.hRounds b')].map((b) => b.textContent),
     fits: document.getElementById('histBack').getBoundingClientRect().bottom <= innerHeight }));

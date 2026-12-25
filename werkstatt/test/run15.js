@@ -25,7 +25,7 @@ const THREE_FILE = path.resolve(__dirname, '../vendor/node_modules/three/build/t
   const info = (page) => page.evaluate(() => { const c = window.__crok, M = c.M(); return M ? { id: M.id, v: M.v, mode: M.mode, seat: c.seat(), turn: M.turn, round: M.round, left: M.left, tw: M.tw, pts: M.pts, phase: M.phase, g: c.G.phase, aim: !!c.G.aimDisc, st: JSON.stringify(c.packState().discs), dev: c.net.dev, opp: !!c.net.opp } : { none: true, status: c.net.status, lobby: document.getElementById('lobbyText').textContent }; });
   const A = await mk('A'), B = await mk('B');
   await A.screenshot({ path: path.resolve(__dirname, '../shots/m0-menu.png') });
-  await A.click('#mOnline'); await both([A, B], 5);
+  await A.click('#mNeu'); await A.click('#mOnline'); await both([A, B], 5);
   console.log('A alone in the lobby:', (await info(A)).lobby);
   await A.screenshot({ path: path.resolve(__dirname, '../shots/m1-lobby.png') });
   // the second phone only has the page open: it joins by itself

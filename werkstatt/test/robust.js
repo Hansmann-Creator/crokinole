@@ -17,7 +17,7 @@ const teile = {
     for (const knopf of ['#mLocal', '#mTisch']) {
       const c = await kontext(b); let p = await seite(c); ok(knopf + ': anfangs nichts zum Weiterspielen', await p.evaluate(() => document.getElementById('mResume').hidden));
       await p.evaluate(() => document.getElementById('menu').click()); ok('Tipp neben das Menü lässt es ohne laufendes Spiel offen', await p.evaluate(() => document.getElementById('menu').classList.contains('open')));
-      await p.click(knopf); await lauf(p, 60);
+      await p.click('#mNeu'); await p.click(knopf); await lauf(p, 60);
       for (let i = 0; i < 3; i++) { await p.evaluate(() => { const k = window.__crok, d = k.G.aimDisc, l = Math.hypot(d.x, d.z); k.launch(d, -d.x / l * 100, -d.z / l * 100, 0); }); await lauf(p, 700); await p.evaluate(() => { if (document.getElementById('pass').classList.contains('open')) document.getElementById('passGo').click(); }); await lauf(p, 60); }
       const bild = () => p.evaluate(() => { const k = window.__crok, m = k.M(); return JSON.stringify([m.v, m.turn, m.left, m.tw, m.pts, !!m.tisch, k.packState().discs]); });
       const vor = await bild(); await p.close(); p = await seite(c);
@@ -27,10 +27,10 @@ const teile = {
       ok('beendete Partie wird nicht mehr angeboten', await p.evaluate(() => document.getElementById('mResume').hidden)); ok('keine Skriptfehler', !p.fehler.length, p.fehler.join()); await c.close();
     }
     const c = await kontext(b); await c.addInitScript(() => localStorage.setItem('crokinole.settings.v5', JSON.stringify({ ver: 6, set: 77, sens: 'x', mu: null, e: 80, modus: 'quatsch', fig: 'constructor' })));
-    const p = await seite(c); await p.click('#mSolo'); await lauf(p, 60); ok('kaputte Einstellungen: Spiel läuft trotzdem', await p.evaluate(() => window.__crok.settings.set === 0 && window.__crok.settings.sens === 100 && window.__crok.G.phase === 'aim') && !p.fehler.length, p.fehler.join()); await c.close();
+    const p = await seite(c); await p.click('#mNeu'); await p.click('#mSolo'); await lauf(p, 60); ok('kaputte Einstellungen: Spiel läuft trotzdem', await p.evaluate(() => window.__crok.settings.set === 0 && window.__crok.settings.sens === 100 && window.__crok.G.phase === 'aim') && !p.fehler.length, p.fehler.join()); await c.close();
   },
   async grafik(b) {
-    const c = await kontext(b), p = await seite(c); await p.click('#mSolo');
+    const c = await kontext(b), p = await seite(c); await p.click('#mNeu'); await p.click('#mSolo');
     const hell = () => p.evaluate(async () => { const k = window.__crok; for (let i = 0; i < 45; i++) { k.tick(1 / 60); k.render(); } const gl = document.getElementById('gl').getContext('webgl2'), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, a = new Uint8Array(W * H * 4); k.render(); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, a); let s = 0; for (let i = 0; i < a.length; i += 4) s += a[i] + a[i + 1] + a[i + 2]; return s / W / H / 3; });
     const vor = await hell(); await p.evaluate(async () => { const x = document.getElementById('gl').getContext('webgl2').getExtension('WEBGL_lose_context'); x.loseContext(); await new Promise((r) => setTimeout(r, 300)); x.restoreContext(); await new Promise((r) => setTimeout(r, 500)); });
     const nach = await hell(); ok('Bild nach verlorenem Grafikspeicher wie vorher', vor > 10 && Math.abs(vor - nach) < vor * 0.03, vor.toFixed(1) + ' / ' + nach.toFixed(1)); ok('keine Skriptfehler', !p.fehler.length, p.fehler.join()); await c.close();

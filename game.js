@@ -1107,12 +1107,13 @@ function applySet(i) {                         // the discs on the table change 
   const S = SETS[i], root = document.documentElement.style;
   for (const d of world.discs) { const m = meshes.get(d.id); if (m) m.material = discMat(d.owner); }
   S.hud.forEach((h, k) => { root.setProperty('--p' + k, h); COL[k] = [1, 3, 5].map((q) => parseInt(h.slice(q, q + 2), 16)).join(','); });
+  $('mSteinBild').src = 'ui/pair' + settings.set + '.webp';
   for (const b of $('mSets').children) b.setAttribute('aria-pressed', String(+b.dataset.set === settings.set));
   if (M) scoreHud();
 }
 const mineDisc = () => G.phase === 'aim' && !!G.aimDisc && (!M || (M.phase === 'play' && G.aimDisc.owner === seat));
 const OVS = ['menu', 'lobby', 'pass', 'round', 'help', 'hist', 'info', 'appInfo', 'nameKarte'];
-function openOv(id) { for (const o of OVS) $(o).classList.toggle('open', o === id); }
+function openOv(id) { if (id === 'menu' && !$('info').classList.contains('open')) menuBlatt(null); for (const o of OVS) $(o).classList.toggle('open', o === id); }
 const closeOv = () => openOv(null);
 const lockSliders = (on) => { $('mu').disabled = on; $('rest').disabled = on; };
 
@@ -1493,7 +1494,7 @@ const lokal = {
   }
 };
 const resumeUi = () => {                       // which match goes on: after a reload that may be an older one on this device alone, not the last one with the other phone
-  const st = M ? null : lokal.da(), an = M ? M.mode === 'online' : false; $('mResume').hidden = !M && !st;
+  const st = M ? null : lokal.da(), an = M ? M.mode === 'online' : false; $('mResume').hidden = !M && !st; $('mNeuText').textContent = M || st ? 'Neue Partie' : 'Spielen';
   if (M || st) $('mResumeSub').textContent = an ? 'auf zwei Geräten' : (M || st).ki ? 'gegen den Computer' : (M || st).geteilt ? 'Geteilt, an diesem Gerät' : (M || st).tisch ? 'Am Tisch, an diesem Gerät' : 'Im Wechsel, an diesem Gerät';
 };
 function loadState(st) {
@@ -1769,8 +1770,8 @@ function linkLobby() {
 }
 function lobbyUi() {
   const wer = rooms.name(net.code) || 'Mitspieler', sub = $('mOnlineSub'), n = net.peers.filter((p) => !p.sameTab && p.kind === 'viewer').length;
-  $('mOnline').classList.toggle('pulse', net.waiting);
-  sub.textContent = net.waiting ? wer + ' wartet schon: tippen, und es geht los' : net.link ? (n ? (wer === 'Mitspieler' ? 'Dein Mitspieler' : wer) + ' hat das Spiel gerade offen' : rooms.list.length ? 'zwei Geräte, mit ' + (wer === 'Mitspieler' ? 'deinem Mitspieler' : wer) : 'zwei Geräte, einmal verbinden genügt') : net.status === 'none' ? 'In dieser Ansicht nicht verfügbar' : net.status === 'connecting' ? 'Verbindung wird aufgebaut …' : n ? (n === 1 ? 'Eine weitere Person hat die Seite gerade offen' : n + ' weitere Personen haben die Seite offen') : 'Live gegeneinander, jeder an seinem Gerät';
+  $('mOnline').classList.toggle('pulse', net.waiting); $('mRuf').hidden = !net.waiting; $('mRufSub').textContent = wer + ' wartet schon auf dich';
+  sub.textContent = net.waiting ? wer + ' wartet schon: tippen, und es geht los' : net.link ? (n ? (wer === 'Mitspieler' ? 'Dein Mitspieler' : wer) + ' hat das Spiel gerade offen' : rooms.list.length ? 'mit ' + (wer === 'Mitspieler' ? 'deinem Mitspieler' : wer) : 'einmal verbinden genügt') : net.status === 'none' ? 'In dieser Ansicht nicht verfügbar' : net.status === 'connecting' ? 'Verbindung wird aufgebaut …' : n ? (n === 1 ? 'Eine weitere Person hat die Seite gerade offen' : n + ' weitere Personen haben die Seite offen') : 'Live gegeneinander, jeder an seinem Gerät';
   if (!$('lobby').classList.contains('open')) return;
   $('lobbyModus').textContent = net.gast ? '' : 'Modus „' + Modi.MODI[settings.modus].name + '“. ' + Modi.MODI[settings.modus].kurz;
   if (net.link) return linkLobby();
@@ -2148,6 +2149,16 @@ click('btnFull', () => { settings.voll = !isFull(); saveSettings(); toggleFull()
 click('btnSound', () => { settings.sound = !settings.sound; saveSettings(); snd.setOn(settings.sound); setSoundIcon(); if (settings.sound) snd.ui(); });
 click('btnClear', () => { G.tw = 0; G.shots = 0; G.streak = 0; hud(); clearBoard(); });
 click('btnMenu', () => { net.fresh = false; $('joinChip').hidden = true; resumeUi(); $('sensPanel').hidden = true; openOv('menu'); lobbyUi(); });
+/* The start menu shows the figure and one or two buttons. Everything to choose lies in sheets on top of it: 'neu', 'steine', 'mehr'. */
+function menuBlatt(name) {
+  $('mBlaetter').hidden = !name; for (const b of $('mBlaetter').children) { b.hidden = b.dataset.b !== name; b.scrollTop = 0; }
+  if (name === 'steine') $('mSteinSatz').textContent = 'Der Unterschied ist nur das Aussehen.' + (M ? ' Die Wahl gilt ab der nächsten Partie.' : '');
+}
+click('mNeu', () => menuBlatt('neu')); click('mStein', () => menuBlatt('steine')); click('mMehr', () => menuBlatt('mehr'));
+for (const b of document.querySelectorAll('.mZu')) b.addEventListener('click', () => { snd.resume(); snd.ui(); menuBlatt(null); });
+$('mBlaetter').addEventListener('click', (e) => { if (e.target === $('mBlaetter')) menuBlatt(null); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('mBlaetter').hidden) menuBlatt(null); });
+click('mRuf', () => net.enter(true));
 click('mResume', () => { const st = M ? null : lokal.da(); if (st) lokal.weiter(st); else if (M && M.phase !== 'play') showRound(); else closeOv(); });
 click('mSolo', startSolo);
 click('mTut', startTutorial);
@@ -2258,7 +2269,7 @@ showSliders();
 function setBare(on) { $('app').classList.toggle('bare', on); $('bareBack').hidden = !on; if (on) { $('sensPanel').hidden = true; emoOffen(false); if (G.mode !== 'flick') setMode('flick'); } }      // with the mode button gone, flicking is what a finger does
 SETS.forEach((S, i) => {
   const b = document.createElement('button'), sw = document.createElement('img'); b.type = 'button'; b.dataset.set = i; sw.src = 'ui/pair' + i + '.webp'; sw.alt = '';
-  b.append(sw, S.art + ', ' + S.who.join(' gegen ')); b.addEventListener('click', () => { snd.resume(); settings.set = i; saveSettings(); if (!M) applySet(i); else for (const x of $('mSets').children) x.setAttribute('aria-pressed', String(+x.dataset.set === i)); });
+  b.append(sw, S.art + ', ' + S.who.join(' gegen ')); b.addEventListener('click', () => { snd.resume(); settings.set = i; saveSettings(); if (!M) applySet(i); else { $('mSteinBild').src = 'ui/pair' + i + '.webp'; for (const x of $('mSets').children) x.setAttribute('aria-pressed', String(+x.dataset.set === i)); } });
   $('mSets').appendChild(b);
 });
 click('btnReplay', askReplay);

@@ -69,6 +69,7 @@
 <link rel="modulepreload" href="regung.js">
 <link rel="modulepreload" href="modell.js">
 <link rel="modulepreload" href="tisch.js">
+<link rel="modulepreload" href="computer.js">
 <script>
 /* Auch die eigene Figur schon jetzt; sie ist die größte Datei. */
 (function () { try { var f = (JSON.parse(localStorage.getItem('crokinole.settings.v5') || '{}').fig) || 'frida', l; if (!/^[a-z]{3,10}$/.test(f)) return; l = document.createElement('link'); l.rel = 'modulepreload'; l.href = (f === 'fuchs' || f === 'oskar' ? 'film-' : 'modell-') + f + '.js'; document.head.appendChild(l); } catch (e) { /* kommt später */ } })();
@@ -435,7 +436,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 #menu{overflow-x:hidden}.mWrap{position:relative}
 .d-stroh{right:calc(var(--sr) + 12px);top:calc(var(--st) + 74px);width:48px;height:67px;background-image:url(ui/schmuck/strohstern.webp);transform-origin:50% 0;animation:dPendel 9s ease-in-out infinite}
 #mSteine{position:relative}#mSteine .d-zweig2{z-index:1;right:-15px;top:-17px;width:52px;height:29px;transform:scaleX(-1) rotate(6deg)}
-#menu .mTaste{position:relative}#mOnline .d-schleife{left:-13px;top:-13px;width:52px;height:41px;background-image:url(ui/schmuck/schleife.webp);transform:rotate(-16deg)}
+#menu .mTaste{position:relative}#mNeu .d-schleife{left:-13px;top:-13px;width:52px;height:41px;background-image:url(ui/schmuck/schleife.webp);transform:rotate(-16deg)}
 /* die Zettel */
 .card{position:relative}#app.weihnacht .card::before{content:"";position:absolute;z-index:1;pointer-events:none;left:-14px;top:-24px;width:112px;height:65px;background:center/100% 100% no-repeat url(ui/schmuck/gesteck.webp);filter:drop-shadow(0 3px 3px rgba(40,18,4,.45))}
 #app.weihnacht :is(#help,#appInfo) .card::before{left:auto;right:8px;top:-13px;width:46px;height:64px;background-image:url(ui/schmuck/strohstern.webp)}
@@ -544,7 +545,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 .mGo.pulse{animation:none}.mGo.pulse .kringel{animation:kreis 1.2s ease-in-out infinite}
 @keyframes kreis{50%{opacity:.35}}
 /* Startmenü: ein Titelbild. Oben das Logo, in der Mitte sitzt die gewählte Figur groß am Tisch (Pfeile oder Wischen wechseln
-   sie), unten die Steine und die Knöpfe. Gold, dunkler Rand und dicke Kante der Knöpfe kommen vom Logo. */
+   sie), unten höchstens zwei Knöpfe und zwei leise. Alles, was man wählt, liegt in Blättern (.mBlatt), die von unten kommen. Gold, dunkler Rand und dicke Kante der Knöpfe kommen vom Logo. */
 #menu{display:none;padding:calc(var(--st) + 10px) calc(var(--sr) + 18px) calc(var(--sb) + 8px) calc(var(--sl) + 18px);overflow:hidden;
   background:linear-gradient(rgba(52,18,7,.92),rgba(52,18,7,.6) 14%,rgba(52,18,7,0) 31%),linear-gradient(rgba(40,14,5,0) 52%,rgba(40,14,5,.74) 70%,rgba(40,14,5,.9))}
 #menu.open{display:block}
@@ -566,17 +567,16 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 #mFigur button[aria-pressed=true]::after{background:#ffc93f;transform:scale(1.5)}
 .mUnten{flex:none;width:100%;display:flex;flex-direction:column;gap:10px}
 /* die Steine liegen in einer Leiste aus Ahorn, die Wahl in einer Mulde */
-#mSteine{padding:3px 3px 5px;border:3px solid #2e1104;border-radius:20px;background:url(ui/mapleBig.webp) center/110% 170% #dcb57c;box-shadow:inset 0 2px 0 rgba(255,246,222,.75),0 4px 10px rgba(10,3,0,.45)}
+#mSteine{margin-top:8px;padding:5px;border:3px solid #2e1104;border-radius:20px;background:url(ui/mapleBig.webp) center/110% 170% #dcb57c;box-shadow:inset 0 2px 0 rgba(255,246,222,.75),0 4px 10px rgba(10,3,0,.45)}
 #mSets{display:grid;grid-template-columns:repeat(5,1fr);gap:0}
-#mSteine p{margin:4px 0 0;text-align:center;white-space:nowrap;font:500 13px/16px "Fredoka","Arial Rounded MT Bold",system-ui,sans-serif;color:#5a2c10}#nSteine{font-weight:600;color:#3d1a08}
-#mSets button{position:relative;height:46px;padding:0;border:0;border-radius:14px;background:none;font-size:0}
-#mSets img{position:relative;display:block;width:50px;height:37px;margin:0 auto;transition:transform .2s}
+#mSets button{position:relative;height:58px;padding:0;border:0;border-radius:14px;background:none;font-size:0}
+#mSets img{position:relative;display:block;width:min(58px,100%);height:auto;margin:0 auto;transition:transform .2s}
 #mSets button[aria-pressed=true]{background:rgba(74,28,8,.62);box-shadow:inset 0 2px 5px rgba(30,8,0,.7),0 1px 0 rgba(255,246,222,.6)}
 #mModus{display:grid;grid-template-columns:1fr 1fr 1fr 44px;border-radius:16px;background:rgba(40,14,5,.72);box-shadow:inset 0 2px 5px rgba(20,6,0,.7),0 1px 0 rgba(255,220,180,.18)}
 #mModus button{min-height:44px;padding:0;border:0;background:none;color:#eac9a0;font-weight:500;font-size:16px;border-radius:16px;white-space:nowrap}
 #mModus [aria-pressed=true]{color:#43190a;font-weight:600;background:url(ui/mapleBig.webp) center/160% 190% #dcb57c;box-shadow:0 2px 4px rgba(15,3,0,.6),inset 0 1px 0 rgba(255,250,232,.75)}
 #mInfo{display:grid;place-items:center}#mInfo .iZch{width:24px;height:24px;font-size:16px;background:#ffeccb;color:#5a2410}
-#mModusKurz{margin:-5px 0 0;min-height:17px;font:500 13.5px/17px "Fredoka","Arial Rounded MT Bold",system-ui,sans-serif;text-align:center;color:#f3dcb8;text-shadow:0 1px 3px rgba(20,6,0,.8)}
+#mModusKurz{margin:-3px 0 2px;min-height:17px;font:500 13.5px/17px "Fredoka","Arial Rounded MT Bold",system-ui,sans-serif;text-align:center;color:#f3dcb8;text-shadow:0 1px 3px rgba(20,6,0,.8)}
 #infoRegeln{margin:4px 0 14px;text-align:left;font-size:18px;line-height:1.25}#infoRegeln dt{font-size:21px;color:var(--i0)}#infoRegeln dd{margin:0 0 9px}
 #roundWie{margin:6px 0 2px;font-size:18px;line-height:1.2;color:var(--cream)}#lobbyModus:empty{display:none}
 .hRounds{flex-wrap:wrap}.hRounds span{min-width:52px}
@@ -587,18 +587,34 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 #menu .mTaste.haupt b{font-weight:700;font-size:24px}#menu .mTaste.haupt small{font-size:13.5px;color:#6b3208}
 #menu .mTaste:active{transform:translateY(3px);filter:brightness(.95)}
 #menu .mTaste[disabled]{filter:saturate(.35) brightness(.8)}
-#mOnline.pulse{animation:mRuf 1.2s ease-in-out infinite}@keyframes mRuf{50%{filter:brightness(1.12)}}
-#mResume:not([hidden])~#mOnline{min-height:58px;border-radius:20px;color:#ffeccb;background:linear-gradient(#8a4423,#6a2e14 60%,#5a2410);box-shadow:inset 0 2px 0 rgba(255,205,160,.35),inset 0 -5px 0 #3f1708,0 4px 10px rgba(10,3,0,.45)}
-#mResume:not([hidden])~#mOnline b{font-weight:600;font-size:19px}#mResume:not([hidden])~#mOnline small{color:#eac9a0}
-.mZwei{display:flex;gap:10px}.mZwei .mTaste{flex:1;min-width:0}#menu .mZwei .mTaste{padding-left:2px;padding-right:2px;white-space:nowrap}#menu .mZwei .mTaste b{font-size:17px}@media (max-width:384px){#menu .mZwei .mTaste b{font-size:min(16px,4.4vw)}}
-#menu .links{display:flex;gap:0;margin:0}
-#menu .links button{flex:1;min-height:44px;padding:0;border:0;background:none;font-weight:500;font-size:16px;color:#f3dcb8;text-decoration:none}
+#mOnline.pulse,#mRuf{animation:mRuf 1.2s ease-in-out infinite}@keyframes mRuf{50%{filter:brightness(1.12)}}
+/* ein goldener Knopf genügt: was darunter steht, tritt zurück */
+#menu :is(#mRuf,#mResume):not([hidden])~.haupt{min-height:56px;border-radius:20px;color:#ffeccb;background:linear-gradient(#8a4423,#6a2e14 60%,#5a2410);box-shadow:inset 0 2px 0 rgba(255,205,160,.35),inset 0 -5px 0 #3f1708,0 4px 10px rgba(10,3,0,.45)}
+#menu :is(#mRuf,#mResume):not([hidden])~.haupt b{font-weight:600;font-size:19px}#menu #mRuf:not([hidden])~#mResume small{color:#eac9a0}
+#menu .mLeise{display:flex;gap:10px}
+#menu .mLeise button{flex:1;height:48px;padding:0;display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:16px;background:rgba(40,14,5,.55);color:#ffe9c4;font-weight:500;font-size:17px}
+#menu .mLeise img{width:42px;height:31px}#menu .mLeise svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+/* die Blätter: dunkles Holz, unten am Rand; daneben tippen schließt sie, die Figur bleibt darüber zu sehen */
+#mBlaetter{position:absolute;z-index:4;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:calc(var(--st) + 10px) calc(var(--sr) + 10px) calc(var(--sb) + 10px) calc(var(--sl) + 10px);background:rgba(25,8,2,.3)}
+.mBlatt{position:relative;width:100%;max-width:420px;max-height:100%;overflow-y:auto;touch-action:pan-y;display:flex;flex-direction:column;gap:10px;padding:14px 16px 16px;border:3px solid #2e1104;border-radius:26px;background:linear-gradient(#5d2812,#431a0a);box-shadow:inset 0 2px 0 rgba(255,205,160,.3),0 10px 34px rgba(10,3,0,.6);animation:mBlatt .22s ease-out}
+@keyframes mBlatt{from{transform:translateY(26px);opacity:0}}
+.mBlatt h2{margin:0 44px;text-align:center;font:600 23px/1.2 "Fredoka","Arial Rounded MT Bold",system-ui,sans-serif;color:#ffe9b0}
+.mBlatt h3{margin:4px 0 -4px;text-align:center;font:500 14.5px/1.2 "Fredoka","Arial Rounded MT Bold",system-ui,sans-serif;color:#eac9a0}
+#menu .mZu{position:absolute;right:6px;top:6px;width:44px;height:44px;padding:0;border:0;background:none;display:grid;place-items:center;color:#ffe9c4}.mZu svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+.mDrei{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#menu .mDrei .mTaste{min-height:0;padding:7px 2px 11px;border-radius:18px;white-space:nowrap}#menu .mDrei b{font-size:min(16px,4.3vw)}#menu .mDrei small{font-size:min(12.5px,3.4vw)}
+.mDrei svg{display:block;width:40px;height:40px;margin:0 auto 2px;fill:none;stroke:#ffe0ae;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.mDrei .k{stroke:#ffc93f;stroke-width:2.4}
+#menu .mZeile{width:100%;min-height:48px;padding:0 14px;border:0;border-radius:15px;background:rgba(25,8,2,.42);color:#ffe9c4;font-weight:500;font-size:17px}
+#menu .mZeile:active,#menu .mLeise button:active{filter:brightness(1.25)}
+.mPaar{display:flex;gap:8px}#menu .mPaar .mZeile{flex:1;padding:0 4px;white-space:nowrap;font-size:min(16.5px,4.5vw)}
+.mSatz{margin:0;text-align:center;font:500 14.5px/1.35 "Fredoka","Arial Rounded MT Bold",system-ui,sans-serif;color:#eac9a0}.mSatz b{font-weight:600;font-size:17px;color:#ffeccb}
+#menu .links{display:flex;flex-direction:column;gap:8px}
 @media (max-height:760px) and (orientation:portrait){
   .mWrap h1 img{width:min(150px,22vh)}#mRaum{bottom:58px}#nFigur{font-size:26px;line-height:30px}
-  .mUnten{gap:7px}#mSteine p{margin-top:2px;font-size:12.5px}#mSets button{height:38px}#mSets img{width:43px;height:32px}
-  #menu .mTaste{min-height:52px;padding:4px 10px 8px}#menu .mTaste.haupt{min-height:62px}#menu .mTaste.haupt b{font-size:21px}#menu .links button{min-height:40px}
+  .mUnten{gap:8px}#menu .mTaste{min-height:52px;padding:4px 10px 8px}#menu .mTaste.haupt{min-height:62px}#menu .mTaste.haupt b{font-size:21px}
+  .mBlatt{gap:8px;padding:10px 14px 13px}#menu .mZeile{min-height:44px}
 }
-#mStand{margin:-8px 0 0;text-align:center;font:500 12.5px/16px var(--display);color:#f3dcb8;text-shadow:0 1px 2px rgba(15,5,0,.8)}
+#mStand{margin:0;text-align:center;font:500 12.5px/16px var(--display);color:#f3dcb8;text-shadow:0 1px 2px rgba(15,5,0,.8)}
 @media (max-height:600px) and (orientation:portrait){.mWrap h1{display:none}}
 /* Rundenende: oben liegt das ausgezählte Brett offen */
 #round{place-items:end center;background:linear-gradient(transparent 45%,rgba(20,8,2,.5))}
@@ -632,10 +648,12 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
   .mWrap{max-width:none;display:grid;grid-template:auto 1fr/1fr min(340px,44%);column-gap:28px;justify-items:center}
   #mBuehne{grid-area:1/1/3/2;height:100%}.mWrap h1{grid-area:1/2}.mWrap h1 img{width:min(150px,27vh)}
   .mUnten{grid-area:2/2;align-self:center;gap:7px}
-  #mSteine{padding-bottom:3px}#mSteine p{margin-top:2px;font-size:12px;line-height:15px}#mSets button{height:36px}#mSets img{width:42px;height:31px}
   #menu .mTaste{min-height:48px;padding:3px 10px 7px;border-radius:17px}#menu .mTaste.haupt{min-height:58px;border-radius:20px}
   #menu .mTaste b{font-size:17px}#menu .mTaste small{font-size:12px}#menu .mTaste.haupt b{font-size:20px}#menu .mTaste.haupt small{font-size:12.5px}
-  #menu .links button{min-height:40px;font-size:15px}
+  #mBlaetter{align-items:center;justify-content:flex-end;padding:calc(var(--st) + 6px) calc(var(--sr) + 14px) calc(var(--sb) + 6px)}
+  .mBlatt{max-width:min(420px,56%);gap:6px;padding:9px 13px 11px}.mBlatt h2{font-size:20px}.mBlatt h3{display:none}#menu #mModus button{min-height:40px}
+  #menu .mDrei .mTaste{padding:4px 2px 9px}#menu .mDrei b{font-size:15px}#menu .mDrei svg{width:30px;height:30px}#menu .mDrei small{display:none}
+  #menu .mZeile{min-height:42px;font-size:16px}#menu .links{display:grid;grid-template-columns:1fr 1fr}
   #round{place-items:center end;background:linear-gradient(90deg,transparent 45%,rgba(20,8,2,.5))}#round .card{width:min(350px,46vw)}
   #helpText,#histList{max-height:calc(100vh - 170px)}#help .card,#hist .card{width:min(620px,100%)}
   #lobby .card:has(#linkBox:not([hidden])){width:min(640px,100%)}
@@ -702,7 +720,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
   #emoOut{zoom:var(--g)}#emoIn,#zMarken b{font-size:calc(19px*var(--g))}#emoIn{font-size:56px}
   #toast,#cue,#rpTag,#rpChip,#joinChip,#banner,#tut,#sensPanel,.card{zoom:var(--g)}
   #sensPanel{max-height:calc(100% - 100px)}#helpText,#histList{max-height:calc(64vh/var(--g))}
-  .mWrap{max-width:none}.mUnten{zoom:var(--g);max-width:400px}
+  .mWrap{max-width:none}.mUnten,.mBlatt{zoom:var(--g);max-width:400px}
   .mWrap h1 img{width:min(320px,24vh)}#nFigur{font-size:36px;line-height:40px}
 }
 @media (min-width:800px) and (min-height:760px) and (any-pointer:coarse){#app{--g:1.35}}
@@ -712,6 +730,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
   .mWrap{max-width:none;display:grid;grid-template:auto 1fr/1fr 42%;column-gap:32px;justify-items:center}
   #mBuehne{grid-area:1/1/3/2;height:100%}.mWrap h1{grid-area:1/2}.mWrap h1 img{width:min(300px,28vh)}
   .mUnten{grid-area:2/2;align-self:center;max-width:100%}
+  #mBlaetter{align-items:center;justify-content:flex-end;padding-right:calc(var(--sr) + 40px)}
   #tut{top:auto;left:auto;right:calc(var(--sr) + 10px);bottom:calc(var(--sb) + 10px);width:300px;padding:7px 12px 3px;transform:rotate(-.5deg);pointer-events:none}#tutText{font-size:16px;line-height:1.15}#tutSkip{pointer-events:auto}
   #lobby .card:has(#linkBox:not([hidden])){width:600px}
   #linkBox:not([hidden]){display:grid;grid-template-columns:170px 1fr;column-gap:18px;align-items:center}#linkBox>*{grid-column:2}#linkBox #linkQr{grid-column:1;grid-row:1/4;width:170px;margin:0}#linkBox.fest:not(.alles){display:block}
@@ -734,14 +753,31 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
     <div id="mFigur" role="group" aria-label="Figur"><button type="button" data-w="frida" aria-pressed="true"><img src="frida.jpg" alt="">Frida</button><button type="button" data-w="oskar" aria-pressed="false"><img src="oskar.jpg" alt="">Hannes</button><button type="button" data-w="santa" aria-pressed="false"><img src="santa.jpg" alt="">Weihnachtsmann</button><button type="button" data-w="fuchs" aria-pressed="false"><img src="fuchs.jpg" alt="">Fips</button><button type="button" data-w="baer" aria-pressed="false"><img src="baer.jpg" alt="">Bruno</button><button type="button" data-w="hase" aria-pressed="false"><img src="hase.jpg" alt="">Hanni</button><button type="button" data-w="katze" aria-pressed="false"><img src="katze.jpg" alt="">Minka</button><button type="button" data-w="rentier" aria-pressed="false"><img src="rentier.jpg" alt="">Rudi</button></div></div>
   </div>
   <div class="mUnten">
-    <div id="mSteine"><i class="deko d-zweig2"></i><div id="mSets" role="group" aria-label="Steine, sie unterscheiden sich nur im Aussehen"></div><p><span id="nSteine" aria-live="polite"></span> · nur Optik</p></div>
+    <button class="mTaste haupt" id="mRuf" hidden><b>Mitspielen</b><small id="mRufSub"></small></button>
+    <button class="mTaste haupt" id="mResume" hidden><b>Weiterspielen</b><small id="mResumeSub"></small></button>
+    <button class="mTaste haupt" id="mNeu" aria-haspopup="dialog"><i class="deko d-schleife"></i><b id="mNeuText">Spielen</b></button>
+    <div class="mLeise"><button type="button" id="mStein" aria-haspopup="dialog"><img id="mSteinBild" src="ui/pair0.webp" alt="">Steine</button><button type="button" id="mMehr" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Mehr</button></div>
+  </div>
+</div>
+<div id="mBlaetter" hidden>
+  <div class="mBlatt" data-b="neu" role="dialog" aria-label="Neue Partie" hidden><button type="button" class="mZu" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2>Neue Partie</h2>
     <div id="mModus" role="group" aria-label="Spielmodus"><button type="button" data-m="spiel">Ein Spiel</button><button type="button" data-m="match">Match</button><button type="button" data-m="hundert">Bis 100</button><button type="button" id="mInfo" aria-label="Spielmodus erklären"><span class="iZch" aria-hidden="true">i</span></button></div>
     <p id="mModusKurz" aria-live="polite"></p>
-    <button class="mTaste haupt" id="mResume" hidden><b>Weiterspielen</b><small id="mResumeSub"></small></button>
-    <button class="mTaste haupt" id="mOnline"><i class="deko d-schleife"></i><b>Zu zweit spielen</b><small id="mOnlineSub">Live gegeneinander</small></button>
-    <div class="mZwei" role="group" aria-label="An einem Gerät"><button class="mTaste" id="mTisch"><b>Am Tisch</b><small>in der Mitte, ein Bild</small></button><button class="mTaste" id="mTeil"><b>Geteilt</b><small>jeder eine Hälfte</small></button></div>
-    <div class="mZwei" role="group" aria-label="An einem Gerät"><button class="mTaste" id="mLocal"><b>Im Wechsel</b><small>weitergeben</small></button><button class="mTaste" id="mSolo"><b>Üben</b><small>allein</small></button></div>
-    <div class="links"><button id="mTut">Tutorial</button><button id="mHelp">Regeln</button><button id="mHist">Verlauf</button><button id="mApp" hidden>Als App</button></div>
+    <button class="mTaste haupt" id="mOnline"><b>Auf zwei Geräten</b><small id="mOnlineSub">Live gegeneinander</small></button>
+    <h3>An diesem Gerät</h3>
+    <div class="mDrei" role="group" aria-label="An diesem Gerät">
+      <button class="mTaste" id="mTisch"><svg aria-hidden="true" viewBox="0 0 44 44"><rect x="12" y="10" width="20" height="24" rx="3"/><circle cx="22" cy="22" r="6"/><path class="k" d="M18 5a4 4 0 0 1 8 0M18 39a4 4 0 0 0 8 0"/></svg><b>Am Tisch</b><small>von oben</small></button>
+      <button class="mTaste" id="mTeil"><svg aria-hidden="true" viewBox="0 0 44 44"><rect x="12" y="10" width="20" height="24" rx="3"/><path d="M12 22h20M17 17.5h10M17 26.5h10"/><path class="k" d="M18 5a4 4 0 0 1 8 0M18 39a4 4 0 0 0 8 0"/></svg><b>Geteilt</b><small>zwei Hälften</small></button>
+      <button class="mTaste" id="mLocal"><svg aria-hidden="true" viewBox="0 0 44 44"><rect x="15" y="12" width="14" height="20" rx="3"/><path class="k" d="M8 15a16 16 0 0 1 28 0M36 9v6h-6M36 29a16 16 0 0 1-28 0M8 35v-6h6"/></svg><b>Im Wechsel</b><small>weitergeben</small></button>
+    </div>
+    <div class="mPaar"><button type="button" class="mZeile" id="mKi">Gegen Computer</button><button type="button" class="mZeile" id="mSolo">Allein üben</button></div>
+  </div>
+  <div class="mBlatt" data-b="steine" role="dialog" aria-label="Steine" hidden><button type="button" class="mZu" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2>Steine</h2>
+    <div id="mSteine"><i class="deko d-zweig2"></i><div id="mSets" role="group" aria-label="Steine, sie unterscheiden sich nur im Aussehen"></div></div>
+    <p class="mSatz"><b id="nSteine" aria-live="polite"></b><br><span id="mSteinSatz"></span></p>
+  </div>
+  <div class="mBlatt" data-b="mehr" role="dialog" aria-label="Mehr" hidden><button type="button" class="mZu" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2>Mehr</h2>
+    <div class="links"><button type="button" class="mZeile" id="mTut">Tutorial</button><button type="button" class="mZeile" id="mHelp">Regeln und Hilfe</button><button type="button" class="mZeile" id="mHist">Bisherige Partien</button><button type="button" class="mZeile" id="mApp" hidden>Als App einrichten</button></div>
     <p id="mStand" hidden></p>
   </div>
 </div></div>
@@ -764,7 +800,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
     <p>Wer mehr hat, gewinnt die Runde. Das Anspiel wechselt von Runde zu Runde.</p>
     <h3>Die drei Modi</h3>
     <ul><li><b>Ein Spiel:</b> 4 Runden. Ein Rundensieg bringt 2 Zähler, ein Gleichstand jedem 1. Steht es am Ende gleich, entscheidet eine Extrarunde.</li><li><b>Match:</b> Wer zuerst 2 solche Spiele gewinnt.</li><li><b>Bis 100:</b> Der Rundensieger bekommt den Punkteunterschied. Wer zuerst 100 hat, gewinnt.</li></ul>
-    <p>Du wählst den Modus im Menü. Auf zwei Geräten gilt die Wahl der Person, die einlädt. Das kleine i am Stand oben erklärt den laufenden Modus.</p>
+    <p>Du wählst den Modus im Menü unter „Spielen“ oder „Neue Partie“. Auf zwei Geräten gilt die Wahl der Person, die einlädt. Das kleine i am Stand oben erklärt den laufenden Modus.</p>
     <h3>Regeln</h3>
     <p>8 Steine je Runde, abwechselnd.</p>
     <p><b>Gegner auf dem Brett:</b> Du musst einen seiner Steine treffen, direkt oder über einen eigenen.<br><b>Kein Gegner auf dem Brett:</b> Dein Stein muss im 15er-Feld liegen bleiben oder dessen Linie berühren.</p>
@@ -773,8 +809,8 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
     <h3>Anzeige</h3>
     <ul class="legend"><li><b>Zählzettel:</b> liegt rechts vorn auf dem Tisch. Der Stand hängt außerdem immer oben in der Leiste: Punkte, darunter die Steine, die noch kommen, in der Mitte, wer dran ist, dazu Runde und Zähler, im Match (Sp.) auch die gewonnenen Spiele. Die Seite, die dran ist, leuchtet in ihrer Farbe.</li><li><b>Große Zahl:</b> der Stand, wenn die Runde jetzt endete. Was auf dem Brett liegt, kann noch weggeschossen werden.</li><li><b>Kringel:</b> wer gerade vorn liegt. <b>Gelb markiert:</b> wer dran ist.</li><li><b>Kleine Zahl neben dem Namen:</b> Zähler, bei „Bis 100“ die gesammelten Punkte. <b>Striche:</b> gewonnene Spiele im Match.</li><li><b>Punkte unter dem Namen:</b> Steine, die noch zu spielen sind.</li><li><b>Loch:</b> Steine im 20er-Loch, je 20 Punkte, sicher.</li><li><b>Doppelpfeil:</b> den letzten Schuss noch einmal ansehen, in halbem Tempo. Auf zwei Geräte muss der andere innerhalb von 10 Sekunden zustimmen.</li><li><b>Gesicht</b> (auf zwei Geräte): dem anderen eines von sechs Gesichtern zeigen. Wer nicht dran ist, kann außerdem aufs Brett tippen; der andere sieht den Tipp.</li><li><b>Auge:</b> blendet alles aus. Das Auge oben rechts bleibt stehen und holt alles zurück.</li></ul>
     <h3>Zu zweit</h3>
-    <p><b>Zwei Geräte:</b> beim ersten Mal „Zu zweit spielen“ antippen und QR-Code, Link oder Code weitergeben. Danach merken sich beide Geräte die Verbindung: Beide öffnen nur noch das Spiel, einer tippt auf „Zu zweit spielen“.<br><b>Am Tisch</b> (ein Gerät, Tablet oder Handy): Es liegt flach zwischen euch, das Brett in der Mitte. Jeder sitzt an einer kurzen Seite, schnipst von dort und hat dort seinen eigenen Zettel und seine Knöpfe. Man blickt von oben aufs Brett. Wer dran ist, darf mit dem Pfeilkreuz den Blick drehen, neigen und zoomen; die Neigung gilt auch für den nächsten eigenen Zug. Berührungen der anderen Person zählen beim Schnipsen nicht.<br><b>Geteilt</b> (ebenso, mit zwei Bildern): Der Bildschirm ist in der Mitte geteilt, und jeder sieht das Brett in seiner Hälfte vom eigenen Platz aus. Wer wartet, kann sich dort mit einem Finger umsehen; zweimal tippen setzt den Blick zurück. In der Pause wechselt ihr zwischen beiden Ansichten.<br><b>Im Wechsel</b> (ein Gerät): abwechselnd schnipsen und weitergeben.</p>
-    <p>Beendete Partien stehen unter „Verlauf“, nur auf diesem Gerät.</p>
+    <p><b>Zwei Geräte:</b> beim ersten Mal „Spielen“ und „Auf zwei Geräten“ antippen und QR-Code, Link oder Code weitergeben. Danach merken sich beide Geräte die Verbindung: Beide öffnen nur noch das Spiel, einer tippt auf „Spielen“ und „Auf zwei Geräten“.<br><b>Am Tisch</b> (ein Gerät, Tablet oder Handy): Es liegt flach zwischen euch, das Brett in der Mitte. Jeder sitzt an einer kurzen Seite, schnipst von dort und hat dort seinen eigenen Zettel und seine Knöpfe. Man blickt von oben aufs Brett. Wer dran ist, darf mit dem Pfeilkreuz den Blick drehen, neigen und zoomen; die Neigung gilt auch für den nächsten eigenen Zug. Berührungen der anderen Person zählen beim Schnipsen nicht.<br><b>Geteilt</b> (ebenso, mit zwei Bildern): Der Bildschirm ist in der Mitte geteilt, und jeder sieht das Brett in seiner Hälfte vom eigenen Platz aus. Wer wartet, kann sich dort mit einem Finger umsehen; zweimal tippen setzt den Blick zurück. In der Pause wechselt ihr zwischen beiden Ansichten.<br><b>Im Wechsel</b> (ein Gerät): abwechselnd schnipsen und weitergeben.</p>
+    <p>Beendete Partien stehen im Menü unter „Mehr“, nur auf diesem Gerät.</p>
     <h3>Wenn etwas hakt</h3>
     <p><b>Zu schwach, zu stark:</b> Regler-Knopf oben rechts, „Kraft“.<br><b>Kein Ton:</b> Regler-Knopf, „Ton“. Stummschalter am Gerät prüfen.<br><b>„Gegner nicht verbunden“:</b> Das Spiel wartet. Seite wieder öffnen, die Partie geht weiter.</p>
     <p id="helpProbe" hidden><a href="verbindung.html">Verbindungstest öffnen</a></p>

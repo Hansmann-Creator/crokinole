@@ -124,7 +124,7 @@ function titelbild(dt, an) {
   const hoch = (y) => (1 - v.set(buehne.px, y, buehne.pz).project(auge).y) / 2 * Hs, f = window.__sitz && window.__sitz.aktuell(),
     kopf = Hs >= W && W / Hs > 0.6 && f ? Math.max(40, 6 + 75 * f.group.scale.x) : 74,                                      // auf dem breiten Hochformat (Tablet) sitzt die Figur kleiner am Tisch, im Titelbild soll sie trotzdem groß sein
     h = hoch(buehne.py) - hoch(S.TABLE_Y + kopf);
-  buehne.z = Math.max(0.8, Math.min(r.height / h, r.width / (h * 0.86))); buehne.x = r.left + r.width / 2; buehne.y = r.bottom;
+  buehne.z = Math.max(0.8, Math.min(r.height / h, r.width / (h * 0.74))); buehne.x = r.left + r.width / 2; buehne.y = r.bottom - 0.5 * Math.max(0, r.height - h * buehne.z);      // bleibt über ihr viel Platz, rückt sie zur Mitte
 }
 function blaettern(um) { const L = [...$('mFigur').querySelectorAll('[data-w]')].filter((b) => !b.hidden), i = L.findIndex((b) => b.getAttribute('aria-pressed') === 'true'); L[(i + um + L.length) % L.length].click(); }
 $('mVor').addEventListener('click', () => blaettern(-1)); $('mNach').addEventListener('click', () => blaettern(1));

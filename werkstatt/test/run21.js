@@ -18,7 +18,7 @@ const path = require('path');
   const info = (p) => p.evaluate(() => { const c = window.__crok, M = c.M(); return M ? { id: M.id, v: M.v, seat: c.seat(), turn: M.turn, round: M.round, left: M.left, pts: M.pts, phase: M.phase, g: c.G.phase, aim: !!c.G.aimDisc, st: JSON.stringify(c.packState().discs), opp: !!c.net.opp, dev: c.net.dev, ov: [...document.querySelectorAll('.ov.open')].map((e) => e.id).join() } : { none: true }; });
   const until = async (ps, pred, n = 400) => { for (let i = 0; i < n; i++) { for (const p of ps) await step(p, 6); await wait(30); if (await pred()) return true; } return false; };
   const A = await mk('A', 'http://localhost:8767/');
-  await A.click('#mOnline'); await step(A, 5); await wait(500);
+  await A.click('#mNeu'); await A.click('#mOnline'); await step(A, 5); await wait(500);
   const hash = await A.evaluate(() => location.hash);
   const B = await mk('B', 'http://localhost:8767/' + hash);
   need(await until([A, B], async () => { const a = await info(A), b = await info(B); return !a.none && !b.none && a.aim && b.aim; }), 'paired over lossy relays');
