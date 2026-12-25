@@ -82,13 +82,14 @@ function pause(p) {
 function male(p, M, brett) {
   const { q } = p, ich = p.s, er = 1 - ich, play = M.phase === 'play', dran = play && M.turn === ich, ende = S.TI.ende && !!M.res, blatt = p.offen === 'pause' ? 'pause' : ende ? 'ende' : '', frei = !S.replay();
   const jetzt = [0, 1].map((s) => (play || !M.res ? brett[s] + 20 * M.tw[s] : M.res.tot[s])), satt = performance.now() - p.emoAt < S.EMO_PAUSE;
-  const an = S.Modi.anzeige(gedrehtStand(M, ich)), klein = an.pin.join(' · '), k = JSON.stringify([jetzt, M.left, M.turn, M.phase, M.v, klein, p.offen, blatt, frei, S.G.mode, satt, S.canReplay(), figur(0), ende]);
+  const an = S.Modi.anzeige(gedrehtStand(M, ich)), klein = an.pin.join(' · '), k = JSON.stringify([jetzt, M.left, M.turn, M.phase, M.v, klein, p.offen, blatt, frei, S.G.mode, satt, S.canReplay(), figur(0), ende, S.nameOf(0), S.nameOf(1)]);
   if (k === p.key) return; const erst = p.key === ''; p.key = k;
   if (dran && !p.el.classList.contains('dran') && !erst) { p.el.classList.remove('wechsel'); void p.el.offsetWidth; p.el.classList.add('wechsel'); }
   p.el.classList.toggle('dran', dran);
   const wer = [[q('.tW:not(.er)'), ich], [q('.tW.er'), er]];
   for (const [e, s] of wer) { const bild = figur(s) + '.jpg', im = e.querySelector('img'); if (im.getAttribute('src') !== bild) im.src = bild; e.querySelector('b').textContent = jetzt[s]; e.querySelector('i').style.setProperty('--n', M.left[s]); }
-  q('.tM strong').textContent = !frei ? 'Wiederholung' : !play ? 'Runde aus' : dran ? (S.G.mode === 'view' ? 'Umsehen' : 'Du bist dran') : S.nameOf(M.turn) + ' ist dran';
+  const zeile = q('.tM strong'), text = !frei ? 'Wiederholung' : !play ? 'Runde aus' : dran ? (S.G.mode === 'view' ? 'Umsehen' : 'Du bist dran') : S.nameOf(M.turn) + ' ist dran';
+  zeile.textContent = text; zeile.style.fontSize = text.length > 14 ? (280 / text.length).toFixed(1) + 'px' : '';      // ein langer Name rückt nicht an die Zahlen
   q('.tM small').textContent = klein;
   const um = q('.tUm'); um.setAttribute('aria-pressed', String(S.G.mode === 'view')); um.disabled = !dran;
   q('.tK').hidden = p.offen === 'emo' || !!blatt; q('.tEmo').hidden = p.offen !== 'emo' || !!blatt; q('.tEmoAuf').disabled = satt; q('.tEmoAuf').setAttribute('aria-expanded', String(p.offen === 'emo'));

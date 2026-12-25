@@ -219,7 +219,7 @@ function schritt(now) {
 const tafel = $('gegName'); let tText = '', tBreit = 0, tHoch = 0, tRechts = true, tLage = '';
 const jetzt = (x, y) => { P3.set(SEITE + x * mass, S.TABLE_Y + y * mass, KANTE).project(S.cam); return { x: (P3.x + 1) / 2 * S.view.W, y: (1 - P3.y) / 2 * S.view.H, z: P3.z }; };
 function schild() {
-  const m = S.M(), name = m && m.mode === 'online' && S.net.opp ? S.net.oppName : '';
+  const m = S.M(), name = !m ? '' : m.mode !== 'online' ? S.lokalName(1 - S.seat()) : S.net.opp ? S.net.oppName : '';
   if (!name || document.querySelector('.ov.open') || $('app').classList.contains('bare') || S.replay()) { if (!tafel.hidden) tafel.hidden = true; return; }
   if (name !== tText || tafel.hidden) { tafel.textContent = tText = name; tafel.hidden = false; tBreit = tafel.offsetWidth; tHoch = tafel.offsetHeight / 2; tLage = ''; }
   const neigt = schau ? eng(-schau[0] * 0.5, -17, 17) / mass : 0, W = S.view.W, RAND = 8, kn = [$('btnEmo'), $('btnReplay')].filter((b) => !b.hidden).map((b) => b.getBoundingClientRect());

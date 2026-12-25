@@ -81,6 +81,7 @@ Nachrichten), `serve.js`, `browser2.js`.
 | `gleich` | Gleichlauf zweier Handys in Echtzeit: Rückstand bei Verschieben, Schuss und Endlage, mit Verzögerung, Verlust, Abriss, langsamem Gerät, älterem Stand (Umgebungsvariablen im Kopf der Datei) |
 | `engines` | Chrome und Safari rechnen denselben Schuss Ziffer für Ziffer gleich (braucht `jsc`) |
 | `run31` | installierte App im Vollbild, Ränder für Kamera und Gestenleiste |
+| `run32` | Namen statt Steinfarbe an einem Gerät: Frage, Ansagen, Rundenende, Verlauf |
 | `run30` | Spielername: Frage beim ersten Mal, Säuberung, Ändern im Menü |
 | `run29` | Webseite: fester Mitspieler ohne QR-Code, Code eintippen, App-Anleitung (gebaute Seite) |
 | `run27` | Wiederholung, gleiches Stein-Set auf beiden Handys, Fingertipp, Gesichter |

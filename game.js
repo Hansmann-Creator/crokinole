@@ -850,7 +850,7 @@ function cue(text, owner) {
   slot.cue = setTimeout(() => {
     if (m !== M || (M && (M.turn !== turn || M.phase !== 'play'))) return;      // the moment has passed
     $('cueText').textContent = text;
-    el.style.setProperty('--cue', owner ? '#ff6455' : '#4c9bff');
+    el.style.setProperty('--cue', 'var(--p' + (owner ? 1 : 0) + ')');
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
     slot.cue = setTimeout(() => el.classList.remove('show'), 2300);
   }, slotWait());
@@ -1021,7 +1021,11 @@ const byUid = (u) => world.discs.find((d) => d.uid === u && d.st !== GONE);
 const NAME_MAX = 12;
 const nameRein = (n) => { const t = typeof n === 'string' ? [...n.slice(0, 80).replace(/[<>&]|[\p{Cc}\p{Bidi_Control}]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, NAME_MAX).join('').trim() : ''; return /^(du|gegner)$/i.test(t) ? '' : t; };
 const gegner = () => net.oppName || 'Gegner';
-const nameOf = (s) => (M.mode === 'online' ? (s === seat ? 'Du' : gegner()) : SETS[curSet < 0 ? 0 : curSet].who[s]);
+const farbe = (s) => (SETS[M && M.set] || SETS[0]).who[s];
+/* On one device the first player is the one the phone belongs to, the second may be given a name on the same card. Without a
+   name, or with the same one twice, it is the colour of the discs that says who is meant. */
+const lokalName = (s) => { const n = nameRein(s ? settings.name2 : settings.name); return s && n.toLowerCase() === nameRein(settings.name).toLowerCase() ? '' : n; };
+const nameOf = (s) => (M.mode === 'online' ? (s === seat ? 'Du' : gegner()) : lokalName(s) || farbe(s));
 function applySet(i) {                         // the discs on the table change their dress, and the colours on screen follow
   curSet = i;
   const S = SETS[i], root = document.documentElement.style;
@@ -1097,7 +1101,7 @@ function scoreHud() {
 function beginTurn() {
   if (!M || M.phase !== 'play' || G.phase === 'moving' || G.aimDisc) return;
   if (M.tisch) seat = M.turn;
-  if (M.mode === 'local' && seat !== M.turn) { $('passTitle').textContent = nameOf(M.turn) + ' ist dran'; openOv('pass'); scoreHud(); return; }
+  if (M.mode === 'local' && seat !== M.turn) { const t = $('passTitle'); t.textContent = nameOf(M.turn) + ' ist dran'; t.style.fontSize = t.textContent.length > 16 ? '24px' : ''; openOv('pass'); scoreHud(); return; }
   const own = M.mode === 'local' || M.turn === seat;
   const d = spawnAim(M.turn, own ? G.phis[M.turn] : net.oppAim);
   d.uid = (M.round - 1) * 2 * DISCS + (2 * DISCS - M.left[0] - M.left[1]) + 1;
@@ -1234,7 +1238,7 @@ function histRound() {                         // may be called again for the sa
   L.rounds[M.nr - 1] = [r.tot[0], r.tot[1], r.tw[0], r.tw[1], Modi.spielNr(M)]; L.sig = sig;
   if (M.phase === 'matchEnd') {
     L.done = true;
-    const e = { t: Date.now(), mode: M.mode === 'online' ? 'online' : 'local', me: M.mode === 'online' ? seat : -1, opp: M.mode === 'online' ? net.oppName : '', modus: M.modus, pts: Modi.endstand(M), rounds: Array.from({ length: M.nr }, (_, k) => L.rounds[k] || null) };
+    const e = { t: Date.now(), mode: M.mode === 'online' ? 'online' : 'local', me: M.mode === 'online' ? seat : -1, opp: M.mode === 'online' ? net.oppName : '', wer: M.mode === 'online' ? undefined : [nameOf(0), nameOf(1)], modus: M.modus, pts: Modi.endstand(M), rounds: Array.from({ length: M.nr }, (_, k) => L.rounds[k] || null) };
     if (okEntry(e)) { hist.list.unshift(e); hist.list.length = Math.min(hist.list.length, HMAX); }
   }
   saveHist();
@@ -1250,8 +1254,8 @@ function showHist() {
     : on.length ? 'Zwei Geräte: ' + plural(tally[0], 'Sieg', 'Siege') + ' · ' + plural(tally[1], 'Niederlage', 'Niederlagen') + ' · ' + tally[2] + ' unentschieden'
     : plural(hist.list.length, 'Partie', 'Partien') + ' an einem Gerät';
   for (const e of hist.list) {
-    const online = e.mode === 'online', a = online ? e.me : 0, b = 1 - a, pa = e.pts[a], pb = e.pts[b], d = new Date(e.t), two = (n) => String(n).padStart(2, '0');
-    const res = online ? (pa > pb ? 'Sieg' : pa < pb ? 'Niederlage' : 'Unentschieden') : pa > pb ? 'Blau gewinnt' : pa < pb ? 'Rot gewinnt' : 'Unentschieden';
+    const online = e.mode === 'online', wer = [0, 1].map((s) => (Array.isArray(e.wer) && nameRein(e.wer[s])) || SETS[0].who[s]), a = online ? e.me : 0, b = 1 - a, pa = e.pts[a], pb = e.pts[b], d = new Date(e.t), two = (n) => String(n).padStart(2, '0');
+    const res = online ? (pa > pb ? 'Sieg' : pa < pb ? 'Niederlage' : 'Unentschieden') : pa !== pb ? wer[pa > pb ? 0 : 1] + ' gewinnt' : 'Unentschieden';
     const row = el('div', 'hEntry ' + (online ? (pa > pb ? 'win' : pa < pb ? 'loss' : 'draw') : 'draw'));
     const top = el('div', 'hTop'); top.append(el('b', '', res + ' ' + pa + ' : ' + pb), el('span', '', two(d.getDate()) + '.' + two(d.getMonth() + 1) + '. ' + two(d.getHours()) + ':' + two(d.getMinutes())));
     const rounds = el('div', 'hRounds');
@@ -1265,7 +1269,7 @@ function showHist() {
       if (r) { twA += r[2 + a]; twB += r[2 + b]; }
       rounds.append(c);
     });
-    const who = el('div', 'hWho', Modi.MODI[e.modus || 'spiel'].name + ' · ' + (online ? 'Du : ' + (nameRein(e.opp) || 'Gegner') + ' · zwei Geräte' : 'Blau : Rot · ein Gerät') + ' · '); who.append(el('i', 'ic-hole'), ' ' + twA + ' : ' + twB);
+    const who = el('div', 'hWho', Modi.MODI[e.modus || 'spiel'].name + ' · ' + (online ? 'Du : ' + (nameRein(e.opp) || 'Gegner') + ' · zwei Geräte' : wer.join(' : ') + ' · ein Gerät') + ' · '); who.append(el('i', 'ic-hole'), ' ' + twA + ' : ' + twB);
     row.append(top, who, rounds);
     box.append(row);
   }
@@ -1515,14 +1519,14 @@ const net = {
       for (const p of others) { const s = stOf(p); if (s && s.seats.includes(this.cid) && (!best || s.v > best.v)) best = s; }
       const mine = this.saved();
       if (mine && ((best && best.id === mine.id && mine.v > best.v) || (!best && others.some((p) => p.presence.cid === mine.seats[1 - mine.seats.indexOf(this.cid)])))) best = mine;
-      if (best) { loadState(best); toast('Verbunden. Du spielst ' + (seat === 0 ? 'Blau' : 'Rot') + '. ' + modusSatz(), 4.5); return; }
+      if (best) { loadState(best); toast('Verbunden. Deine Steine: ' + farbe(seat) + '. ' + modusSatz(), 4.5); return; }
       const here = new Set(others.map((p) => p.presence.cid));
       if (performance.now() - this.since > 2500) {          // a match with an empty chair: sit down in it
         for (const p of others) {
           const s = stOf(p);
           if (!s) continue;
           const empty = s.seats.findIndex((c) => !here.has(c));
-          if (empty >= 0 && here.has(s.seats[1 - empty])) { const t = JSON.parse(JSON.stringify(s)); t.seats[empty] = this.cid; t.v++; loadState(t); toast('Verbunden. Du spielst ' + (seat === 0 ? 'Blau' : 'Rot') + '. ' + modusSatz(), 4.5); return; }
+          if (empty >= 0 && here.has(s.seats[1 - empty])) { const t = JSON.parse(JSON.stringify(s)); t.seats[empty] = this.cid; t.v++; loadState(t); toast('Verbunden. Deine Steine: ' + farbe(seat) + '. ' + modusSatz(), 4.5); return; }
         }
       }
       const free = others.filter((p) => !stOf(p)).map((p) => p.presence.cid).sort();
@@ -1530,7 +1534,7 @@ const net = {
         const o = others.find((p) => p.presence.cid === free[0]).presence, sein = Modi.gibt(o.modus) ? o.modus : 'spiel';
         newMatch('online', { seats: [this.cid, free[0]], modus: o.modus === undefined || (this.gast && !o.gast) ? sein : settings.modus });
         seat = 0; enterMatch(); this.publish();
-        toast('Verbunden. Du spielst Blau und beginnst. ' + modusSatz(), 4.5);
+        toast('Verbunden. Du beginnst, deine Steine: ' + farbe(0) + '. ' + modusSatz(), 4.5);
         after(0.4, beginTurn);
         return;
       }
@@ -2046,8 +2050,10 @@ click('histClear', () => {                     // asks once more before it throw
   if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Wirklich alles löschen?'; return; }
   hist = { live: hist.live, list: [] }; saveHist(); showHist();
 });
-click('mLocal', () => startLocal(false));
-click('mTisch', () => startLocal(true));
+/* The names of both are asked for once, before the first match on one device; either may stay empty. */
+const lokalLos = (amTisch) => { if (!settings.name2Gefragt && (!TEST || window.__CROK_NAME)) frageName(() => startLocal(amTisch), true); else startLocal(amTisch); };
+click('mLocal', () => lokalLos(false));
+click('mTisch', () => lokalLos(true));
 click('mOnline', () => net.enter(net.waiting || (net.invited && !net.host)));
 click('joinChip', () => net.enter(true));
 /* The mode: chosen in the menu for the next match, explained behind the small i there and on the score at the top. */
@@ -2074,15 +2080,28 @@ click('linkShare', () => {
   const copy = () => { const p = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(url) : Promise.reject(); p.then(() => toast('Link kopiert. Jetzt in eine Nachricht einfügen.', 3), () => toast('Link ließ sich nicht kopieren. Der Code genügt auch: '+ net.code.toUpperCase() + '.', 4)); };
   if (navigator.share) navigator.share(data).catch((e) => { if (!e || e.name !== 'AbortError') copy(); }); else copy();
 });
-/* The name: asked for once, changed any time from the menu. weiter: what comes after the card. */
-let nameWeiter = null;
+/* The name: asked for once, changed any time from the menu. weiter: what comes after the card. zuZweit: a match on one
+   device follows, so the second person is asked too; the first time their field suggests the partner this phone knows. */
+let nameWeiter = null, nameZwei = false;
 function zeigeName() { $('mName').textContent = nameRein(settings.name) || 'Dein Name'; }
-function frageName(weiter) { nameWeiter = weiter; $('nameIn').value = nameRein(settings.name); $('nameGo').firstChild.textContent = weiter ? 'Weiter' : 'Fertig'; openOv('nameKarte'); $('nameIn').focus(); }
+function frageName(weiter, zuZweit) {
+  nameWeiter = weiter; nameZwei = !!zuZweit;
+  const ich = $('nameIn'), er = $('nameIn2'), mitZwei = !weiter || nameZwei;
+  ich.value = nameRein(settings.name); er.value = nameRein(settings.name2) || (nameZwei && rooms.list[0] ? nameRein(rooms.list[0].name) : '');
+  $('nameFeld2').hidden = !mitZwei; ich.enterKeyHint = mitZwei ? 'next' : 'done';
+  $('nameTitel').textContent = nameZwei ? 'Wer spielt?' : 'Wie heißt du?';
+  $('nameText').textContent = nameZwei ? 'Die Namen zeigen, wer dran ist. Ohne Namen steht dort die Farbe der Steine. Ändern geht im Menü oben links.' : mitZwei ? 'Dein Name zeigt, wer dran ist, und steht auf dem anderen Gerät neben deiner Figur.' : 'Dein Name steht auf dem anderen Gerät neben deiner Figur.';
+  $('nameGo').firstChild.textContent = weiter ? 'Weiter' : 'Fertig'; openOv('nameKarte'); (nameZwei && ich.value ? er : ich).focus();
+}
 function nameFertig() {
-  settings.name = nameRein($('nameIn').value); settings.nameGefragt = true; saveSettings(); zeigeName(); $('nameIn').blur();
+  settings.name = nameRein($('nameIn').value); settings.nameGefragt = true;
+  if (!$('nameFeld2').hidden) { settings.name2 = nameRein($('nameIn2').value); if (nameZwei || settings.name2) settings.name2Gefragt = true; }
+  saveSettings(); zeigeName(); $('nameIn').blur(); $('nameIn2').blur();
   if (net.on) net.set({ name: settings.name || null });
+  if (M) scoreHud();
   const w = nameWeiter; nameWeiter = null; if (w) w(); else { openOv('menu'); lobbyUi(); }
 }
+$('nameIn').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing && !$('nameFeld2').hidden) { e.preventDefault(); $('nameIn2').focus(); } });
 click('mNameK', () => frageName(null));
 $('nameForm').addEventListener('submit', (e) => { e.preventDefault(); snd.resume(); snd.ui(); keepAwake(); nameFertig(); });
 zeigeName();
@@ -2274,7 +2293,7 @@ if (hot && hot.ready) hot.ready(start); else start();
 window.__szene = { THREE, scene, cam, renderer, stube, nach, ofen, TABLE_Y, RAIL_TOP, R_OUT, discGeo, discMat, shadowGeo, shadowMat, G, cs, view, M: () => M, world: () => world, dirty: () => { shadowFrames = 20; }, figurRegt: (n) => { figurSoll = figurSoll ? Math.min(figurSoll, n) : n; },
   sg, C, settings, saveSettings, farben: () => SETS[curSet < 0 ? 0 : curSet].hud, replay: () => replay,
   tisch: () => tisch, tischHoch, platz, drehung, TI, setMode, ptr, askReplay, canReplay, nextRound, lobbyUi, EMO, EMO_PAUSE, snd, keepAwake,
-  K, Modi, ansage: { banner, toast, cue }, net, toScreen, resetView, nameOf, seat: () => seat, hist: () => hist,
+  K, Modi, ansage: { banner, toast, cue }, net, toScreen, resetView, nameOf, lokalName, seat: () => seat, hist: () => hist,
   kopf: () => headPose(cs.sx, cs.el, cs.fw, cs.fx, cs.fz, cs.px, cs.pz), heimKopf: () => headPose(SX0, EL_HOME, FW0, 0, 0),
   heim: (c) => { c.copy(cam, false); const p = headPose(SX0, EL_HOME, FW0, 0, 0); c.position.set(p[0], p[1], p[2]); c.lookAt(p[3], 0, p[4]); c.setViewOffset(view.W, view.H, 0, -view.shift, view.W, view.H); c.updateMatrixWorld(true); } };      // for the figure opposite
 if (TEST) window.__crok = { TI, G, K, C, cs, view, settings, tick, render, toScreen, toBoard, discPx, ptr, setMode, world: () => world, launch, placeCamera, flickVector, snd, DISC_MAX, net, M: () => M, seat: () => seat, packState, validState, startLocal, startSolo, nextRound, startTutorial, T: () => T, addMesh, scoreHud, panBy, replay: () => replay, lastShot: () => lastShot, askReplay, strikeSpeed, pxPerCm, PX_PER_CM, hist: () => hist, showHist, finishRound, showRound };

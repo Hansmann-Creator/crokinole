@@ -8,5 +8,5 @@ await p.click('#mOnline');ok('Beim ersten Mal wird gefragt',await p.isVisible('#
 await p.fill('#nameIn','  <b>Tho & mas der Erste');await p.click('#nameGo');ok('danach im Warteraum',await p.isVisible('#lobby'));
 console.log(await p.evaluate(()=>[__crok.settings.name,mName.textContent].join('|')));
 await p.click('#lobbyBack');await p.click('#mOnline');ok('kein zweites Mal',await p.isVisible('#lobby'));await p.click('#lobbyBack');
-await p.click('#mNameK');await p.fill('#nameIn','Thomas');await p.press('#nameIn','Enter');ok('Ändern im Menü',await p.isVisible('#menu')&&await p.textContent('#mName')==='Thomas');
+await p.click('#mNameK');await p.fill('#nameIn','Thomas');await p.click('#nameGo');ok('Ändern im Menü',await p.isVisible('#menu')&&await p.textContent('#mName')==='Thomas');
 await p.evaluate(()=>{__sitz.schritt(performance.now())});await p.waitForTimeout(1500);await p.evaluate(()=>{for(let i=0;i<60;i++)__crok.tick(1/60);__sitz.schritt(performance.now());__crok.render()});await p.screenshot({path:'/tmp/n2.png'});await p.setViewportSize({width:800,height:380});await p.waitForTimeout(500);await p.evaluate(()=>{for(let i=0;i<60;i++)__crok.tick(1/60);__crok.render()});await p.screenshot({path:'/tmp/n3.png'});await b.close()})().catch(e=>{console.error(String(e));process.exit(1)});
