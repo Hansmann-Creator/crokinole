@@ -1867,7 +1867,7 @@ function setMode(m) {
 /* ---------- a little company while waiting: a tap the other one sees, and six faces ----------
    Both travel in what each phone tells the other anyway, as a small tag with a running number. A tap is shown where it
    was made on the board; a face appears small at the top, away from the board, so that it never covers a shot. */
-const EMO = ['👋', '👏', '😮', '😅', '😭', '🔥'], EMO_NAME = ['Winken', 'Klatschen', 'Staunen', 'Verlegen', 'Weinen', 'Jubeln'], EMO_TUT = ['winkt', 'klatscht', 'staunt', 'ist verlegen', 'weint', 'jubelt'], EMO_PAUSE = 2500;
+const EMO = ['👋', '👏', '😮', '😅', '😭', '🔥'], EMO_NAME = ['Winken', 'Klatschen', 'Staunen', 'Verlegen', 'Weinen', 'Jubeln'], EMO_PAUSE = 2500;
 let tapN = 0, emoN = 0, tapAt = 0, emoAt = -1e4, tapSeen = null, emoSeen = null;
 function fingerTap(x, z, owner, own) {
   const p = toScreen(x, 0, z), el = document.createElement('i');
@@ -1882,7 +1882,8 @@ function sendTap(sx, sy) {
 }
 /* An emote always belongs to one's own figure. That one sits on this side of the table, where only the other player sees
    it: on the other phone it plays at once; with one phone for both it plays as soon as the phone has been handed over
-   (emoWart, one place per player). Whoever chose it sees the emoji itself come alive at the own edge of the table. */
+   (emoWart, one place per player). Whoever chose it sees the own figure do it, small, at the own edge of the screen (eigen.js);
+   the emoji itself only stands in while that figure is still on its way through the net. */
 const emoWart = [null, null];
 let emoWeg = 0;
 function showEmo(i) {                          // from the other phone
@@ -1891,9 +1892,9 @@ function showEmo(i) {                          // from the other phone
   el.textContent = EMO[i]; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
 }
 function ownEmo(i, satz) {
-  const el = $('emoOut'), b = el.firstElementChild;
-  b.textContent = EMO[i]; el.lastElementChild.textContent = satz; el.lastElementChild.hidden = !satz;
-  el.className = ''; void el.offsetWidth; el.className = 'go e' + i;
+  const el = $('emoOut'), b = el.firstElementChild, da = !!window.__sitz && window.__sitz.eigenes(i);
+  b.textContent = da ? '' : EMO[i]; el.lastElementChild.textContent = satz; el.lastElementChild.hidden = !satz;
+  el.className = ''; void el.offsetWidth; if (da && !satz) return; el.className = 'go e' + i;
   clearTimeout(emoWeg); emoWeg = setTimeout(() => { el.className = ''; }, 2600);
 }
 function emoDrueben() {                        // one phone, just handed over: the player now sitting opposite had chosen an emote
@@ -1906,7 +1907,7 @@ function sendEmo(i) {
   if (now - emoAt < EMO_PAUSE) return;
   emoAt = now;
   if (!M) ownEmo(i, '');                       // practising: nobody there to see it
-  else if (M.mode === 'online') { net.set({ emo: [i, ++emoN] }); ownEmo(i, 'Deine Figur ' + EMO_TUT[i]); }
+  else if (M.mode === 'online') { net.set({ emo: [i, ++emoN] }); ownEmo(i, ''); }
   else { emoWart[seat] = i; ownEmo(i, 'Zeigt deine Figur nach dem Weitergeben'); }
 }
 function emoOffen(auf) { $('emoBar').hidden = !auf; $('btnEmo').setAttribute('aria-expanded', String(auf)); }
@@ -2140,14 +2141,14 @@ function render() {
   seite();
   for (let i = 0; i < 3; i++) ofen.schritt();
   stube.pxH.value = renderer.domElement.height / 2 * cam.projectionMatrix.elements[5];
-  nach.zeichne(scene, cam, frameDt, replay ? replay.ms.map((q) => q[1]) : meshes.values()); drawFx(frameDt);
+  nach.zeichne(scene, cam, frameDt, replay ? replay.ms.map((q) => q[1]) : meshes.values()); if (window.__sitz) window.__sitz.eigen.zeichne(); drawFx(frameDt);
 }
 /* A phone that cannot draw sixty pictures a second gets a slightly coarser picture instead of a stuttering one, step by
    step: fewer pixels, then without lens and ambient occlusion, then the bare picture. Judged on two seconds at a time. */
 const pace = { n: 0, sum: 0, skip: 90, last: 0, back: null };
 function setDpr(v) { DPR = v; renderer.setPixelRatio(v); layout(); }
 function watchPace(raw) {
-  if (raw > 0.25) return;                              // the page was in the background
+  if (raw > 0.25 || (window.__sitz && window.__sitz.eigen.laeuft())) return;      // the page was in the background, or for two seconds there is a second figure to draw
   if (pace.skip > 0) { pace.skip--; return; }          // the first frames still work out light and shaders
   pace.n++; pace.sum += raw;
   if (pace.n < 120) return;

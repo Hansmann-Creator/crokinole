@@ -3,12 +3,14 @@
    Im Menü sitzt dort die eigene Wahl, damit man sie sieht. */
 import { figur, lade, bereit, NAMEN } from './figuren.js';
 import * as R from './reaktion.js';
+import { spiegel } from './eigen.js';
 const S = window.__szene, { THREE, scene, C } = S, KANTE = -64, SEITE = 4, GROSS = 0.92, KLEIN = 0.5, LUFT = 1.03, $ = (i) => document.getElementById(i);
 const EMO = ['winkt', 'klatscht', 'staunt', 'verlegen', 'weint', 'jubelt'], DAUER = [2.4, 2.4, 2.4, 2.6, 3.2, 2.6];
 const licht = new THREE.SpotLight(0xffe2c4, 1.5, 0, 0.42, 0.9, 0); licht.position.set(-34, 78, 40); licht.target.position.set(SEITE, 30, KANTE - 10);
 const halter = new THREE.Group(); halter.add(licht, licht.target); scene.add(halter);      // liegt das Gerät zwischen beiden, geht die Kamera um den Tisch, und die Figur setzt sich ihr gegenüber
 
-const cache = {}; let gruss = ''; let akt = null, wer = '', farbe = '', mass = GROSS, gegner = null, bis = 0;
+const eigen = spiegel(S, halter, { x: SEITE, z: KANTE, gross: GROSS });
+const cache = {}, zweit = {}; let gruss = ''; let akt = null, wer = '', farbe = '', mass = GROSS, gegner = null, bis = 0;
 let vorrang = 0, plan = [], zuletzt = [];                                // bis wann ein selbst gewähltes Emote läuft; was noch kommt; was zuletzt zu sehen war
 const kennt = (w) => typeof w === 'string' && Object.hasOwn(NAMEN, w), wahl = () => (kennt(S.settings.fig) ? S.settings.fig : 'frida'), andere = (w) => (w === 'santa' ? 'rentier' : w === 'oskar' ? 'frida' : w === 'frida' ? 'oskar' : 'santa');
 function setze(w, f) {
@@ -16,17 +18,29 @@ function setze(w, f) {
     // Modellierte Figuren kommen erst bei Bedarf übers Netz; bis dahin bleibt sitzen, wer schon da ist
     if (!bereit(w)) { lade(w).then(() => S.dirty(), () => {}); return akt; }
     if (akt) halter.remove(akt.group);
+    if (cache[w]) eigen.ende(cache[w]);
     akt = cache[w] || (cache[w] = figur(THREE, w, f)); akt.group.position.set(SEITE, S.TABLE_Y, KANTE); akt.group.scale.setScalar(mass); halter.add(akt.group); akt.setMood('ruhig'); akt.setGreif(null); akt.setUmsehen(0, 0, 0); wer = w; farbe = ''; bis = vorrang = 0; plan = []; zuletzt = []; S.dirty(); if (gruss === w) { gruss = ''; zeige('winkt', 1.8); }
   }
   if (f !== farbe) { akt.setFarbe(f); farbe = f; }
   return akt;
 }
 function besetze() {
+  if (S.tisch() && S.cs.el >= 1.4 && eigen.laeuft()) return;            // von oben sieht niemand, wer dort sitzt: erst das Emote zu Ende
   const m = S.M(), s = S.platz(), f = S.farben(), menue = $('menu') && $('menu').classList.contains('open');
   if (menue && (!m || m.mode !== 'online')) setze(wahl(), f[0]);
   else if (!m) setze(andere(wahl()), f[1]);
   else if (m.mode === 'online') setze(gegner || andere(wahl()), f[1 - s]);
   else setze(s === 0 ? andere(wahl()) : wahl(), f[1 - s]);
+}
+/* Das Emote der Person s an ihrem eigenen Rand: ihre Figur, wie der andere sie sieht. Meist gibt es sie schon, aus dem Menü oder weil sie
+   abwechselnd gegenüber sitzt. Nur wenn sie gerade selbst dort zu sehen ist (beide haben dieselbe gewählt), braucht es eine zweite. */
+const meine = (s) => { const m = S.M(); return m && m.mode !== 'online' && s === 1 ? andere(wahl()) : wahl(); };
+function zweite(w) { return zweit[w] || (zweit[w] = figur(THREE, w)); }
+function eigenes(i, s = S.seat()) {
+  const w = meine(s); if (!EMO[i]) return false; if (!bereit(w)) { lade(w).catch(() => {}); return false; }
+  const geliehen = w === wer && akt && !akt.group.visible, f = w === wer && !geliehen ? zweite(w) : cache[w] || (cache[w] = figur(THREE, w));
+  f.setFarbe(S.farben()[S.M() ? s : 0]);
+  return eigen.zeige(f, EMO[i], DAUER[i], s, HOCH[w] || 70, () => { if (geliehen && f === akt) { halter.add(f.group); f.group.scale.setScalar(mass); f.group.visible = false; } S.dirty(); });
 }
 /* Im Menü schon holen, was beim Blättern als Nächstes kommt */
 function nachbarn() { const L = Object.keys(NAMEN), i = L.indexOf(wahl()); lade(L[i]).then(() => Promise.all([lade(L[(i + 1) % L.length]), lade(L[(i + L.length - 1) % L.length])])).catch(() => {}); }
@@ -63,6 +77,7 @@ function holtAus(d, sh) {
   const rest = d.anim ? d.anim.dur - d.anim.t : 0; holt += (rest + 0.25 * (griff.art === 'lauert' && !rest ? 0 : 1)) * 1000; return (holt - performance.now()) / 1000 + HOLT;
 }
 function hand(now) {
+  if (eigen.laeuft(akt)) return;
   const m = S.M(), G = S.G, d = G.aimDisc, dran = m && m.mode === 'online' && m.phase === 'play' && d && d.owner !== S.seat();
   if (S.replay()) { akt.setGreif(null); return; }
   if (dran) {
@@ -91,7 +106,7 @@ let ruhe = null, raus = null, welt = null, phase = '', runde = '', geschossen = 
 const punkte = () => { const m = S.M(), b = K.boardScore(S.world()), f = ihr(), t = [0, 1].map((s) => b[s] + (m ? 20 * m.tw[s] : 0)); return [t[f], t[1 - f]]; };
 const liegt = () => S.world().discs.filter((d) => d.st === K.BOARD && d !== S.G.aimDisc).map((d) => [d.uid, d.owner]);
 function ruehre(liste, stark, fall) {
-  if (!akt || performance.now() < vorrang) return;
+  if (!akt || performance.now() < vorrang || eigen.laeuft(akt)) return;
   const m = R.waehle(liste, wer, zuletzt), k = Math.min(1.4, stark * R.laut(wer)); zuletzt = [m, zuletzt[0]]; geruehrt = performance.now();
   zeige(m, R.dauer(m, k), k); if (protokoll) protokoll.push({ fall, m, k: +k.toFixed(2), wer });
 }
@@ -175,7 +190,7 @@ function umsehen(now) {
 
 const blick = new THREE.Vector3(), t0 = performance.now();
 function schritt(now) {
-  besetze(); if (!akt) return; passe(); hand(now); antworte(performance.now()); sageBlick(now); const sucht = umsehen(now);
+  eigen.takt(performance.now()); besetze(); if (!akt) return; passe(); hand(now); antworte(performance.now()); sageBlick(now); const sucht = umsehen(now);
   const G = S.G, sg = S.sg();
   let d = G.aimDisc; if (G.phase === 'moving') { let v = 4; for (const q of S.world().discs) if (q.st === 0) { const s = Math.hypot(q.vx, q.vz); if (s > v) { v = s; d = q; } } }
   if (d) blick.set(d.x * sg, 0, d.z * sg); else blick.set(0, 0, 0);
@@ -183,7 +198,7 @@ function schritt(now) {
   else if (($('menu') && $('menu').classList.contains('open')) || (akt.mood !== 'ruhig' && akt.mood !== 'zielt') || (!stein && G.phase !== 'moving' && Math.floor(now / 2600) % 3 === 0)) blick.copy(S.cam.position);      // zwischendurch ein Blick zum Mitspieler
   if (bis && now > bis) { bis = 0; akt.setMood('ruhig'); }
   /* Am Tisch: von ganz oben ist sie nicht im Bild, erst wenn sich jemand umsieht. */
-  const um = S.tisch() && S.platz() === 1, da = !S.tisch() || S.cs.el < 1.4; if (akt.group.visible !== da) { akt.group.visible = da; S.dirty(); } halter.rotation.y = um ? Math.PI : 0; if (um) { blick.x *= -1; blick.z *= -1; } if (!da) return;
+  const um = S.tisch() && S.platz() === 1, da = !S.tisch() || S.cs.el < 1.4; if (eigen.laeuft(akt)) { if (!da) return; eigen.ende(akt); } if (akt.group.visible !== da) { akt.group.visible = da; S.dirty(); } halter.rotation.y = um ? Math.PI : 0; if (um) { blick.x *= -1; blick.z *= -1; } if (!da) return;
   if (akt.update((now - t0) / 1000, blick)) S.dirty();
   schild();
 }
@@ -214,12 +229,13 @@ function schild() {
 }
 window.__sitz = {
   hoert(pr) {
-    if (kennt(pr.fig)) gegner = pr.fig;
+    if (kennt(pr.fig) && pr.fig !== gegner) { gegner = pr.fig; if (gegner === wahl()) lade(gegner).then(() => setTimeout(() => { if (gegner === wahl()) zweite(gegner); }, 600)).catch(() => {}); }
     const b = pr.bl; if (Array.isArray(b) && b.length === 5 && b.every(Number.isFinite)) { if (!schau || b.some((v, i) => v !== schau[i])) { if (schau) schauT = performance.now(); schau = b.slice(); } } else schau = null;
   },
   legtAuf, holtAus, ergebnis,
   /* Ein selbst gewähltes Emote: löst ab, was gerade läuft, und bis es fertig ist, kommt keine eigene Regung dazwischen */
   emo(i) { besetze(); if (!akt || !EMO[i]) return false; zeige(EMO[i], DAUER[i]); vorrang = bis; return true; },
+  eigenes, eigen,
   protokoll(an) { return an === undefined ? protokoll : (protokoll = an ? [] : null); },
   schritt, aktuell: () => akt, zeige, wahl, andere
 };

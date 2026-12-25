@@ -42,6 +42,7 @@ const figur = (s) => { const w = window.__sitz ? window.__sitz.wahl() : 'frida';
 function emote(p, i) {
   const jetzt = performance.now(); p.offen = ''; p.key = ''; if (jetzt - p.emoAt < S.EMO_PAUSE) return; p.emoAt = jetzt;
   if (S.platz() === 1 - p.s && S.cs.el < 1.35 && window.__sitz && window.__sitz.emo(i)) return;      // der andere sieht sich gerade um: Dann sitzt die Figur ihm wirklich gegenüber und spielt es selbst
+  if (window.__sitz && window.__sitz.eigenes(i, p.s)) return;                                        // sonst erscheint sie am Rand der Person, die getippt hat, für sie aufrecht
   const f = p.q('.tFig'); f.firstElementChild.src = figur(p.s) + '.jpg'; f.lastElementChild.textContent = S.EMO[i];
   f.className = 'tFig'; void f.offsetWidth; f.className = 'tFig go e' + i; clearTimeout(p.figT); p.figT = setTimeout(() => { f.className = 'tFig'; }, 2500);
 }

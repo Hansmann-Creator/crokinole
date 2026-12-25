@@ -373,7 +373,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 /* Oben links der Stand, oben rechts die drei Knöpfe in einer Nut wie der Umschalter: Menü, Auge, Einstellungen. Zu sehen sind
    36 Punkte Höhe, zu treffen 48. */
 #top{justify-content:stretch}#tools{justify-content:space-between;align-items:flex-start;gap:8px}
-#pinRahmen{position:relative;flex:0 1 232px;min-width:0}
+#pinRahmen{position:relative;flex:0 1 280px;margin-top:12px;min-width:0}
 #leiste{position:relative;flex:none;display:flex;height:42px;padding:0 5px}
 #leiste::before{content:"";position:absolute;inset:3px 0;border-radius:18px;background:linear-gradient(#3b0f06,#64200f 60%,#7a2c16);box-shadow:inset 0 2px 4px rgba(15,3,0,.75),0 0 0 1.5px #dcb57c,0 3px 7px 1px rgba(20,8,2,.55)}
 #leiste .ib{position:relative;width:37px;height:48px;margin:-3px 0;border-radius:12px;background:none;box-shadow:none}
@@ -389,7 +389,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 #app:not(.weihnacht) .deko{display:none}
 .d-zweig,.d-zweig2{width:62px;height:34px;background-image:url(ui/schmuck/zweig.webp)}
 #pinRahmen .d-zweig{left:-12px;top:-12px;width:48px;height:26px}
-.d-stern{left:4px;top:38px;width:30px;height:52px;background-image:url(ui/schmuck/stern.webp);transform-origin:43% 0;animation:dPendel 7s ease-in-out infinite}
+.d-stern{left:4px;top:46px;width:30px;height:52px;background-image:url(ui/schmuck/stern.webp);transform-origin:43% 0;animation:dPendel 7s ease-in-out infinite}
 @keyframes dPendel{0%,100%{transform:rotate(-2.2deg)}50%{transform:rotate(2.6deg)}}
 .d-kette{left:-7px;top:31px;width:106px;height:46px;background-image:url(ui/schmuck/kette.webp)}
 .d-kette::after,.d-lang::after{content:"";position:absolute;inset:0;background:center/100% 100% no-repeat url(ui/schmuck/kette-licht.webp);animation:dLicht 5s ease-in-out infinite}
@@ -421,7 +421,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
    Jedes bewegt sich, wie es heißt. */
 #emoOut{position:absolute;left:0;right:0;bottom:calc(var(--sb) + clamp(12px,14vh,118px));display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none;opacity:0;transition:opacity .3s}
 @media (orientation:landscape) and (max-height:600px){#emoOut{bottom:calc(var(--sb) + 6px);gap:0}#emoOut i{font-size:62px!important}}
-#emoOut.go{opacity:1;transition:none}
+#emoOut.go{opacity:1;transition:none}#emoOut i:empty{display:none}#emoOut:has(i:empty){bottom:calc(var(--sb) + 8px)}
 #emoOut i{font-style:normal;font-size:84px;line-height:1;filter:drop-shadow(0 6px 7px rgba(20,8,2,.55))}
 #emoOut span{padding:1px 10px 2px;font:400 17px/1.25 var(--hand);color:#3a2c22;background:var(--papier);border-radius:3px;box-shadow:0 2px 5px rgba(30,12,2,.5);transform:rotate(-.8deg)}
 #emoOut.go i{animation:eHer .35s cubic-bezier(.3,1.7,.5,1),var(--e) .35s}
@@ -467,7 +467,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 /* Der angepinnte Stand in der oberen Leiste, immer im Blick: Punkte, darunter die Steine, die noch kommen; in der Mitte
    in Worten und mit einem Pfeil, wer dran ist, und klein darunter Runde und Zähler. Die Seite, die dran ist, ist ganz in ihrer
    Farbe gefüllt und springt beim Wechsel kurz auf, die andere tritt zurück. */
-#zPin{position:relative;width:100%;min-width:0;height:42px;margin-right:auto;display:grid;grid-template-columns:1fr auto 1fr;align-items:stretch;padding:3px 5px 2px;background:var(--papier);border-radius:3px;box-shadow:0 1px 0 #cdb98f,0 4px 9px rgba(20,8,2,.55);transform:rotate(-.8deg);font-family:var(--hand);color:#3a2c22;border:0;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#zPin{position:relative;width:100%;min-width:0;height:50px;margin-right:auto;display:grid;grid-template-columns:1fr auto 1fr;align-items:stretch;padding:3px 5px 2px;background:var(--papier);border-radius:3px;box-shadow:0 1px 0 #cdb98f,0 4px 9px rgba(20,8,2,.55);transform:rotate(-.8deg);font-family:var(--hand);color:#3a2c22;border:0;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #zPin:not(:disabled){pointer-events:auto}
 /* das kleine i: am Stand oben und neben der Moduswahl im Menü */
 #zPin:not(:disabled)::after,.iZch{content:"i";display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:#8a4423;color:#ffeccb;font:700 13px/1 Georgia,serif;box-shadow:0 1px 3px rgba(30,8,0,.55)}
@@ -475,19 +475,21 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 #app.weihnacht #zPin::before{display:none}
 #zPin::before{content:"";position:absolute;left:50%;top:-5px;width:11px;height:11px;margin-left:-5.5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff9d8a,#c8281c 45%,#7d0f08);box-shadow:1px 3px 3px rgba(30,8,0,.5)}
 #zPin>div{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;border-radius:2px}
-#zPin b{display:flex;align-items:center;gap:5px;font-weight:400;font-size:26px;line-height:23px}
-#zPin b::before{content:"";width:11px;height:11px;border-radius:50%;background:var(--p0);box-shadow:0 0 0 1px rgba(30,15,5,.45)}#zPin .i1 b::before{background:var(--p1)}
-#zPin i{height:6px;width:calc(var(--n)*6px);margin-top:2px;background:radial-gradient(circle,currentColor 2px,transparent 2.4px) 0 0/6px 6px}
+#zPin b{display:flex;align-items:center;gap:5px;font-weight:400;font-size:31px;line-height:27px}
+#zPin b::before{content:"";width:13px;height:13px;border-radius:50%;background:var(--p0);box-shadow:0 0 0 1px rgba(30,15,5,.45)}#zPin .i1 b::before{background:var(--p1)}
+#zPin i{height:7px;width:calc(var(--n)*7px);margin-top:3px;background:radial-gradient(circle,currentColor 2.4px,transparent 2.8px) 0 0/7px 7px}
 #zPin>div:not(.mitte){transition:opacity .25s}#zPin.zug>div:not(.mitte):not(.dran){opacity:.55}
 #zPin .dran{background:var(--i0);color:#fff6e2;box-shadow:0 0 0 2px #ffc93f,0 2px 5px rgba(30,8,0,.45)}#zPin .i1.dran{background:var(--i1)}
 #zPin .dran b::before,#zPin .i1.dran b::before{box-shadow:0 0 0 1.5px #fff6e2}
 #zPin.wechsel .dran{animation:zDran .5s cubic-bezier(.3,1.6,.5,1) 2}@keyframes zDran{0%{transform:scale(1)}40%{transform:scale(1.16)}100%{transform:scale(1)}}
-#zPin .mitte .wer{display:flex;align-items:center;justify-content:center;gap:4px;font-size:15.5px;line-height:17px}
+#zPin .mitte .wer{display:flex;align-items:center;justify-content:center;gap:4px;font-size:18.5px;line-height:20px}
 #zPin .mitte .wer.l::before,#zPin .mitte .wer.r::after{content:"";border:5px solid transparent;border-right:7px solid var(--i0);border-left:0}#zPin .mitte .wer.r::after{border-right:0;border-left:7px solid var(--i1)}
-#zPin .wer.l{color:var(--i0)}#zPin .wer.r{color:var(--i1)}#zPin .mitte .klein{font-size:12.5px;line-height:14px}
-#zPin{grid-template-columns:minmax(46px,1fr) auto minmax(46px,1fr)}#zPin .mitte{padding:3px 5px 0;font-size:14px;line-height:15px;white-space:nowrap}#zPin .mitte span+span{font-size:15px}
-#zPin.ueben b{font-size:23px;line-height:21px}#zPin.ueben b::before,#zPin.ueben i{display:none}#zPin.ueben small{font-size:13px;line-height:13px}#zPin.ueben{grid-template-columns:repeat(3,1fr)}#zPin.ueben .mitte{padding:0}
-@media (max-width:384px){#zPin{grid-template-columns:minmax(42px,1fr) auto minmax(42px,1fr)}#zPin .mitte{padding:3px 3px 0}#zPin b{font-size:23px;gap:3px}#zPin b::before{width:8px;height:8px}#zPin .mitte .wer{font-size:14px;gap:3px}}
+#zPin .wer.l{color:var(--i0)}#zPin .wer.r{color:var(--i1)}#zPin .mitte .klein{font-size:15px;line-height:17px}
+#zPin{grid-template-columns:minmax(55px,1fr) auto minmax(55px,1fr)}#zPin .mitte{padding:4px 6px 0;font-size:17px;line-height:18px;white-space:nowrap}#zPin .mitte span+span{font-size:18px}
+#zPin.ueben b{font-size:28px;line-height:25px}#zPin.ueben b::before,#zPin.ueben i{display:none}#zPin.ueben small{font-size:15.5px;line-height:16px}#zPin.ueben{grid-template-columns:repeat(3,1fr)}#zPin.ueben .mitte{padding:0}
+@media (max-width:384px){#zPin{grid-template-columns:minmax(50px,1fr) auto minmax(50px,1fr)}#zPin .mitte{padding:4px 3px 0}#zPin b{font-size:28px;gap:3px}#zPin b::before{width:9px;height:9px}#zPin .mitte .wer{font-size:17px;gap:3px}}
+@media (max-width:430px){#zPin i{width:calc(var(--n)*6px);background-size:6px 6px}}
+@media (max-width:345px){#zPin{grid-template-columns:minmax(44px,1fr) auto minmax(44px,1fr);padding:3px 3px 2px}#zPin b{font-size:24px}#zPin b::before{width:7px;height:7px}#zPin i{width:calc(var(--n)*5px);background-size:5px 6px}#zPin .mitte{padding:4px 1px 0}#zPin .mitte .wer{font-size:14.5px}#zPin .mitte .klein{font-size:12px}}
 .zch{width:1.05em;height:1.05em;vertical-align:-.17em;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 /* Karten */
 .ov{grid-template-columns:minmax(0,1fr);place-items:safe center;background:linear-gradient(rgba(20,8,2,.25),rgba(20,8,2,.55));padding:calc(var(--st) + 12px) 16px calc(var(--sb) + 14px)}
@@ -651,7 +653,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 #app{--g:1}
 @media (min-width:600px) and (min-height:600px) and (any-pointer:coarse){
   #app{--g:1.2}
-  #pinRahmen{scale:var(--g);transform-origin:0 0}#leiste{scale:var(--g);transform-origin:100% 0}#tools{height:calc(42px*var(--g))}
+  #pinRahmen{scale:var(--g);transform-origin:0 0}#leiste{scale:var(--g);transform-origin:100% 0}#tools{height:calc(12px + 50px*var(--g))}
   #modeBtn{scale:var(--g);transform-origin:0 100%}
   #btnReplay,#btnEmo,#bareBack{scale:var(--g);transform-origin:100% 0}
   #btnEmo{top:calc(var(--st) + 6px + 56px*var(--g))}#btnReplay{top:calc(var(--st) + 6px + 104px*var(--g))}#bareBack{right:calc(var(--sr) + 10px + 41px*var(--g))}
