@@ -101,7 +101,7 @@ function pinne(z, u) {
   if (!z) { pinDran = -1; pin.innerHTML = [['im Loch', u[0]], ['Schüsse', u[1]], ['Serie', u[2]]].map(([n, w], i) => `<div class="${i === 1 ? 'mitte' : ''}"><b>${w}</b><small>${n}</small></div>`).join(''); return; }
   const seite = (s) => `<div class="i${s}${t === s ? ' dran' : ''}"><b>${z.jetzt[s]}</b><i style="--n:${z.left[s]}"></i></div>`, klein = z.an.pin.join(' · ').replace('Spiele ', 'Sp. ');
   const wer = z.weg ? 'getrennt' : t < 0 ? 'Runde aus' : z.namen[t] === 'Du' ? 'Du bist dran' : z.namen[t] + ' dran';
-  pin.innerHTML = seite(0) + `<div class="mitte"><span class="wer${t === 0 ? ' l' : t === 1 ? ' r' : ''}">${wer}</span><span class="klein" style="font-size:${Math.min(12.5, 200 / klein.length).toFixed(1)}px">${klein}</span></div>` + seite(1);
+  pin.innerHTML = seite(0) + `<div class="mitte"><span class="wer${t === 0 ? ' l' : t === 1 ? ' r' : ''}"${wer.length > 12 ? ` style="font-size:${(186 / wer.length).toFixed(1)}px"` : ''}>${wer}</span><span class="klein" style="font-size:${Math.min(12.5, 200 / klein.length).toFixed(1)}px">${klein}</span></div>` + seite(1);
   if (t !== pinDran) { pinDran = t; pin.classList.remove('wechsel'); if (t >= 0) { void pin.offsetWidth; pin.classList.add('wechsel'); } }
 }
 
@@ -156,7 +156,7 @@ function striche(x, y, n, c) {                  // gewonnene Spiele eines Matchs
 }
 function malePartie(z) {
   const [W, Hh] = leer(), y = [47, 92], j = z.jetzt, sp = z.an.spiele, platz = sp ? 70 : 82;
-  if (z.weg) fett('Gegner nicht verbunden', 10, 14, 17, '#960d04');
+  if (z.weg) fett(z.namen[1 - S.seat()] + ' nicht verbunden', 10, 14, 17, '#960d04');
   else { fett(z.an.kopf, 10, 14, 17, INK, 'left', 0.4); T(z.an.spalte, 145, 14, 14, INK, 'center'); T('Punkte', W - 12, 14, 15, INK, 'right'); }
   linie(6, 25, W - 6, 24.5, 1.2); linie(6, 69.5, W - 6, 70, 0.9);
   for (const s of [0, 1]) {

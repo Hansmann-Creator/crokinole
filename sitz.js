@@ -32,6 +32,7 @@ function zeige(m, sek) { if (!akt) return; akt.setMood(m); bis = performance.now
 /* So groß wie möglich, aber der Scheitel samt Ohren, Geweih oder Mütze bleibt unter der Leiste am oberen Rand (S.view.oben).
    Quer sitzt die Figur in der Lücke der Leiste (S.view.links bis rechts), dort reicht der Bildrand.
    Gerechnet für den normalen Sitz, neu bei jeder Figur und jeder Bildschirmgröße; kleine Figuren bleiben klein. */
+const BREIT = 25;                         // halbe Breite samt Ohren und Schultern, bei Größe 1
 const P3 = new THREE.Vector3(), sicht = new THREE.PerspectiveCamera(); let fuer = '';
 const HOCH = { frida: 61, oskar: 74.5, santa: 72.5, fuchs: 69, baer: 61, hase: 67, katze: 58, rentier: 74.5 }, hoehe = () => HOCH[wer];      // Scheitel über dem Tisch bei Größe 1, in Ruhe, gemessen
 const bild = (x, y) => { P3.set(SEITE + x, S.TABLE_Y + y, KANTE - 4).project(sicht); return { x: (P3.x + 1) / 2 * S.view.W, y: (1 - P3.y) / 2 * S.view.H }; };
@@ -137,6 +138,25 @@ function schritt(now) {
   else if (($('menu') && $('menu').classList.contains('open')) || (akt.mood !== 'ruhig' && akt.mood !== 'zielt') || (!stein && G.phase !== 'moving' && Math.floor(now / 2600) % 3 === 0)) blick.copy(S.cam.position);      // zwischendurch ein Blick zum Mitspieler
   if (bis && now > bis) { bis = 0; akt.setMood('ruhig'); }
   if (akt.update((now - t0) / 1000, blick)) S.dirty();
+  schild();
+}
+
+/* ---------- der Name des anderen: klein neben der Figur, auf Schulterhöhe ----------
+   Er wandert mit dem Blick mit und nimmt die Seite mit mehr Platz. Reicht der Platz auf keiner Seite, bleibt er weg: Über oder auf der
+   Figur steht er nie, und der Punktestand oben nennt ihn ohnehin. */
+const tafel = $('gegName'); let tText = '', tBreit = 0, tRechts = true, tLage = '';
+const jetzt = (x, y) => { P3.set(SEITE + x * mass, S.TABLE_Y + y * mass, KANTE).project(S.cam); return { x: (P3.x + 1) / 2 * S.view.W, y: (1 - P3.y) / 2 * S.view.H, z: P3.z }; };
+function schild() {
+  const m = S.M(), name = m && m.mode === 'online' && S.net.opp ? S.net.oppName : '';
+  if (!name || document.querySelector('.ov.open') || $('app').classList.contains('bare') || S.replay()) { if (!tafel.hidden) tafel.hidden = true; return; }
+  if (name !== tText || tafel.hidden) { tafel.textContent = tText = name; tafel.hidden = false; tBreit = tafel.offsetWidth; tLage = ''; }
+  const h = hoehe() * 0.6, neigt = schau ? eng(-schau[0] * 0.5, -17, 17) / mass : 0, l = jetzt(-BREIT + Math.min(0, neigt), h), r = jetzt(BREIT + Math.max(0, neigt), h), W = S.view.W, y = r.y, RAND = 8;
+  const passtR = W - r.x - RAND, passtL = l.x - RAND;
+  if ((tRechts ? passtR : passtL) < tBreit && (tRechts ? passtL : passtR) >= tBreit) tRechts = !tRechts;
+  tafel.classList.toggle('fort', akt.mood !== 'ruhig' && akt.mood !== 'zielt');      // jubelt oder winkt sie, gehört ihr der Platz
+  const ok = (tRechts ? passtR : passtL) >= tBreit && y > S.view.oben + 14 && y < S.view.H * 0.8 && r.z < 1;
+  const k = ok ? Math.round(tRechts ? r.x : l.x - tBreit) + 'px,' + Math.round(y) + 'px' : 'weg';
+  if (k !== tLage) { tLage = k; tafel.style.visibility = ok ? '' : 'hidden'; if (ok) tafel.style.transform = 'translate(' + k + ') translateY(-50%)'; }
 }
 window.__sitz = {
   hoert(pr) {

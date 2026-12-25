@@ -799,10 +799,10 @@ function askReplay() {
   if (!canReplay()) return;
   if (!M || M.mode !== 'online') return startReplay();
   if (rpIn && performance.now() - rpIn.at < RP_WINDOW) return agreeReplay();          // the other one asked first: this tap is the yes
-  if (!net.opp) return toast('Gegner nicht verbunden.', 2);
+  if (!net.opp) return toast(gegner() + ' ist nicht verbunden.', 2);
   rpOut = { rid: lastShot.key + ':' + Math.floor(Math.random() * 1e6), at: performance.now() };
   net.set({ rp: rpOut.rid });
-  toast('Wiederholung angefragt. Der Gegner muss zustimmen.', 2.6);
+  toast('Wiederholung angefragt. ' + (net.oppName || 'Der Gegner') + ' muss zustimmen.', 2.6);
 }
 function agreeReplay() {
   if (!rpIn || !canReplay() || performance.now() - rpIn.at > RP_WINDOW) return;
@@ -925,7 +925,12 @@ const DISCS = 8;
 let M = null;
 const r4 = (v) => Math.round(v * 1e4) / 1e4;
 const byUid = (u) => world.discs.find((d) => d.uid === u && d.st !== GONE);
-const nameOf = (s) => (M.mode === 'online' ? (s === seat ? 'Du' : 'Gegner') : SETS[curSet < 0 ? 0 : curSet].who[s]);
+/* Names: each phone has one, kept in the settings and sent along with the figure. What arrives is another phone's text: it is
+   cut to size here, before it is shown anywhere. Without a name everything says "Gegner", as before. */
+const NAME_MAX = 12;
+const nameRein = (n) => { const t = typeof n === 'string' ? [...n.slice(0, 80).replace(/[<>&]|[\p{Cc}\p{Bidi_Control}]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, NAME_MAX).join('').trim() : ''; return /^(du|gegner)$/i.test(t) ? '' : t; };
+const gegner = () => net.oppName || 'Gegner';
+const nameOf = (s) => (M.mode === 'online' ? (s === seat ? 'Du' : gegner()) : SETS[curSet < 0 ? 0 : curSet].who[s]);
 function applySet(i) {                         // the discs on the table change their dress, and the colours on screen follow
   curSet = i;
   const S = SETS[i], root = document.documentElement.style;
@@ -935,7 +940,7 @@ function applySet(i) {                         // the discs on the table change 
   if (M) scoreHud();
 }
 const mineDisc = () => G.phase === 'aim' && !!G.aimDisc && (!M || (M.phase === 'play' && G.aimDisc.owner === seat));
-const OVS = ['menu', 'lobby', 'pass', 'round', 'help', 'hist', 'info', 'appInfo'];
+const OVS = ['menu', 'lobby', 'pass', 'round', 'help', 'hist', 'info', 'appInfo', 'nameKarte'];
 function openOv(id) { for (const o of OVS) $(o).classList.toggle('open', o === id); }
 const closeOv = () => openOv(null);
 const lockSliders = (on) => { $('mu').disabled = on; $('rest').disabled = on; };
@@ -988,13 +993,13 @@ function scoreHud() {
     r.classList.toggle('ahead', tot[s] > tot[1 - s]);
   }
   const d = tot[0] - tot[1], w = d > 0 ? 0 : 1, lead = $('scLead'), gone = M.mode === 'online' && !net.opp;
-  lead.textContent = gone ? 'Gegner nicht verbunden' : d === 0 ? 'Gleichstand' : nameOf(w) + (M.mode === 'online' && w === seat ? ' führst' : ' führt') + ' mit ' + Math.abs(d);
+  lead.textContent = gone ? gegner() + ' nicht verbunden' : d === 0 ? 'Gleichstand' : nameOf(w) + (M.mode === 'online' && w === seat ? ' führst' : ' führt') + ' mit ' + Math.abs(d);
   lead.className = gone ? 'warn' : '';
   /* Whose turn: the marked row says it, and the cue at the start of an own turn. A line of its own only while waiting
      for the other phone. */
   const t = $('turn'), mine = M.mode === 'local' || M.turn === seat;
   t.hidden = !play || mine;
-  t.textContent = net.opp ? 'Gegner ist dran' : 'Gegner nicht verbunden';
+  t.textContent = gegner() + (net.opp ? ' ist dran' : ' nicht verbunden');
   t.classList.toggle('me', false);
 }
 function beginTurn() {
@@ -1132,7 +1137,7 @@ function histRound() {                         // may be called again for the sa
   L.rounds[M.nr - 1] = [r.tot[0], r.tot[1], r.tw[0], r.tw[1], Modi.spielNr(M)]; L.sig = sig;
   if (M.phase === 'matchEnd') {
     L.done = true;
-    const e = { t: Date.now(), mode: M.mode === 'online' ? 'online' : 'local', me: M.mode === 'online' ? seat : -1, modus: M.modus, pts: Modi.endstand(M), rounds: Array.from({ length: M.nr }, (_, k) => L.rounds[k] || null) };
+    const e = { t: Date.now(), mode: M.mode === 'online' ? 'online' : 'local', me: M.mode === 'online' ? seat : -1, opp: M.mode === 'online' ? net.oppName : '', modus: M.modus, pts: Modi.endstand(M), rounds: Array.from({ length: M.nr }, (_, k) => L.rounds[k] || null) };
     if (okEntry(e)) { hist.list.unshift(e); hist.list.length = Math.min(hist.list.length, HMAX); }
   }
   saveHist();
@@ -1163,7 +1168,7 @@ function showHist() {
       if (r) { twA += r[2 + a]; twB += r[2 + b]; }
       rounds.append(c);
     });
-    const who = el('div', 'hWho', Modi.MODI[e.modus || 'spiel'].name + ' · ' + (online ? 'Du : Gegner · zwei Geräte' : 'Blau : Rot · ein Gerät') + ' · '); who.append(el('i', 'ic-hole'), ' ' + twA + ' : ' + twB);
+    const who = el('div', 'hWho', Modi.MODI[e.modus || 'spiel'].name + ' · ' + (online ? 'Du : ' + (nameRein(e.opp) || 'Gegner') + ' · zwei Geräte' : 'Blau : Rot · ein Gerät') + ' · '); who.append(el('i', 'ic-hole'), ' ' + twA + ' : ' + twB);
     row.append(top, who, rounds);
     box.append(row);
   }
@@ -1287,11 +1292,12 @@ const rooms = {
     const m = /(?:^|; )crokinole_raum=([a-z0-9]{6,12})(?:;|$)/.exec(document.cookie);
     return m ? m[1] : '';
   },
+  name(code) { const e = this.list.find((q) => q.code === code); return e ? nameRein(e.name) : ''; },
   has(code) { return this.list.some((e) => e.code === code); },
   note(code) { try { document.cookie = 'crokinole_raum=' + code + '; max-age=31536000; path=' + location.pathname.replace(/[^/]*$/, '') + '; samesite=lax' + (location.protocol === 'https:' ? '; secure' : ''); } catch (e) { /* no cookies */ } },
-  keep(code, fig) {
+  keep(code, fig, name) {
     const neu = !this.has(code);
-    this.list = [{ code, fig: typeof fig === 'string' ? fig.slice(0, 20) : '', t: Date.now() }, ...this.list.filter((e) => e.code !== code)].slice(0, 4);
+    this.list = [{ code, fig: typeof fig === 'string' ? fig.slice(0, 20) : '', name: nameRein(name), t: Date.now() }, ...this.list.filter((e) => e.code !== code)].slice(0, 4);
     try { localStorage.setItem(RKEY, JSON.stringify(this.list)); } catch (e) { return false; }
     this.note(code);
     return neu;
@@ -1304,7 +1310,7 @@ function codeFrom(text) {
 }
 const modusSatz = () => 'Modus „' + Modi.MODI[M.modus].name + '“: ' + Modi.MODI[M.modus].kurz;
 const net = {
-  room: null, status: 'off', on: false, cid: '', peers: [], others: [], opp: null, oppAim: 0, pending: null, pendT: 0, since: 0, acc: 0, dev: 0, holt: null, fresh: true, waiting: false, link: false, code: '', invited: false, gast: false,
+  room: null, status: 'off', on: false, cid: '', peers: [], others: [], opp: null, oppAim: 0, pending: null, pendT: 0, since: 0, acc: 0, dev: 0, holt: null, fresh: true, waiting: false, link: false, code: '', invited: false, gast: false, oppName: '',
   async connect() {
     if (this.status !== 'off') return;
     this.status = 'connecting';
@@ -1330,11 +1336,12 @@ const net = {
     lobbyUi();
   },
   set(patch) { if (this.room) this.room.presence(patch).catch(() => {}); },
-  announce() { this.set({ on: true, cid: this.cid, fig: settings.fig || 'frida', modus: settings.modus, gast: this.gast, st: M && M.mode === 'online' ? packState() : null, shot: null, aim: 0 }); },
+  announce() { this.set({ on: true, cid: this.cid, fig: settings.fig || 'frida', name: nameRein(settings.name) || null, modus: settings.modus, gast: this.gast, st: M && M.mode === 'online' ? packState() : null, shot: null, aim: 0 }); },
   /* "two phones" chosen in the menu, or someone is waiting and this phone joins. Whoever joins is the guest (gast): the
      match is played in the mode the other one has chosen. */
   enter(gast) {
     this.fresh = false; this.gast = !!gast; $('joinChip').hidden = true;
+    if (!nameRein(settings.name) && !settings.nameGefragt && (!TEST || window.__CROK_NAME)) { frageName(() => this.enter(gast)); return; }      // asked once, before the first match on two phones; it may stay empty
     if (window.CrokLink && !(window.claude && window.claude.use) && !this.code) this.move(this.newCode(), true);      // outside Claude: open a room
     leaveMatch(); wipeBoard(); resetView();
     this.on = true; this.since = performance.now(); this.opp = null; this.pending = null;
@@ -1343,7 +1350,7 @@ const net = {
   newCode() { return Array.from({ length: 6 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join(''); },
   move(code, host) {                                // go to the room with this code; it also stands in the address, so that a reload finds it again
     if (this.room) { if (this.on) this.leave(); this.room.leave(); }
-    this.host = !!host; try { if (host) sessionStorage.setItem('crokinole.host', code); } catch (e) { /* no storage */ }
+    this.oppName = ''; this.host = !!host; try { if (host) sessionStorage.setItem('crokinole.host', code); } catch (e) { /* no storage */ }
     this.room = null; this.status = 'off'; this.peers = []; this.others = []; this.waiting = false; this.invited = false; this.code = code;
     try { history.replaceState(null, '', location.href.split('#')[0] + '#spiel-' + code); } catch (e) { location.hash = 'spiel-' + code; }
     this.connect();
@@ -1408,7 +1415,11 @@ const net = {
     const was = this.opp;
     this.opp = others.find((p) => p.presence.cid === M.seats[1 - seat]) || others.find((p) => { const s = stOf(p); return s && s.id === M.id && s.seats[seat] === this.cid && s.seats[1 - seat] === p.presence.cid; }) || null;
     if (!!was !== !!this.opp) scoreHud();
-    if (!was && this.opp && this.link && rooms.keep(this.code, this.opp.presence.fig)) after(3.6, () => toast('Gemerkt: Nächstes Mal öffnet ihr beide nur das Spiel.', 3.6));
+    if (this.opp) {
+      const n = nameRein(this.opp.presence.name);
+      if (n !== this.oppName) { this.oppName = n; scoreHud(); if (was && this.link) rooms.keep(this.code, this.opp.presence.fig, n); }
+    }
+    if (!was && this.opp && this.link && rooms.keep(this.code, this.opp.presence.fig, this.oppName)) after(3.6, () => toast('Gemerkt: Nächstes Mal öffnet ihr beide nur das Spiel.', 3.6));
     const o = this.opp;
     if (!o) return;
     const pr = o.presence;
@@ -1480,7 +1491,7 @@ function lobbyOpen() {
   if (andere.length) { const p = document.createElement('p'); p.className = 'mute'; p.textContent = 'Früher gespielt mit'; l.appendChild(p); }
   for (const e of andere) {
     const b = document.createElement('button'), n = document.createElement('b'), k = document.createElement('small');
-    b.type = 'button'; b.className = 'big'; n.textContent = figName(e.fig); k.textContent = 'zuletzt am ' + new Date(e.t).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' });
+    b.type = 'button'; b.className = 'big'; n.textContent = nameRein(e.name) || figName(e.fig); k.textContent = 'zuletzt am ' + new Date(e.t).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' });
     b.append(n, k); b.addEventListener('click', () => { snd.ui(); goRoom(e.code); }); l.appendChild(b);
   }
 }
@@ -1488,14 +1499,14 @@ function goRoom(code, gast, host) { if (code !== net.code) net.move(code, host);
 function linkLobby() {
   const t = $('lobbyText'), url = linkUrl(), up = !!net.room && net.room.connected(), fest = $('linkBox').classList.contains('fest');
   $('linkBox').hidden = false; $('webHint').hidden = true;       // this is the web page: the code is right here
-  $('lobbyHelp').textContent = fest ? 'Ihr seid schon verbunden. Sobald auf dem anderen Gerät das Spiel offen ist, geht es los.' : 'Nur beim ersten Mal: Die andere Person scannt den Code, öffnet deinen Link oder tippt die sechs Zeichen ein. Danach merken sich beide Geräte die Verbindung.';
+  $('lobbyHelp').textContent = fest ? 'Ihr seid schon verbunden. Sobald ' + (rooms.name(net.code) ? rooms.name(net.code) + ' das Spiel öffnet' : 'auf dem anderen Gerät das Spiel offen ist') + ', geht es los.' : 'Nur beim ersten Mal: Die andere Person scannt den Code, öffnet deinen Link oder tippt die sechs Zeichen ein. Danach merken sich beide Geräte die Verbindung.';
   if (qrFor !== url && window.qrcode) {
     qrFor = url;
     try { const q = window.qrcode(0, 'M'); q.addData(url); q.make(); $('linkQr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 3, scalable: true }); } catch (e) { $('linkQr').textContent = ''; }
   }
   $('linkCode').textContent = net.code.toUpperCase().replace(/^(...)(...)$/, '$1 $2');
   const waited = performance.now() - net.since;
-  t.textContent = up ? (net.others.length ? 'Mitspieler gefunden, das Brett wird aufgebaut' : 'Warte auf die zweite Person') : waited > 12000 ? 'Keine Verbindung. Es wird weiter versucht' : 'Verbinde';
+  t.textContent = up ? (net.others.length ? 'Mitspieler gefunden, das Brett wird aufgebaut' : 'Warte auf ' + (rooms.name(net.code) || 'die zweite Person')) : waited > 12000 ? 'Keine Verbindung. Es wird weiter versucht' : 'Verbinde';
   /* Two phones meet through public relay services. How many of them this phone reaches says at a glance whether a
      match can come about at all: with none, the other phone can scan the code but will never arrive here. */
   const rs = net.room && net.room.relays ? net.room.relays() : [], n = rs.filter(Boolean).length;
@@ -1503,9 +1514,9 @@ function linkLobby() {
   t.classList.add('wait');
 }
 function lobbyUi() {
-  const sub = $('mOnlineSub'), n = net.peers.filter((p) => !p.sameTab && p.kind === 'viewer').length;
+  const wer = rooms.name(net.code) || 'Mitspieler', sub = $('mOnlineSub'), n = net.peers.filter((p) => !p.sameTab && p.kind === 'viewer').length;
   $('mOnline').classList.toggle('pulse', net.waiting);
-  sub.textContent = net.waiting ? 'Mitspieler wartet schon: tippen, und es geht los' : net.link ? (n ? 'Dein Mitspieler hat das Spiel gerade offen' : rooms.list.length ? 'zwei Geräte, mit deinem Mitspieler' : 'zwei Geräte, einmal verbinden genügt') : net.status === 'none' ? 'In dieser Ansicht nicht verfügbar' : net.status === 'connecting' ? 'Verbindung wird aufgebaut …' : n ? (n === 1 ? 'Eine weitere Person hat die Seite gerade offen' : n + ' weitere Personen haben die Seite offen') : 'Live gegeneinander, jeder an seinem Gerät';
+  sub.textContent = net.waiting ? wer + ' wartet schon: tippen, und es geht los' : net.link ? (n ? (wer === 'Mitspieler' ? 'Dein Mitspieler' : wer) + ' hat das Spiel gerade offen' : rooms.list.length ? 'zwei Geräte, mit ' + (wer === 'Mitspieler' ? 'deinem Mitspieler' : wer) : 'zwei Geräte, einmal verbinden genügt') : net.status === 'none' ? 'In dieser Ansicht nicht verfügbar' : net.status === 'connecting' ? 'Verbindung wird aufgebaut …' : n ? (n === 1 ? 'Eine weitere Person hat die Seite gerade offen' : n + ' weitere Personen haben die Seite offen') : 'Live gegeneinander, jeder an seinem Gerät';
   if (!$('lobby').classList.contains('open')) return;
   $('lobbyModus').textContent = net.gast ? '' : 'Modus „' + Modi.MODI[settings.modus].name + '“. ' + Modi.MODI[settings.modus].kurz;
   if (net.link) return linkLobby();
@@ -1857,7 +1868,7 @@ click('tutSkip', () => tutEnd(false));
 click('mHelp', () => { $('helpProbe').hidden = !net.link; $('helpText').scrollTop = 0; openOv('help'); });
 click('helpBack', () => { openOv('menu'); lobbyUi(); });
 click('mHist', showHist);
-for (const [id, fn] of [['menu', () => { net.fresh = false; if (M && M.phase !== 'play') showRound(); else closeOv(); }], ['help', () => { openOv('menu'); lobbyUi(); }], ['hist', () => { openOv('menu'); lobbyUi(); }], ['info', () => infoZu()], ['appInfo', () => { openOv('menu'); lobbyUi(); }], ['pass', () => $('passGo').click()]])
+for (const [id, fn] of [['menu', () => { net.fresh = false; if (M && M.phase !== 'play') showRound(); else closeOv(); }], ['help', () => { openOv('menu'); lobbyUi(); }], ['hist', () => { openOv('menu'); lobbyUi(); }], ['info', () => infoZu()], ['appInfo', () => { openOv('menu'); lobbyUi(); }], ['nameKarte', nameFertig], ['pass', () => $('passGo').click()]])
   $(id).addEventListener('click', (e) => { if (e.target === $(id)) { snd.resume(); fn(); } });
 click('histBack', () => { openOv('menu'); lobbyUi(); });
 click('histClear', () => {                     // asks once more before it throws the list away
@@ -1892,6 +1903,18 @@ click('linkShare', () => {
   const copy = () => { const p = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(url) : Promise.reject(); p.then(() => toast('Link kopiert. Jetzt in eine Nachricht einfügen.', 3), () => toast('Link ließ sich nicht kopieren. Der Code genügt auch: '+ net.code.toUpperCase() + '.', 4)); };
   if (navigator.share) navigator.share(data).catch((e) => { if (!e || e.name !== 'AbortError') copy(); }); else copy();
 });
+/* The name: asked for once, changed any time from the menu. weiter: what comes after the card. */
+let nameWeiter = null;
+function zeigeName() { $('mName').textContent = nameRein(settings.name) || 'Dein Name'; }
+function frageName(weiter) { nameWeiter = weiter; $('nameIn').value = nameRein(settings.name); $('nameGo').firstChild.textContent = weiter ? 'Weiter' : 'Fertig'; openOv('nameKarte'); $('nameIn').focus(); }
+function nameFertig() {
+  settings.name = nameRein($('nameIn').value); settings.nameGefragt = true; saveSettings(); zeigeName(); $('nameIn').blur();
+  if (net.on) net.set({ name: settings.name || null });
+  const w = nameWeiter; nameWeiter = null; if (w) w(); else { openOv('menu'); lobbyUi(); }
+}
+click('mNameK', () => frageName(null));
+$('nameForm').addEventListener('submit', (e) => { e.preventDefault(); snd.resume(); snd.ui(); keepAwake(); nameFertig(); });
+zeigeName();
 click('linkAlles', () => $('linkBox').classList.add('alles'));
 click('raumNeu', () => goRoom(net.newCode(), false, true));
 $('codeForm').addEventListener('submit', (e) => {
