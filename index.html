@@ -3,56 +3,50 @@
 <head>
 <meta charset="utf-8">
 <script>
-/* Immer der neueste Stand. Der Webseiten-Dienst raw.githack.com gibt unter der Zweig-Adresse zuerst seine alte Kopie heraus und holt
-   die neue erst danach; ein Zusatz wie ?v=2 hilft nicht. Darum fragt die Seite GitHub nach dem neuesten Commit und öffnet dessen eigene
-   Adresse, dort passen alle Dateien zusammen. In der Adresszeile steht weiter der feste Link, auch für QR-Code und Lesezeichen.
-   Antwortet GitHub nicht, läuft das Spiel mit dem, was da ist. In Claude und beim Testen auf dem Rechner tut das hier nichts. */
+/* Immer der neueste Stand. Beim Veröffentlichen (.github/bau.sh) bekommt jeder Commit seinen eigenen Ordner s/<commit>/, und ein
+   <base> in dieser Seite zeigt dorthin: So passen alle Dateien zusammen, egal was Handy und Zwischenspeicher noch aufgehoben haben.
+   Veraltet sein kann nur diese eine Seite, GitHub Pages lässt sie einige Minuten gelten. Darum fragt sie beim Öffnen nach, welcher
+   Stand gilt, und holt sich gegebenenfalls neu. Ohne Antwort läuft das Spiel mit dem, was da ist. In Claude und beim Testen auf
+   dem Rechner fehlt data-stand, dann tut das hier nichts. */
 (function () {
-  if (location.hostname !== 'raw.githack.com') return;
-  var REPO = 'Hansmann-Creator/SSL-Gold-Cup', FEST = '/' + REPO + '/crokinole/index.html', H = document.documentElement;
-  var m = /^\/[^/]+\/[^/]+\/([0-9a-f]{40})\//.exec(location.pathname), sha = m ? m[1] : '', wann = '', sprung = {};
-  try { sprung = JSON.parse(sessionStorage.getItem('crok-sprung')) || {}; sessionStorage.removeItem('crok-sprung'); } catch (e) { /* ignore */ }
-  if (sha) {
-    var b = document.createElement('base'); b.href = location.href.split('#')[0]; document.head.appendChild(b);
-    try { history.replaceState(null, '', FEST + location.hash); } catch (e) { /* ignore */ }
-  }
+  var H = document.documentElement, stand = H.getAttribute('data-stand'), wann = H.getAttribute('data-wann'), ORT = location.pathname;
+  if (!stand) return;
+  if (/[?&]v=/.test(location.search)) try { history.replaceState(null, '', ORT + location.hash); } catch (e) { /* ignore */ }
   function neuester() {
-    var ab = new AbortController(), t = setTimeout(function () { ab.abort(); }, 3000);
-    return fetch('https://api.github.com/repos/' + REPO + '/commits?sha=crokinole&per_page=1', { cache: 'no-store', signal: ab.signal })
-      .then(function (r) { if (!r.ok) throw r.status; return r.json(); })
-      .then(function (l) { clearTimeout(t); if (!/^[0-9a-f]{40}$/.test(l[0].sha)) throw 0; return { sha: l[0].sha, wann: l[0].commit.committer.date }; });
+    var ab = new AbortController(), t = setTimeout(function () { ab.abort(); }, 2500);
+    return fetch(new URL('stand.json?t=' + Date.now(), location.origin + ORT).href, { cache: 'no-store', signal: ab.signal })
+      .then(function (r) { if (!r.ok) throw r.status; return r.json(); }).then(function (n) { clearTimeout(t); return n; });
   }
-  function hin(n) {
-    try { sessionStorage.setItem('crok-sprung', JSON.stringify(n)); } catch (e) { /* ignore */ }
-    location.replace('/' + REPO + '/' + n.sha + '/index.html' + location.hash);
+  function hin(n) {                            // höchstens ein Versuch je Stand, sonst liefe die Seite im Kreis
+    try { if (sessionStorage.getItem('crok-stand') === n.stand) return false; sessionStorage.setItem('crok-stand', n.stand); } catch (e) { return false; }
+    location.replace(ORT + '?v=' + n.stand + location.hash); return true;
   }
   function zeige() {
-    var el = document.getElementById('mStand'); if (!el) return;
-    var d = new Date(wann);
-    el.textContent = wann ? 'Stand: ' + d.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' }) + ', ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr' : 'Stand nicht geprüft';
+    var el = document.getElementById('mStand'), d = new Date(wann); if (!el) return;
+    el.textContent = 'Stand: ' + d.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' }) + ', ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr';
     el.hidden = false;
   }
   function fertig() { H.style.visibility = ''; if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', zeige); else zeige(); }
-  if (sha && sprung.sha === sha) { wann = sprung.wann; fertig(); }
-  else {
-    H.style.visibility = 'hidden';
-    neuester().then(function (n) { if (n.sha !== sha) return hin(n); wann = n.wann; fertig(); }).catch(fertig);
-  }
-  // die alte Kopie unter der festen Adresse gleich mit auffrischen
-  if (sha) fetch(FEST, { cache: 'reload' }).catch(function () {});
-  // wer nach einer Weile zu einem offenen Tab zurückkommt, bekommt im Menü ebenfalls den neuesten Stand
+  H.style.visibility = 'hidden';
+  neuester().then(function (n) { if (n.stand === stand || !hin(n)) fertig(); }).catch(fertig);
+  // wer nach einer Weile zum offenen Spiel zurückkommt, bekommt im Menü ebenfalls den neuesten Stand
   var weg = 0;
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { weg = Date.now(); return; }
     var menu = function () { var e = document.getElementById('menu'); return e && e.classList.contains('open'); };
     if (!weg || Date.now() - weg < 60000 || !menu()) return;
-    neuester().then(function (n) { if (n.sha !== sha && menu()) hin(n); }).catch(function () {});
+    neuester().then(function (n) { if (n.stand !== stand && menu()) hin(n); }).catch(function () {});
   });
 })();
 </script>
 <meta name="theme-color" content="#1a0e07">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Crokinole">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="ui/app-192.png">
+<link rel="apple-touch-icon" href="ui/app-180.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Crokinole zu zweit</title>
 <meta name="claude:search" content="Crokinole auf einem 3D-Holzbrett bei Kerzenlicht, mit echtem Schnipsen per Wisch. Zu zweit auf zwei Handys in Echtzeit (jeder sieht die Schüsse des anderen live), zu zweit an einem Handy zum Weiterreichen, oder allein üben. Volle Regeln: 8 Steine je Runde, gültiger Schuss, 20er-Loch, Wertung über 4 Runden. Physik mit Reibung, Drall und Stößen, berechnete Holzklänge. Auch: Knipsbrett, Flick-Spiel, Mehrspieler, Brettspiel.">
@@ -275,7 +269,15 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 #roundTab td.add{font-weight:700}
 #linkQr{width:min(190px,60%);margin:4px auto 6px;padding:6px;border-radius:12px;background:#fff;line-height:0}
 #linkQr svg{width:100%;height:auto;display:block}
-#linkUrl{word-break:break-all;user-select:all;-webkit-user-select:all}
+#linkBox .big[hidden],#linkBox:not(.fest) #linkAlles,#linkBox.alles #linkAlles,#linkBox.fest:not(.alles) :is(#linkQr,#linkCodeZ,#linkMehr,#linkStat){display:none}
+#linkCode{letter-spacing:.08em;user-select:all;-webkit-user-select:all}
+.card #linkCodeZ{margin:2px 0 6px;font-size:26px}
+#codeForm{display:flex;gap:8px;margin-top:12px}
+#codeForm input{flex:1;min-width:0;height:48px;padding:0 12px;border:1.5px solid var(--line);border-radius:3px;background:rgba(255,255,255,.45);color:var(--cream);font:400 19px var(--hand)}
+#codeForm input::placeholder{color:var(--mute);opacity:1}
+#codeForm button{height:48px;padding:0 14px;border:1.5px solid var(--line);border-radius:3px;background:none;color:var(--cream);font:400 20px var(--hand);cursor:pointer}
+#raumListe p{margin:12px 0 0}#raumListe .big{margin-top:6px}
+#appInfo ol{margin:6px 0 10px;padding-left:24px;text-align:left;font-size:18.5px;line-height:1.3}#appInfo li{margin-bottom:6px}#appInfo li b{color:var(--gold)}
 .row2{display:flex;gap:8px}
 .row2 .big{flex:1;text-align:center;min-height:50px;padding:8px 6px}
 #helpText{max-height:56vh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;text-align:left;margin:0 -6px 4px;padding:0 6px}
@@ -506,7 +508,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
   #round{place-items:center end;background:linear-gradient(90deg,transparent 45%,rgba(20,8,2,.5))}#round .card{width:min(350px,46vw)}
   #helpText,#histList{max-height:calc(100vh - 170px)}#help .card,#hist .card{width:min(620px,100%)}
   #lobby .card:has(#linkBox:not([hidden])){width:min(640px,100%)}
-  #linkBox:not([hidden]){display:grid;grid-template-columns:150px 1fr;column-gap:16px;align-items:center}#linkBox #linkQr{grid-row:1/4;width:150px;margin:0}
+  #linkBox:not([hidden]){display:grid;grid-template-columns:150px 1fr;column-gap:16px;align-items:center}#linkBox #linkQr{grid-row:1/4;width:150px;margin:0}#linkBox>*{grid-column:2}#linkBox #linkQr{grid-column:1}#linkBox.fest:not(.alles){display:block}
   #tut{right:auto;width:min(320px,36vw)}
   #toast,#app.match #toast,#app.tutor #toast{top:auto;bottom:calc(var(--sb) + 14px);left:calc(var(--sl) + 118px);right:auto;max-width:44vw;transform:translateY(8px)}#toast.show{transform:none}
   #cue,#app.match #cue{left:calc(var(--sl) + 14px);transform:translate(0,-10px) rotate(-1.2deg)}#cue.show{transform:rotate(-1.2deg)}
@@ -533,7 +535,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
     <button class="mTaste haupt" id="mResume" hidden><b>Weiterspielen</b></button>
     <button class="mTaste haupt" id="mOnline"><b>Zu zweit spielen</b><small id="mOnlineSub">Live gegeneinander</small></button>
     <div class="mZwei"><button class="mTaste" id="mLocal"><b>Ein Handy</b><small>abwechselnd</small></button><button class="mTaste" id="mSolo"><b>Üben</b><small>allein</small></button></div>
-    <div class="links"><button id="mTut">Tutorial</button><button id="mHelp">Regeln</button><button id="mHist">Verlauf</button></div>
+    <div class="links"><button id="mTut">Tutorial</button><button id="mHelp">Regeln</button><button id="mHist">Verlauf</button><button id="mApp" hidden>Als App</button></div>
     <p id="mStand" hidden></p>
   </div>
 </div></div>
@@ -562,7 +564,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
     <h3>Anzeige</h3>
     <ul class="legend"><li><b>Zählzettel:</b> liegt rechts vorn auf dem Tisch. Der Stand hängt außerdem immer oben in der Leiste: Punkte, darunter die Steine, die noch kommen, in der Mitte Runde und Siege.</li><li><b>Große Zahl:</b> der Stand, wenn die Runde jetzt endete. Was auf dem Brett liegt, kann noch weggeschossen werden.</li><li><b>Kringel:</b> wer gerade vorn liegt. <b>Gelb markiert:</b> wer dran ist.</li><li><b>Striche neben dem Namen:</b> gewonnene Runden, ein kurzer Strich ist eine halbe.</li><li><b>Punkte unter dem Namen:</b> Steine, die noch zu spielen sind.</li><li><b>Loch:</b> Steine im 20er-Loch, je 20 Punkte, sicher.</li><li><b>Doppelpfeil:</b> den letzten Schuss noch einmal ansehen, in halbem Tempo. Auf zwei Handys muss der andere innerhalb von 10 Sekunden zustimmen.</li><li><b>Gesicht</b> (auf zwei Handys): dem anderen eines von sechs Gesichtern zeigen. Wer nicht dran ist, kann außerdem aufs Brett tippen; der andere sieht den Tipp.</li><li><b>Auge:</b> blendet alles aus. Das Auge oben rechts bleibt stehen und holt alles zurück.</li></ul>
     <h3>Zu zweit</h3>
-    <p><b>Zwei Handys:</b> auf der Webseite „Zu zweit · zwei Handys“ antippen, QR-Code oder Link weitergeben. Die Partie beginnt von selbst.<br><b>Ein Handy:</b> abwechselnd schnipsen und weiterreichen.</p>
+    <p><b>Zwei Handys:</b> beim ersten Mal „Zu zweit spielen“ antippen und QR-Code, Link oder Code weitergeben. Danach merken sich beide Handys die Verbindung: Beide öffnen nur noch das Spiel, einer tippt auf „Zu zweit spielen“.<br><b>Ein Handy:</b> abwechselnd schnipsen und weiterreichen.</p>
     <p>Beendete Partien stehen unter „Verlauf“, nur auf diesem Handy.</p>
     <h3>Wenn etwas hakt</h3>
     <p><b>Zu schwach, zu stark:</b> Regler-Knopf oben rechts, „Kraft“.<br><b>Kein Ton:</b> Regler-Knopf, „Ton“. Stummschalter am Handy prüfen.<br><b>„Gegner nicht verbunden“:</b> Das Spiel wartet. Seite wieder öffnen, die Partie geht weiter.</p>
@@ -574,14 +576,31 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
   <h2>Zwei Handys</h2>
   <p id="lobbyText" class="wait">Verbinde</p>
   <p class="mute" id="lobbyHelp">Lass diese Seite offen. Lade die andere Person oben über „Teilen“ ein. Sobald sie den Link öffnet (bei Claude angemeldet), beginnt die Partie von selbst.</p>
-  <p id="webHint">Den QR-Code gibt es nur auf der Webseite. Dort braucht niemand ein Claude-Konto:<br><a href="https://raw.githack.com/Hansmann-Creator/SSL-Gold-Cup/crokinole/index.html" target="_blank" rel="noopener">Webseite mit QR-Code öffnen</a></p>
+  <p id="webHint">Den QR-Code gibt es nur auf der Webseite. Dort braucht niemand ein Claude-Konto:<br><a href="https://hansmann-creator.github.io/crokinole/" target="_blank" rel="noopener">Webseite mit QR-Code öffnen</a></p>
   <div id="linkBox" hidden>
     <div id="linkQr"></div>
-    <p class="mute" id="linkUrl"></p>
-    <p class="mute" id="linkStat"></p>
+    <p id="linkCodeZ">Code: <b id="linkCode"></b></p>
     <button class="big go" id="linkShare"><b>Link schicken</b></button>
+    <button class="big" id="linkAlles"><b>Code zeigen oder jemand anderes</b></button>
+    <div id="linkMehr">
+      <form id="codeForm"><input id="codeIn" aria-label="Code vom anderen Handy" placeholder="Code vom anderen Handy" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go"><button type="submit">Verbinden</button></form>
+      <div id="raumListe" hidden></div>
+      <button class="big" id="raumNeu"><b>Neuer Mitspieler</b></button>
+    </div>
+    <p class="mute" id="linkStat"></p>
   </div>
   <button class="big" id="lobbyBack"><b>Zurück</b></button>
+</div></div>
+<div id="appInfo" class="ov"><div class="card">
+  <h2>Als App aufs Handy</h2>
+  <p>Dann startet Crokinole wie jede andere App, ohne Browserleiste. Neue Versionen kommen von selbst.</p>
+  <ol data-g="ios"><li>In Safari unten oder oben auf das <b>Teilen-Zeichen</b> tippen (Kästchen mit Pfeil nach oben).</li><li><b>„Zum Home-Bildschirm“</b> wählen.</li><li>„Als Web-App öffnen“ eingeschaltet lassen und <b>„Hinzufügen“</b> tippen.</li></ol>
+  <p class="mute" data-g="ios">Öffnet sich das Spiel in WhatsApp oder einer anderen App, dort erst „In Safari öffnen“ wählen. Kennt die App deinen Mitspieler noch nicht, gib einmal den Code vom anderen Handy ein.</p>
+  <ol data-g="samsung"><li>Unten rechts auf die <b>drei Striche</b> tippen.</li><li><b>„Seite hinzufügen zu“</b> wählen.</li><li><b>„Startbildschirm“</b> tippen und bestätigen.</li></ol>
+  <ol data-g="android"><li>Oben rechts auf die <b>drei Punkte</b> tippen.</li><li><b>„Zum Startbildschirm hinzufügen“</b> oder „App installieren“ wählen.</li><li><b>„Installieren“</b> tippen.</li></ol>
+  <p data-g="rechner">Öffne diese Seite auf dem Handy. Dort steht hier, wie es geht.</p>
+  <button class="big go" id="appGo" hidden><b>Jetzt installieren</b></button>
+  <button class="big" id="appBack"><b>Zurück</b></button>
 </div></div>
 <div id="pass" class="ov"><div class="card">
   <h2 id="passTitle"></h2>

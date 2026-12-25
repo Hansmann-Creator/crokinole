@@ -1,26 +1,25 @@
 # Crokinole zu zweit
 
-Privates Spiel, unabhängig von der Gold-Cup-App. Dieser Zweig hat keine gemeinsame Geschichte mit `main` und wird von
-keinem Workflow veröffentlicht.
-
-Aufruf: https://raw.githack.com/Hansmann-Creator/SSL-Gold-Cup/crokinole/index.html
-
-Der feste Link öffnet immer den neuesten Commit: raw.githack.com gibt unter der Zweig-Adresse zuerst eine veraltete Kopie aus,
-deshalb fragt das Skript oben in `index.html` GitHub nach dem neuesten Commit und wechselt auf dessen Adresse. Das Skript muss
-dort als Erstes stehen bleiben. Adressen mit `#…` im Spiel immer aus `location.href` bilden, nicht nur `'#…'` setzen (wegen `<base>`).
+Aufruf: https://hansmann-creator.github.io/crokinole/ (auch als App installierbar, siehe „Als App“ im Startmenü)
 
 ## Es gibt nur eine Fassung
 
-Dieser Zweig ist der maßgebliche Stand. Das Spiel in Claude besteht aus genau denselben Dateien (alle außer dieser hier):
-Das Spiel erkennt selbst, wo es läuft, und verbindet zwei Handys in Claude über den Claude-Raum, sonst über `link.js`.
-Jede Änderung kommt zuerst hierher und danach mit denselben Dateien in Claude, nie nur an eine der beiden Stellen.
+Der Zweig `main` ist der maßgebliche Stand. Jeder Push veröffentlicht ihn von selbst: `.github/workflows/seite.yml` ruft
+`.github/bau.sh` auf. Jeder Commit bekommt dabei einen eigenen Ordner `s/<commit>/`; `index.html` zeigt per `<base>` dorthin und
+fragt beim Öffnen `stand.json`, ob es etwas Neueres gibt. Adressen mit `#` deshalb immer aus `location.href` bilden. Es gibt
+bewusst keinen Service Worker: Eine installierte App soll nie einen alten Stand festhalten.
+
+Das Spiel in Claude besteht aus denselben Dateien (alle außer dieser hier, `.github/` und `werkstatt/`). Das Spiel erkennt selbst,
+wo es läuft, und verbindet zwei Handys in Claude über den Claude-Raum, sonst über `link.js`. Jede Änderung kommt zuerst hierher
+und danach mit denselben Dateien in Claude, nie nur an eine der beiden Stellen.
 
 - `game.js` Spiel, Kamera, Partie · `physics.js` Steine und Regeln · `sound.js` Klang
 - `stube.js` Tisch, Weihnachtsschmuck, Zimmer · `suedseite.js` die zweite Raumhälfte · `optik.js` Licht und Nachbearbeitung
 - `zettel.js` Zählzettel auf dem Tisch, Werte am Rundenende · `ui/`, Porträts (`frida.jpg` und so weiter), Bilder der Oberfläche
 - `figuren.js` die acht Figuren · `sitz.js` ihr Platz am Brett, Hand am Stein, Reaktionen, Auswahl im Menü
 - Alle acht Figuren sind modelliert: `sammelfigur.js` setzt sie zusammen (Kleidung und Merkmale je Figur in `ART`), `modell.js` entpackt die Netze und macht das Fell. Die Netze `modell-*.js` lädt das Spiel erst bei Bedarf; sie entstehen aus `werkstatt/figuren/` (`fuchs.py`, `santa.py`, `tiere.py` für Bär, Hase, Katze und Rentier, `oskar.py`, `frida.py`; braucht numpy, scipy, scikit-image, fast-simplification) · `bewegung.js` bewegt alle acht
-- `link.js`, `mqtt.min.js`, `qrcode.js`, `verbindung.html` Verbindung und QR-Code auf der Webseite
+- `link.js`, `mqtt.min.js`, `qrcode.js`, `verbindung.html` Verbindung und QR-Code auf der Webseite. Gespielte Räume merkt sich `rooms` in `game.js`, der letzte wird beim Öffnen von selbst betreten
+- `manifest.json`, `ui/app-*.png` App-Name und Symbole
 
 ## Werkstatt
 

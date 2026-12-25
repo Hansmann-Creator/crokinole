@@ -907,7 +907,7 @@ function applySet(i) {                         // the discs on the table change 
   if (M) scoreHud();
 }
 const mineDisc = () => G.phase === 'aim' && !!G.aimDisc && (!M || (M.phase === 'play' && G.aimDisc.owner === seat));
-const OVS = ['menu', 'lobby', 'pass', 'round', 'help', 'hist'];
+const OVS = ['menu', 'lobby', 'pass', 'round', 'help', 'hist', 'appInfo'];
 function openOv(id) { for (const o of OVS) $(o).classList.toggle('open', o === id); }
 const closeOv = () => openOv(null);
 const lockSliders = (on) => { $('mu').disabled = on; $('rest').disabled = on; };
@@ -1238,19 +1238,51 @@ function loadState(st) {
   net.publish();
   if (M.phase === 'play') after(0.3, beginTurn); else showRound();
 }
+/* Outside Claude: the rooms this phone has played in, the latest first. The latest one is joined as soon as the game
+   opens, so two people who have found each other once only have to open the game. A room is remembered when a match in
+   it has really come about, not when a link was merely opened.
+   An app on the iPhone's home screen has a storage of its own; only cookies are copied into it when it is installed.
+   So the current room is noted in a cookie as well, and an app that starts with nothing else goes by that. */
+const RKEY = 'crokinole.rooms.v1', CODE = /^[a-z0-9]{6,12}$/;
+const alsApp = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
+const matchStore = () => (alsApp ? localStorage : sessionStorage);      // an app is ended by the phone at will and must find its match again; two browser tabs must not share one
+const rooms = {
+  list: [],
+  load() { try { const l = JSON.parse(localStorage.getItem(RKEY) || '[]'); if (Array.isArray(l)) this.list = l.filter((e) => e && typeof e.code === 'string' && CODE.test(e.code)).slice(0, 4); } catch (e) { /* no storage */ } },
+  last() {
+    if (this.list.length) return this.list[0].code;
+    const m = /(?:^|; )crokinole_raum=([a-z0-9]{6,12})(?:;|$)/.exec(document.cookie);
+    return m ? m[1] : '';
+  },
+  has(code) { return this.list.some((e) => e.code === code); },
+  note(code) { try { document.cookie = 'crokinole_raum=' + code + '; max-age=31536000; path=' + location.pathname.replace(/[^/]*$/, '') + '; samesite=lax' + (location.protocol === 'https:' ? '; secure' : ''); } catch (e) { /* no cookies */ } },
+  keep(code, fig) {
+    const neu = !this.has(code);
+    this.list = [{ code, fig: typeof fig === 'string' ? fig.slice(0, 20) : '', t: Date.now() }, ...this.list.filter((e) => e.code !== code)].slice(0, 4);
+    try { localStorage.setItem(RKEY, JSON.stringify(this.list)); } catch (e) { return false; }
+    this.note(code);
+    return neu;
+  }
+};
+/* What somebody typed or pasted: the six characters, with or without a gap, or the whole link. */
+function codeFrom(text) {
+  const m = /#spiel-([a-z0-9]{6,12})/i.exec(text), c = (m ? m[1] : text.replace(/[\s-]/g, '')).toLowerCase();
+  return CODE.test(c) ? c : '';
+}
 const net = {
   room: null, status: 'off', on: false, cid: '', peers: [], others: [], opp: null, oppAim: 0, pending: null, pendT: 0, since: 0, acc: 0, dev: 0, holt: null, fresh: true, waiting: false, link: false, code: '', invited: false,
   async connect() {
     if (this.status !== 'off') return;
     this.status = 'connecting';
-    try { this.cid = sessionStorage.getItem('crokinole.cid') || ''; } catch (e) { /* no storage */ }
-    if (!this.cid) { this.cid = Math.random().toString(36).slice(2, 12); try { sessionStorage.setItem('crokinole.cid', this.cid); } catch (e) { /* no storage */ } }
+    try { this.cid = matchStore().getItem('crokinole.cid') || ''; } catch (e) { /* no storage */ }
+    if (!this.cid) { this.cid = Math.random().toString(36).slice(2, 12); try { matchStore().setItem('crokinole.cid', this.cid); } catch (e) { /* no storage */ } }
     let room = null;
     if (window.claude && window.claude.use) { try { room = await window.claude.use('room'); } catch (e) { room = null; } }
     else if (window.CrokLink) {                // outside Claude: the two phones meet under the room code in the link
       this.link = true;
       const m = /^#spiel-([a-z0-9]{6,12})$/.exec(location.hash);
-      if (m) { this.code = m[1]; this.invited = true; }
+      if (!this.code && m) { this.code = m[1]; this.invited = true; if (!rooms.list.length) rooms.note(this.code); }
+      if (!this.code) this.code = rooms.last();
       if (!this.code) { this.status = 'off'; lobbyUi(); return; }       // no room yet: it is made when "two phones" is chosen
       room = window.CrokLink.join(this.code, this.cid);
     }
@@ -1267,24 +1299,27 @@ const net = {
   announce() { this.set({ on: true, cid: this.cid, fig: settings.fig || 'frida', st: M && M.mode === 'online' ? packState() : null, shot: null, aim: 0 }); },
   enter() {                                   // "two phones" chosen in the menu, or someone is waiting and this phone joins
     this.fresh = false; $('joinChip').hidden = true;
-    if (window.CrokLink && !(window.claude && window.claude.use) && !this.code) {      // outside Claude: open a room and put its code into the address
-      this.code = Array.from({ length: 6 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join('');
-      try { history.replaceState(null, '', location.href.split('#')[0] + '#spiel-' + this.code); } catch (e) { location.hash = 'spiel-' + this.code; }
-      this.connect();
-    }
+    if (window.CrokLink && !(window.claude && window.claude.use) && !this.code) this.move(this.newCode());      // outside Claude: open a room
     leaveMatch(); wipeBoard(); resetView();
     this.on = true; this.since = performance.now(); this.opp = null; this.pending = null;
-    openOv('lobby'); this.announce(); this.process(); lobbyUi(); $('joinChip').hidden = true;      // leaving the old match above may have offered it again
+    lobbyOpen(); openOv('lobby'); this.announce(); this.process(); lobbyUi(); $('joinChip').hidden = true;      // leaving the old match above may have offered it again
+  },
+  newCode() { return Array.from({ length: 6 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join(''); },
+  move(code) {                                // go to the room with this code; it also stands in the address, so that a reload finds it again
+    if (this.room) { if (this.on) this.leave(); this.room.leave(); }
+    this.room = null; this.status = 'off'; this.peers = []; this.others = []; this.waiting = false; this.invited = false; this.code = code;
+    try { history.replaceState(null, '', location.href.split('#')[0] + '#spiel-' + code); } catch (e) { location.hash = 'spiel-' + code; }
+    this.connect();
   },
   leave() { this.on = false; this.opp = null; this.pending = null; this.set({ on: false, st: null, shot: null }); },
   saved() {
-    try { const s = JSON.parse(sessionStorage.getItem(SAVE) || 'null'); return validState(s) && Date.now() - s.t < 30 * 60000 && s.seats.includes(this.cid) ? s : null; } catch (e) { return null; }
+    try { const s = JSON.parse(matchStore().getItem(SAVE) || 'null'); return validState(s) && Date.now() - s.t < 30 * 60000 && s.seats.includes(this.cid) ? s : null; } catch (e) { return null; }
   },
   publish() {
     if (!M || M.mode !== 'online') return;
     const st = packState();
     this.set({ st });
-    try { sessionStorage.setItem(SAVE, JSON.stringify(st)); } catch (e) { /* no storage */ }
+    try { matchStore().setItem(SAVE, JSON.stringify(st)); } catch (e) { /* no storage */ }
   },
   sendShot(d) { this.set({ shot: { id: M.id, v: M.v, x: d.x, z: d.z, vx: d.vx, vz: d.vz, w: d.w } }); },
   /* Called whenever anything in the room changes, and a few times a second besides. */
@@ -1335,6 +1370,7 @@ const net = {
     const was = this.opp;
     this.opp = others.find((p) => p.presence.cid === M.seats[1 - seat]) || others.find((p) => { const s = stOf(p); return s && s.id === M.id && s.seats[seat] === this.cid && s.seats[1 - seat] === p.presence.cid; }) || null;
     if (!!was !== !!this.opp) scoreHud();
+    if (!was && this.opp && this.link && rooms.keep(this.code, this.opp.presence.fig)) after(3.6, () => toast('Gemerkt: Nächstes Mal öffnet ihr beide nur das Spiel.', 3.6));
     const o = this.opp;
     if (!o) return;
     const pr = o.presence;
@@ -1394,15 +1430,32 @@ const net = {
 };
 /* Outside Claude the lobby shows the link to pass on: as a QR code for the phone next to you, and as a share button. */
 let qrFor = '';
+const linkUrl = () => location.href.split('#')[0] + '#spiel-' + net.code;
+const figName = (f) => { const b = document.querySelector('#mFigur [data-w="' + CSS.escape(f || '') + '"]'); return b ? b.textContent : 'Unbekannt'; };
+/* With someone this phone has played before there is nothing to scan: the lobby only waits. The code and the ways to
+   meet somebody else are one tap away. */
+function lobbyOpen() {
+  const fest = rooms.has(net.code), box = $('linkBox'), l = $('raumListe'), andere = rooms.list.filter((e) => e.code !== net.code);
+  box.classList.toggle('fest', fest); box.classList.remove('alles');
+  $('codeIn').value = ''; $('linkShare').firstChild.textContent = fest ? 'Bescheid geben' : 'Link schicken';
+  l.textContent = ''; l.hidden = !andere.length;
+  if (andere.length) { const p = document.createElement('p'); p.className = 'mute'; p.textContent = 'Früher gespielt mit'; l.appendChild(p); }
+  for (const e of andere) {
+    const b = document.createElement('button'), n = document.createElement('b'), k = document.createElement('small');
+    b.type = 'button'; b.className = 'big'; n.textContent = figName(e.fig); k.textContent = 'zuletzt am ' + new Date(e.t).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' });
+    b.append(n, k); b.addEventListener('click', () => { snd.ui(); goRoom(e.code); }); l.appendChild(b);
+  }
+}
+function goRoom(code) { if (code !== net.code) net.move(code); net.enter(); }
 function linkLobby() {
-  const t = $('lobbyText'), url = location.href.split('#')[0] + '#spiel-' + net.code, up = !!net.room && net.room.connected();
+  const t = $('lobbyText'), url = linkUrl(), up = !!net.room && net.room.connected(), fest = $('linkBox').classList.contains('fest');
   $('linkBox').hidden = false; $('webHint').hidden = true;       // this is the web page: the code is right here
-  $('lobbyHelp').textContent = 'Die andere Person scannt den Code mit der Handykamera oder öffnet den Link. Dann beginnt die Partie von selbst. Ein Konto braucht niemand.';
+  $('lobbyHelp').textContent = fest ? 'Ihr seid schon verbunden. Sobald auf dem anderen Handy das Spiel offen ist, geht es los.' : 'Nur beim ersten Mal: Die andere Person scannt den Code, öffnet deinen Link oder tippt die sechs Zeichen ein. Danach merken sich beide Handys die Verbindung.';
   if (qrFor !== url && window.qrcode) {
     qrFor = url;
     try { const q = window.qrcode(0, 'M'); q.addData(url); q.make(); $('linkQr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 3, scalable: true }); } catch (e) { $('linkQr').textContent = ''; }
   }
-  $('linkUrl').textContent = url.replace(/^https?:\/\//, '');
+  $('linkCode').textContent = net.code.toUpperCase().replace(/^(...)(...)$/, '$1 $2');
   const waited = performance.now() - net.since;
   t.textContent = up ? (net.others.length ? 'Mitspieler gefunden, das Brett wird aufgebaut' : 'Warte auf die zweite Person') : waited > 12000 ? 'Keine Verbindung. Es wird weiter versucht' : 'Verbinde';
   /* Two phones meet through public relay services. How many of them this phone reaches says at a glance whether a
@@ -1414,7 +1467,7 @@ function linkLobby() {
 function lobbyUi() {
   const sub = $('mOnlineSub'), n = net.peers.filter((p) => !p.sameTab && p.kind === 'viewer').length;
   $('mOnline').classList.toggle('pulse', net.waiting);
-  sub.textContent = net.waiting ? 'Mitspieler wartet schon: tippen, und es geht los' : net.link ? 'zwei Handys, per Link oder QR-Code' : net.status === 'none' ? 'In dieser Ansicht nicht verfügbar' : net.status === 'connecting' ? 'Verbindung wird aufgebaut …' : n ? (n === 1 ? 'Eine weitere Person hat die Seite gerade offen' : n + ' weitere Personen haben die Seite offen') : 'Live gegeneinander, jeder an seinem Gerät';
+  sub.textContent = net.waiting ? 'Mitspieler wartet schon: tippen, und es geht los' : net.link ? (n ? 'Dein Mitspieler hat das Spiel gerade offen' : rooms.list.length ? 'zwei Handys, mit deinem Mitspieler' : 'zwei Handys, einmal verbinden genügt') : net.status === 'none' ? 'In dieser Ansicht nicht verfügbar' : net.status === 'connecting' ? 'Verbindung wird aufgebaut …' : n ? (n === 1 ? 'Eine weitere Person hat die Seite gerade offen' : n + ' weitere Personen haben die Seite offen') : 'Live gegeneinander, jeder an seinem Gerät';
   if (!$('lobby').classList.contains('open')) return;
   if (net.link) return linkLobby();
   const t = $('lobbyText'), help = $('lobbyHelp');
@@ -1746,7 +1799,7 @@ click('tutSkip', () => tutEnd(false));
 click('mHelp', () => { $('helpProbe').hidden = !net.link; $('helpText').scrollTop = 0; openOv('help'); });
 click('helpBack', () => { openOv('menu'); lobbyUi(); });
 click('mHist', showHist);
-for (const [id, fn] of [['menu', () => { net.fresh = false; if (M && M.phase !== 'play') showRound(); else closeOv(); }], ['help', () => { openOv('menu'); lobbyUi(); }], ['hist', () => { openOv('menu'); lobbyUi(); }], ['pass', () => $('passGo').click()]])
+for (const [id, fn] of [['menu', () => { net.fresh = false; if (M && M.phase !== 'play') showRound(); else closeOv(); }], ['help', () => { openOv('menu'); lobbyUi(); }], ['hist', () => { openOv('menu'); lobbyUi(); }], ['appInfo', () => { openOv('menu'); lobbyUi(); }], ['pass', () => $('passGo').click()]])
   $(id).addEventListener('click', (e) => { if (e.target === $(id)) { snd.resume(); fn(); } });
 click('histBack', () => { openOv('menu'); lobbyUi(); });
 click('histClear', () => {                     // asks once more before it throws the list away
@@ -1758,10 +1811,31 @@ click('mLocal', startLocal);
 click('mOnline', () => net.enter());
 click('joinChip', () => net.enter());
 click('linkShare', () => {
-  const url = location.href.split('#')[0] + '#spiel-' + net.code, data = { title: 'Crokinole', text: 'Spiel eine Runde Crokinole mit mir:', url };
-  const copy = () => { const p = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(url) : Promise.reject(); p.then(() => toast('Link kopiert. Jetzt in eine Nachricht einfügen.', 3), () => toast('Link bitte von Hand kopieren (steht unter dem Code).', 4)); };
+  const url = linkUrl(), data = { title: 'Crokinole', text: 'Spiel eine Runde Crokinole mit mir:', url };
+  const copy = () => { const p = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(url) : Promise.reject(); p.then(() => toast('Link kopiert. Jetzt in eine Nachricht einfügen.', 3), () => toast('Link ließ sich nicht kopieren. Der Code genügt auch: '+ net.code.toUpperCase() + '.', 4)); };
   if (navigator.share) navigator.share(data).catch((e) => { if (!e || e.name !== 'AbortError') copy(); }); else copy();
 });
+click('linkAlles', () => $('linkBox').classList.add('alles'));
+click('raumNeu', () => goRoom(net.newCode()));
+$('codeForm').addEventListener('submit', (e) => {
+  e.preventDefault(); snd.resume(); snd.ui(); keepAwake();
+  const c = codeFrom($('codeIn').value);
+  if (!c) { toast('Der Code hat sechs Zeichen und steht auf dem anderen Handy.', 3.4); return; }
+  $('codeIn').blur(); goRoom(c);
+});
+/* A link opened while the game is already running (the installed app on Android gets it that way) changes only the end
+   of the address; the page is not loaded anew. */
+window.addEventListener('hashchange', () => { const m = /^#spiel-([a-z0-9]{6,12})$/.exec(location.hash); if (m && net.link && (m[1] !== net.code || !net.on)) goRoom(m[1]); });
+/* Installing as an app. The browser does it from its own menu; some offer it to the page too, then one tap is enough. */
+let install = null;
+const UA = navigator.userAgent, geraet = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1) ? 'ios' : /SamsungBrowser/.test(UA) ? 'samsung' : /Android/.test(UA) ? 'android' : 'rechner';
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); install = e; $('appGo').hidden = false; });
+window.addEventListener('appinstalled', () => { install = null; $('mApp').hidden = true; if ($('appInfo').classList.contains('open')) openOv('menu'); });
+$('mApp').hidden = alsApp || !!window.claude;
+for (const e of document.querySelectorAll('#appInfo [data-g]')) e.hidden = !e.dataset.g.split(' ').includes(geraet);
+click('mApp', () => openOv('appInfo'));
+click('appBack', () => { openOv('menu'); lobbyUi(); });
+click('appGo', () => { if (install) { install.prompt(); install = null; $('appGo').hidden = true; } });
 click('lobbyBack', () => { net.leave(); $('mResume').hidden = true; openOv('menu'); lobbyUi(); });
 click('passGo', () => { if (!M) return; seat = M.turn; resetView(); cs.sx = cs.sxT; cs.el = cs.elT; cs.fw = cs.fwT; closeOv(); beginTurn(); });
 click('roundGo', nextRound);
@@ -1888,7 +1962,7 @@ function frame(now) {
 }
 function start() {
   layout(); setSoundIcon(); setFullIcon(); hud(); setMode('flick');
-  net.connect();
+  rooms.load(); net.connect();
   if (TEST && !window.__CROK_MENU) startSolo();           // tests of the flick itself skip the menu
   setTimeout(() => snd.prepare(), 400);            // compute the sounds before the first touch needs them
   if (!TEST) requestAnimationFrame((t) => { lastT = t; frame(t); });
