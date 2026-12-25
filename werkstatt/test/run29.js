@@ -34,7 +34,7 @@ A=await open(ca,U);await A.click('#mOnline');await until([A],async()=>false,5);B
 await A.close();await B.close();
 {
 // Neuer Mitspieler, danach zurück zum alten
-const a={code:'hjk789'};await ca.addInitScript(()=>{if(!localStorage.getItem('crokinole.rooms.v1'))localStorage.setItem('crokinole.rooms.v1',JSON.stringify([{code:'hjk789',fig:'fuchs',t:Date.now()}]))});const A=await open(ca,U),cc=await ctx();await A.click('#mOnline');await A.screenshot({path:'/tmp/t/lobby-fest.png'});await A.click('#linkAlles');await A.screenshot({path:'/tmp/t/lobby-alles.png',fullPage:true});await A.click('#raumNeu');const n=(await st(A)).code;ok('Neuer Raum',n!==a.code);
+const A=await open(ca,U),cc=await ctx(),a={code:(await st(A)).list[0].code};await A.click('#mOnline');await A.screenshot({path:'/tmp/t/lobby-fest.png'});await A.click('#linkAlles');await A.screenshot({path:'/tmp/t/lobby-alles.png',fullPage:true});await A.click('#raumNeu');const n=(await st(A)).code;ok('Neuer Raum',n!==a.code);
 const C=await open(cc,U+'#spiel-'+n);ok('Link öffnen verbindet',await until([A,C],async()=>await inM(A)&&await inM(C)));await C.close();await until([A],async()=>!(await inM(A)),200);
 await A.evaluate(()=>btnMenu.click());await A.click('#mOnline');await A.click('#linkAlles');await A.screenshot({path:'/tmp/t/lobby-liste.png'});await A.click('#raumListe button');ok('Zurück zum früheren Mitspieler',(await st(A)).code===a.code);
 // laufendes Spiel bekommt einen Link
