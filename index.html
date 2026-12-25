@@ -269,7 +269,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 #roundTab td.add{font-weight:700}
 #linkQr{width:min(190px,60%);margin:4px auto 6px;padding:6px;border-radius:12px;background:#fff;line-height:0}
 #linkQr svg{width:100%;height:auto;display:block}
-#linkBox .big[hidden],#linkBox:not(.fest) #linkAlles,#linkBox.alles #linkAlles,#linkBox.fest:not(.alles) :is(#linkQr,#linkCodeZ,#linkMehr,#linkStat){display:none}
+#linkBox .big[hidden],#linkBox:not(.fest) #linkAlles,#linkBox.alles #linkAlles,#linkBox:not(.fest) #raumNeu,#linkBox.fest:not(.alles) :is(#linkQr,#linkCodeZ,#linkMehr,#linkStat){display:none}
 #linkCode{letter-spacing:.08em;user-select:all;-webkit-user-select:all}
 .card #linkCodeZ{margin:2px 0 6px;font-size:26px}
 #codeForm{display:flex;gap:8px;margin-top:12px}
@@ -583,7 +583,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
     <button class="big go" id="linkShare"><b>Link schicken</b></button>
     <button class="big" id="linkAlles"><b>Code zeigen oder jemand anderes</b></button>
     <div id="linkMehr">
-      <form id="codeForm"><input id="codeIn" aria-label="Code vom anderen Handy" placeholder="Code vom anderen Handy" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go"><button type="submit">Verbinden</button></form>
+      <form id="codeForm"><input id="codeIn" aria-label="Code vom anderen Handy" placeholder="Code eintippen" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go"><button type="submit">Verbinden</button></form>
       <div id="raumListe" hidden></div>
       <button class="big" id="raumNeu"><b>Neuer Mitspieler</b></button>
     </div>
