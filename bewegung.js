@@ -1,7 +1,7 @@
 /* Das Triebwerk der Figuren: Federn, Wirbelsäule, Arme, Hand am Stein, Ohren und Schwänze, Blick und Blinzeln.
    Wie sich jemand bewegt, steht nicht hier, sondern je Figur in wesen.js; das Skelett kommt aus sammelfigur.js. */
-export const MOODS = ['ruhig', 'zielt', 'jubelt', 'autsch', 'staunt', 'weint'];      // Gesichter
-export const GES = { winkt: 'jubelt', klatscht: 'jubelt', verlegen: 'jubelt', schade: 'weint' };       // Stimmungen, die sich ein Gesicht leihen
+export const MOODS = ['ruhig', 'zielt', 'jubelt', 'autsch', 'staunt', 'weint', 'mault'];      // Gesichter
+export const GES = { winkt: 'jubelt', klatscht: 'jubelt', verlegen: 'jubelt', schade: 'weint', lacht: 'jubelt', kichert: 'ruhig', nickt: 'ruhig', knurrt: 'mault', bangt: 'autsch' };       // Stimmungen, die sich ein Gesicht leihen
 /* Eine Haltung je Hand: für kleinen Finger, Ringfinger, Mittelfinger, Zeigefinger [Spreizung, Grund-, Mittel-, Endgelenk], dann Daumen [seitlich, tief, beugen, beugen] */
 export const HALTUNG = {
   ruhe:    [[-0.1, 0.2, 0.42, 0.3], [-0.03, 0.14, 0.4, 0.28], [0.03, 0.12, 0.4, 0.28], [0.1, 0.14, 0.36, 0.25], [0.75, 0.15, -0.2, -0.1]],
@@ -29,7 +29,7 @@ export function gelenke(THREE, finger, s, FING, GLIED, HK) {
   return { form, spitze };
 }
 
-const LID = { ruhig: [-0.62, 0.62], zielt: [-0.56, 0.5], jubelt: [-0.16, -0.18], autsch: [-1.0, 0.95], winkt: [-0.7, 0.6], klatscht: [-0.16, -0.18], staunt: [-1.05, 0.95], verlegen: [-0.16, -0.18], weint: [0.3, 0.28], schade: [-0.44, 0.56] };
+const LID = { ruhig: [-0.62, 0.62], zielt: [-0.56, 0.5], jubelt: [-0.16, -0.18], autsch: [-1.0, 0.95], winkt: [-0.7, 0.6], klatscht: [-0.16, -0.18], staunt: [-1.05, 0.95], verlegen: [-0.16, -0.18], weint: [0.3, 0.28], schade: [-0.44, 0.56], lacht: [-0.16, -0.18], kichert: [-0.16, -0.18], nickt: [-0.5, 0.52], knurrt: [-0.3, 0.44], bangt: [-1.0, 0.85] };
 export function belebe(THREE, o) {
   const V = (x, y, z) => new THREE.Vector3(x, y, z), UPY = V(0, 1, 0), M4 = () => new THREE.Matrix4(), { group, wurzel, knochen, orte, kopf, arme, augen, ketten, stimm, tropfen, HK, L1, L2, gesicht, flaeche, wesen: W } = o;
   const wirbel = knochen.slice(0, o.wirbel), hals = knochen.slice(o.wirbel), brust = wirbel[wirbel.length - 1], bo = orte[o.wirbel - 1], G = W.griff, HAND = {}; for (const k in HALTUNG) HAND[k] = (W.haltung && W.haltung[k]) || HALTUNG[k];
@@ -54,14 +54,15 @@ export function belebe(THREE, o) {
   function feder(k, z, f, d) { const s = F[k] || (F[k] = { x: z, v: 0 }); if (sofort) { s.x = z; s.v = 0; return z; } const n = Math.max(1, Math.ceil(dt / 0.011)), h = dt / n; for (let i = 0; i < n; i++) { s.v += (f * f * (z - s.x) - 2 * d * f * s.v) * h; s.x += s.v * h; } return s.x; }
   const nah = (r) => (sofort ? 1 : 1 - Math.exp(-dt * r));
 
-  let mood = 'ruhig', seit = 0, zeit = 0, greif = null, greifSeit = 0, seite = -1, reck = 0; const um = { x: 0, y: 0, z: 0 }, STEIN = V(0, 0, 0), HIN = V(0, 0, 0), SP = V(0, 0, 0), Q = V(0, 0, 0), QUER = V(0, 0, 0);
+  let mood = 'ruhig', stark = 1, seit = 0, zeit = 0, greif = null, greifSeit = 0, seite = -1, reck = 0; const um = { x: 0, y: 0, z: 0 }, STEIN = V(0, 0, 0), HIN = V(0, 0, 0), SP = V(0, 0, 0), Q = V(0, 0, 0), QUER = V(0, 0, 0);
   const lidTafel = {}; for (const m in LID) lidTafel[m] = (W.lid && W.lid[m]) || (o.lid && (m === 'ruhig' || m === 'winkt') ? o.lid : LID[m]);
-  function setMood(m) { if (!lidTafel[m]) return; if (m !== mood) seit = zeit; mood = m; const f = GES[m] || m; for (const k of MOODS) stimm[k].visible = k === f; }
+  /* k: wie heftig, 1 ist normal. Schwächer heißt kleinere Bewegung aus Rumpf und Kopf */
+  function setMood(m, k = 1) { if (!lidTafel[m]) return; if (m !== mood) seit = zeit; stark = k; mood = m; const f = GES[m] || m; for (const k of MOODS) stimm[k].visible = k === f; }
   /* Umschauen: wohin der Kopf vom normalen Sitz aus rückt, in cm (x zur Seite, y aufstehen, z übers Brett beugen) */
   function setUmsehen(x, y, z) { um.x = x; um.y = y; um.z = z; }
   /* Die Hand am Stein. g: { art: 'traegt' | 'schiebt' | 'lauert' | 'spannt' | 'schnippt', p: Mitte des Steins, hin: Richtung zur Brettmitte } in Weltkoordinaten, oder null */
   function setGreif(g) { if ((g && g.art) !== (greif && greif.art)) greifSeit = zeit; greif = g; }
-  const c = { t: 0, T: 0, mood: 'ruhig', art: null, lang: 0, nah: 0, tief: 0, x: 0, seite: -1, ux: 0, uy: 0, uz: 0, vx: 0, schuss: 0 }, B = {}, LEER = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, nx: 0, ny: 0, nz: 0, s: 1 }, spitzeR = {};
+  const c = { t: 0, T: 0, mood: 'ruhig', art: null, lang: 0, nah: 0, tief: 0, x: 0, seite: -1, ux: 0, uy: 0, uz: 0, vx: 0, schuss: 0 }, B = {}, VOR = {}, LEER = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, nx: 0, ny: 0, nz: 0, s: 1 }, spitzeR = {};
   const fi = G.finger ?? 3;
 
   /* ---------- Hand am Stein ---------- */
@@ -96,7 +97,7 @@ export function belebe(THREE, o) {
     c.ux = feder('ux', um.x, W.feder.um || 5, 0.9); c.uy = feder('uy', um.y, W.feder.um || 5, 0.9); c.uz = feder('uz', um.z, W.feder.um || 5, 0.9); if (Math.abs(um.x - c.ux) + Math.abs(um.y - c.uy) + Math.abs(um.z - c.uz) > 0.15) unruhig = true;
 
     /* Körper: erst sagt das Wesen, wohin es will, dann ziehen die Federn */
-    Object.assign(B, LEER); W.leib(c, B); if (W.mood[mood]) W.mood[mood](c, B);
+    Object.assign(B, LEER); W.leib(c, B); if (W.mood[mood]) { Object.assign(VOR, B); W.mood[mood](c, B); if (stark !== 1) for (const q in LEER) B[q] = VOR[q] + (B[q] - VOR[q]) * stark; }
     if ((mood === 'jubelt' || mood === 'staunt') && T < 1 / ff) { B.y = -3.2; B.s = 0.94; B.nx += 0.12; }      // erst sammeln, dann hoch; Schwere brauchen länger
     B.z += reck * 0.62; B.rx += reck * (W.reck || 0.018); const p = {}; for (const q of ['x', 'y', 'z', 'rx', 'ry', 'rz', 's']) p[q] = feder('b' + q, B[q], ff, fd); for (const q of ['nx', 'ny', 'nz']) p[q] = feder('b' + q, B[q], kf, kd);
     wurzel.position.set(p.x, p.y + (W.sitz || 0), p.z); const st = Math.max(0.7, Math.min(1.3, p.s)); wurzel.scale.set(1 / Math.sqrt(st), st, 1 / Math.sqrt(st));
@@ -146,7 +147,7 @@ export function belebe(THREE, o) {
     tropfen.forEach((m, i) => {
       m.visible = false;
       if (mood === 'weint') { const u = (T * 1.1 + i * 0.17 + (i % 2) * 0.09) % 1, s = i % 2 ? 1 : -1, x = o.traene + 0.35 + u * 2.6, y = -0.8 - u * 11; m.visible = T > 0.25; m.position.set(s * x, y, flaeche(x, Math.max(-10, y)) + 0.7); m.scale.setScalar(1.1 + 0.45 * Math.sin(u * 3)); }
-      else if (mood === 'verlegen' && i === 0) { m.visible = true; m.position.set(-o.stirn[0], o.stirn[1] + 1.5 - Math.min(1, T * 0.5) * 3.5, gesicht(...o.stirn) + 1); m.scale.setScalar(1.15); }
+      else if ((mood === 'verlegen' || mood === 'bangt') && i === 0) { m.visible = true; m.position.set(-o.stirn[0], o.stirn[1] + 1.5 - Math.min(1, T * 0.5) * 3.5, gesicht(...o.stirn) + 1); m.scale.setScalar(1.15); }
     });
     return unruhig || c.nah > 0.01 && c.nah < 0.99;
   }

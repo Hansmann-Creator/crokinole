@@ -2,18 +2,20 @@
    Zwei Handys: gegenüber sitzt die Figur, die der andere gewählt hat. Ein Handy: die Figur dessen, der gerade wartet.
    Im Menü sitzt dort die eigene Wahl, damit man sie sieht. */
 import { figur, lade, bereit, NAMEN } from './figuren.js';
+import * as R from './reaktion.js';
 const S = window.__szene, { THREE, scene, C } = S, KANTE = -64, SEITE = 4, GROSS = 0.92, KLEIN = 0.5, LUFT = 1.03, $ = (i) => document.getElementById(i);
 const EMO = ['winkt', 'klatscht', 'staunt', 'verlegen', 'weint', 'jubelt'], DAUER = [2.4, 2.4, 2.4, 2.6, 3.2, 2.6];
 const licht = new THREE.SpotLight(0xffe2c4, 1.5, 0, 0.42, 0.9, 0); licht.position.set(-34, 78, 40); licht.target.position.set(SEITE, 30, KANTE - 10); scene.add(licht, licht.target);
 
 const cache = {}; let gruss = ''; let akt = null, wer = '', farbe = '', mass = GROSS, gegner = null, bis = 0;
+let vorrang = 0, plan = [], zuletzt = [];                                // bis wann ein selbst gewähltes Emote läuft; was noch kommt; was zuletzt zu sehen war
 const kennt = (w) => typeof w === 'string' && Object.hasOwn(NAMEN, w), wahl = () => (kennt(S.settings.fig) ? S.settings.fig : 'frida'), andere = (w) => (w === 'santa' ? 'rentier' : w === 'oskar' ? 'frida' : w === 'frida' ? 'oskar' : 'santa');
 function setze(w, f) {
   if (w !== wer) {
     // Modellierte Figuren kommen erst bei Bedarf übers Netz; bis dahin bleibt sitzen, wer schon da ist
     if (!bereit(w)) { lade(w).then(() => S.dirty(), () => {}); return akt; }
     if (akt) scene.remove(akt.group);
-    akt = cache[w] || (cache[w] = figur(THREE, w, f)); akt.group.position.set(SEITE, S.TABLE_Y, KANTE); akt.group.scale.setScalar(mass); scene.add(akt.group); akt.setMood('ruhig'); akt.setGreif(null); akt.setUmsehen(0, 0, 0); wer = w; farbe = ''; bis = 0; S.dirty(); if (gruss === w) { gruss = ''; zeige('winkt', 1.8); }
+    akt = cache[w] || (cache[w] = figur(THREE, w, f)); akt.group.position.set(SEITE, S.TABLE_Y, KANTE); akt.group.scale.setScalar(mass); scene.add(akt.group); akt.setMood('ruhig'); akt.setGreif(null); akt.setUmsehen(0, 0, 0); wer = w; farbe = ''; bis = vorrang = 0; plan = []; zuletzt = []; S.dirty(); if (gruss === w) { gruss = ''; zeige('winkt', 1.8); }
   }
   if (f !== farbe) { akt.setFarbe(f); farbe = f; }
   return akt;
@@ -27,7 +29,7 @@ function besetze() {
 }
 /* Im Menü schon holen, was beim Blättern als Nächstes kommt */
 function nachbarn() { const L = Object.keys(NAMEN), i = L.indexOf(wahl()); lade(L[i]).then(() => Promise.all([lade(L[(i + 1) % L.length]), lade(L[(i + L.length - 1) % L.length])])).catch(() => {}); }
-function zeige(m, sek) { if (!akt) return; akt.setMood(m); bis = performance.now() + sek * 1000; }
+function zeige(m, sek, stark = 1) { if (!akt) return; if (akt.mood === m) akt.setMood('ruhig'); akt.setMood(m, stark); bis = performance.now() + sek * 1000; }
 
 /* So groß wie möglich, aber der Scheitel samt Ohren, Geweih oder Mütze bleibt unter der Leiste am oberen Rand (S.view.oben).
    Quer sitzt die Figur in der Lücke der Leiste (S.view.links bis rechts), dort reicht der Bildrand.
@@ -81,29 +83,71 @@ function hand(now) {
 }
 
 /* ---------- was gerade passiert ist ----------
-   Fliegt ein Stein vom Brett oder ist der Schuss ungültig, freut sich hier niemand: Trifft es die Figur selbst, ärgert sie sich ('autsch'),
-   trifft es den Mitspieler, bedauert sie ihn ('schade'). Freude gibt es erst, wenn der ganze Schuss gewertet ist. */
-let raus = null, welt = null, schlecht = false, phase = '', freut = 0;
-const ihr = () => (S.M() ? 1 - S.seat() : 1);                            // die Steine der Figur
-function antworte(now) {
-  const w = S.world(), m = S.M(), neu = [], P = S.G.phase;
-  if (P === 'moving' && phase !== 'moving') { schlecht = false; if (akt.mood !== 'ruhig' && akt.mood !== 'zielt') bis = Math.min(bis || 1e12, now + 500); }
-  phase = P;
-  if (w !== welt || !raus) { welt = w; raus = new Set(w.discs.filter((d) => d.st >= 2)); }
-  for (const d of w.discs) if (d.st === 2 && !raus.has(d)) { raus.add(d); if (P === 'moving') neu.push(d); }
-  if (neu.length) { schlecht = true; zeige(neu.some((d) => d.owner === ihr()) ? 'autsch' : 'schade', 2.2); }
-  // Runde oder Spiel vorbei
-  const ph = m ? m.phase : ''; if (ph !== runde) { const war = runde; runde = ph; if (war === 'play' && m.res && (ph === 'roundEnd' || ph === 'matchEnd')) { const a = m.res.add, e = a[ihr()] - a[1 - ihr()]; if (e) freut = e > 0 ? now + (schlecht ? 2400 : 900) : -now - 900; } else freut = 0; }
-  if (freut && now > Math.abs(freut)) { const f = freut; freut = 0; zeige(f > 0 ? 'jubelt' : ph === 'matchEnd' ? 'weint' : 'schade', 3); }
+   Welche Regung zu welchem Ereignis passt, steht in reaktion.js. Hier wird nur beobachtet, was auf dem Brett geschieht, und abgespielt.
+   Nichts davon hält einen Zug auf. Ein selbst gewähltes Emote geht immer vor. */
+const ihr = () => (S.M() ? 1 - S.seat() : 1), K = S.K;                   // die Steine der Figur
+let ruhe = null, raus = null, welt = null, phase = '', runde = '', geschossen = null, nahe = 99, ort = null, geruehrt = 0, gebangt = '', partie = '', serie = [{ patzer: 0, zwanzig: 0 }, { patzer: 0, zwanzig: 0 }], protokoll = null;
+const punkte = () => { const m = S.M(), b = K.boardScore(S.world()), f = ihr(), t = [0, 1].map((s) => b[s] + (m ? 20 * m.tw[s] : 0)); return [t[f], t[1 - f]]; };
+const liegt = () => S.world().discs.filter((d) => d.st === K.BOARD && d !== S.G.aimDisc).map((d) => [d.uid, d.owner]);
+function ruehre(liste, stark, fall) {
+  if (!akt || performance.now() < vorrang) return;
+  const m = R.waehle(liste, wer, zuletzt), k = Math.min(1.4, stark * R.laut(wer)); zuletzt = [m, zuletzt[0]]; geruehrt = performance.now();
+  zeige(m, R.dauer(m, k), k); if (protokoll) protokoll.push({ fall, m, k: +k.toFixed(2), wer });
 }
-let runde = '';
+function antworte(now) {
+  const w = S.world(), m = S.M(), P = S.G.phase, f = ihr();
+  if (P === 'moving' && phase !== 'moving') { if (now > vorrang && akt.mood !== 'ruhig' && akt.mood !== 'zielt') bis = Math.min(bis || 1e12, now + 500); plan = []; nahe = 99; ort = null; }
+  phase = P;
+  if (w !== welt || !raus) { welt = w; raus = new Set(w.discs.filter((d) => d.st === K.DITCH)); ruhe = null; geschossen = null; }
+  // Während die Steine laufen: ein kurzes Zucken, sobald einer vom Brett fliegt; das Urteil kommt, wenn gewertet ist
+  if (w.shot) {
+    const d = w.shot.disc; geschossen = { s: w.shot.shooter, disc: d };
+    if (d.st === K.BOARD) { const [x, z] = ort || [d.x, d.z], ux = d.x - x, uz = d.z - z, l = ux * ux + uz * uz, t = l ? Math.min(1, Math.max(0, -(x * ux + z * uz) / l)) : 0; nahe = Math.min(nahe, Math.hypot(x + ux * t, z + uz * t)); ort = [d.x, d.z]; }
+    for (const q of w.discs) if (q.st === K.DITCH && !raus.has(q)) { raus.add(q); if (P === 'moving' && now - geruehrt > 700 && m) ruehre(q.owner === f ? { autsch: 1 } : { staunt: 1 }, 0.7, q.owner === f ? 'mein Stein fliegt raus' : 'dein Stein fliegt raus'); }
+  } else {
+    for (const q of w.discs) if (q.st === K.DITCH) raus.add(q);
+    if (!m && geschossen && !S.G.demo) uebung(geschossen); geschossen = null; if (P !== 'moving') ruhe = { stand: punkte(), liegt: liegt(), tw: S.G.tw, f, w };
+  }
+  // Partie, Spiel oder Runde vorbei
+  if (m && m.id + '/' + m.nr !== partie) { partie = m.id + '/' + m.nr; serie = [0, 1].map(() => ({ patzer: 0, zwanzig: 0 })); }
+  const ph = m ? m.phase : ''; if (ph !== runde) {
+    const war = runde; runde = ph; plan = [];
+    if (war === 'play' && m && m.res && (ph === 'roundEnd' || ph === 'matchEnd')) {
+      const t = m.res.tot, g = m.res.gw, si = ph === 'matchEnd' ? S.Modi.sieger(m) : -1, e = R.rundenende({ tot: [t[f], t[1 - f]], spiel: g < 0 || g === undefined ? 0 : g === f ? 1 : -1, ende: ph === 'matchEnd', sieg: si < 0 ? 0 : si === f ? 1 : -1, hoch: klar(m) });
+      let an = now + (now - geruehrt < 1500 ? 2100 : 900); for (const [liste, stark] of e.folge) { plan.push({ an, liste, stark, fall: e.fall }); an += 2700; }      // erst die Antwort auf den letzten Schuss, dann die auf die Runde
+    }
+  }
+  if (plan.length && now > plan[0].an && now > vorrang) { const q = plan.shift(); ruehre(q.liste, q.stark, q.fall); }
+  // Der Mitspieler zielt, und es geht um viel
+  if (m && ph === 'play' && P === 'aim' && m.turn !== f && ruhe && !w.shot) {
+    const v = m.id + '/' + m.v; if (!gebangt.startsWith(v + ':')) gebangt = v + ':' + (now + 1800);
+    if (now > +gebangt.slice(v.length + 1) && akt.mood === 'ruhig' && !bis) { gebangt = v + ':' + (now + 11000); if (R.bangt(ruhe.stand, m.left[0] + m.left[1], wichtig(ruhe.stand))) ruehre({ bangt: 1 }, 0.9, 'dein Schuss kann alles entscheiden'); }
+  }
+}
+const klar = (m) => { const e = S.Modi.endstand(m); return Math.abs(e[0] - e[1]) >= (m.modus === 'hundert' ? 50 : m.modus === 'match' ? 2 : 4); };
+const wichtig = (stand) => R.entscheidend(S.M(), stand, ihr(), S.Modi.RUNDEN, S.Modi.SPIELE, S.Modi.ZIEL);
 /* Der Schuss ist gewertet. sum: s Schütze, valid, scored (im Loch), foul und line (vom Brett genommen), alles als uid */
 function ergebnis(sum) {
-  if (!akt) return; const f = ihr(), w = S.world(), wem = (l) => l.map((u) => { const d = w.discs.find((q) => q.uid === u); return d ? d.owner : sum.s; }), weg = wem([...sum.foul, ...sum.line]);
-  if (!sum.valid) { schlecht = true; zeige(sum.s === f ? 'autsch' : 'schade', 2.6); return; }
-  if (weg.length) { schlecht = true; zeige(weg.includes(f) ? 'autsch' : 'schade', 2.4); return; }
-  if (schlecht || !sum.scored.length) return;
-  if (wem(sum.scored).includes(f)) zeige('jubelt', 2.6); else zeige('staunt', 2);      // zwanzig für den Mitspieler: Respekt
+  const m = S.M(); if (!akt || !m || !ruhe || ruhe.f !== ihr() || ruhe.w !== S.world()) return;
+  const f = ruhe.f, vor = ruhe.stand, nach = punkte(), da = new Set(liegt().map((q) => q[0])), loch = new Set(sum.scored), d = geschossen && geschossen.disc, war = ruhe.liegt.slice();
+  if (d && !war.some((q) => q[0] === d.uid)) war.push([d.uid, d.owner]);
+  const weg = war.filter((q) => !da.has(q[0]) && !loch.has(q[0])), zahl = [0, 0]; for (const u of sum.scored) { const q = war.find((e) => e[0] === u); zahl[q ? q[1] : sum.s]++; }
+  const eigen = weg.filter((q) => q[1] === sum.s).length, z = serie[sum.s], patzer = !sum.valid || eigen > 0 || zahl[1 - sum.s] > 0;
+  z.patzer = patzer ? z.patzer + 1 : 0; z.zwanzig = zahl[sum.s] && !patzer ? z.zwanzig + 1 : 0;
+  const lage = { ich: sum.s === f, gueltig: sum.valid, vor, nach, eigen, fremd: weg.length - eigen, loch: [zahl[f], zahl[1 - f]], knapp: !zahl[sum.s] && sum.valid && !!d && (nahe < 2.3 || (da.has(d.uid) && Math.hypot(d.x, d.z) < 5.5)), rest: Math.max(0, m.left[0] + m.left[1] - 1), wichtig: wichtig(vor), serie: { ...z } };
+  const u = R.beurteile(lage); if (protokoll) protokoll.push({ lage, fall: u && u.fall });
+  if (!u) { if (now_() > vorrang && bis && akt.mood !== 'ruhig') bis = Math.min(bis, now_() + 900); return; }
+  if (Math.random() > u.oft * (!patzer && !zahl[0] && !zahl[1] && Math.abs(u.plus) <= R.traut(wer) ? 0.5 : 1)) return;      // Kleinigkeiten lässt sie oft auf sich beruhen
+  ruehre(u.liste, u.stark, u.fall);
+}
+const now_ = () => performance.now();
+/* Üben: die Figur schaut nur zu */
+function uebung({ disc: d }) {
+  if ($('menu') && $('menu').classList.contains('open') || !ruhe) return;
+  const n = S.G.tw - ruhe.tw;
+  if (n > 0) ruehre(S.G.streak >= 3 ? { jubelt: 2, klatscht: 1 } : { klatscht: 2, staunt: 1, nickt: 1 }, n > 1 || S.G.streak >= 3 ? 1.15 : 0.95, 'Üben: Zwanziger');
+  else if (d.st !== K.BOARD) ruehre({ kichert: 2, schade: 1 }, 0.75, 'Üben: Stein weg');
+  else if (Math.hypot(d.x, d.z) < 5.5 || nahe < 2.3) ruehre({ staunt: 1.5, nickt: 1 }, 0.75, 'Üben: knapp');
 }
 
 /* ---------- Auswahl im Menü ---------- */
@@ -171,7 +215,9 @@ window.__sitz = {
     const b = pr.bl; if (Array.isArray(b) && b.length === 5 && b.every(Number.isFinite)) { if (!schau || b.some((v, i) => v !== schau[i])) { if (schau) schauT = performance.now(); schau = b.slice(); } } else schau = null;
   },
   legtAuf, holtAus, ergebnis,
-  emo(i) { if (!akt || !EMO[i]) return false; zeige(EMO[i], DAUER[i]); return true; },
+  /* Ein selbst gewähltes Emote: löst ab, was gerade läuft, und bis es fertig ist, kommt keine eigene Regung dazwischen */
+  emo(i) { besetze(); if (!akt || !EMO[i]) return false; zeige(EMO[i], DAUER[i]); vorrang = bis; return true; },
+  protokoll(an) { return an === undefined ? protokoll : (protokoll = an ? [] : null); },
   schritt, aktuell: () => akt, zeige
 };
 knoepfe(); besetze();

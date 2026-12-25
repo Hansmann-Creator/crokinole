@@ -2,7 +2,7 @@
    sammelfigur(THREE, wer, farbe, modell) -> { group, setMood, setGreif, setUmsehen, setFarbe, update(zeit, blick), mood, kopf, arme }. Setzt die Teile aus modell-*.js zusammen, dazu Augen, Mimik, Strick, Samt und Ärmel. Bewegt wird sie von bewegung.js. */
 import { MOODS, belebe, gelenke } from './bewegung.js';
 import { netz, fell, skelett, gewichte, anbinden, bindung, haeute } from './modell.js';
-import { WESEN } from './wesen.js';
+import { WESEN } from './regung.js';
 
 /* Was die Figuren unterscheidet. kopf: Höhe und Grösse; mund: Höhe, Breite, Beginn der Falte unter der Nase; iris: hell, mittel, Rand; pupille: Breite, Höhe;
    braue: Farbe, x, y; lid: Ruhestellung oben, unten; form: Breite von Rumpf und Schulter; ohr: x, y, z, Neigung. */
@@ -155,10 +155,10 @@ export function sammelfigur(THREE, wer, farbe, M) {
   const brauen = [], [BF, BX, BY] = A.braue, BR = sa || os;
   for (const s of [-1, 1]) { const b = new THREE.Group(), i = new THREE.Group(); kopf.add(b); b.add(i); if (!BR) { rohr(i, [[0, -0.3, 0], [s * 1.9, 0.75, 0.05], [s * 4.0, 0.8, -0.5], [s * 5.7, -0.2, -1.5]], [0.3, 0.56, 0.46, 0.1], phys({ color: BF, roughness: 0.9, sheen: 0.6, sheenColor: Farb('#c07850') }), { n: 20, m: 10, N0: UP, flach: 0.7 }).castShadow = false; } else teil(i, 'braue', haar, { lagen: 4 }, s < 0).scale.set(1, 1.35, 1.35); brauen.push({ s, b, h: 0, w: 0 }); }
   /* je Gesicht: Höhe innen, Neigung (positiv: innen hoch), Bart tiefer, Schnurrbart höher */
-  const MIMIK = { ruhig: !BR ? [0.3, 0.05, 0, 0] : [0.5, os ? 0 : 0.2, 0, 0], zielt: !BR ? [-1.3, -0.24, 0, 0] : [-0.8, -0.08, 0, 0], jubelt: [1.4, !BR ? 0.08 : 0.24, 1.5, 0.5], autsch: [0.9, 0.38, 0.5, 0.2], staunt: [2.0, 0.08, 1.7, 0.5], weint: [0.9, 0.42, 1.1, 0.1] };
+  const MIMIK = { ruhig: !BR ? [0.3, 0.05, 0, 0] : [0.5, os ? 0 : 0.2, 0, 0], zielt: !BR ? [-1.3, -0.24, 0, 0] : [-0.8, -0.08, 0, 0], jubelt: [1.4, !BR ? 0.08 : 0.24, 1.5, 0.5], autsch: [0.9, 0.38, 0.5, 0.2], staunt: [2.0, 0.08, 1.7, 0.5], weint: [0.9, 0.42, 1.1, 0.1], mault: !BR ? [-1.2, -0.26, 0, 0] : [-0.8, -0.1, 0, 0], bangt: [1.2, 0.36, 0.3, 0.1], kichert: [1.0, 0.14, 0, 0.2] };
   let kiefer = 0, schn = 0;
   function mimik(k, mood, ges, t, seit) {
-    const [h, w, ki, sc] = MIMIK[ges], reden = ges === 'jubelt' ? 0.25 * Math.sin(seit * 13) * Math.exp(-seit * 0.4) : 0;
+    const [h, w, ki, sc] = MIMIK[mood] || MIMIK[ges], reden = ges === 'jubelt' ? 0.25 * Math.sin(seit * 13) * Math.exp(-seit * 0.4) : 0;
     for (const b of brauen) { const links = ges === 'zielt' && b.s < 0; b.h += (h + (links ? 1.6 : 0) - b.h) * k; b.w += (w + (links ? 0.12 : 0) - b.w) * k; const y = BY + b.h; b.b.position.set(b.s * BX, y, gesicht(BX + 1, Math.min(y, 9.5)) + (tier ? (wer === 'baer' || wer === 'hase' ? 1.55 : 1.2) : fr ? 0.35 : 0.9)); b.b.rotation.set(!BR ? -0.12 : 0, b.s * (!BR ? 0.12 : 0.2), -b.s * b.w); }
     for (const a of augen) { const zu = Math.max(0, Math.min(1, 1 - (a.u - a.oben.rotation.x) / 0.9)); a.a.position.z = a.z0 - RA * (tier ? 0.27 : 0.2) * zu; }      // geschlossene Augen liegen flacher
     kiefer += (ki + reden - kiefer) * k; schn += (sc - schn) * k; if (bart) { bart.position.y = -kiefer; bart.position.z = -kiefer * 0.15; schnauz.position.y = schn; schnauz.rotation.z = Math.sin(t * 0.7) * 0.012 + (ges === 'zielt' ? 0.05 : 0); }
@@ -174,6 +174,7 @@ export function sammelfigur(THREE, wer, farbe, M) {
     if (tier) { linie(stimm.ruhig, (t) => mundY + 0.9 - 1.15 * Math.abs(Math.sin(t * 2.9)) + 1.5 * t * t, 4.6, [0.1, 0.24, 0.26, 0.24, 0.1], lippe); for (const m of ['ruhig', 'zielt']) rohr(stimm[m], [0, 1, 2, 3, 4].map((i) => { const y = nasY + (mundY + 0.9 - nasY) * i / 4; return [0, y, gesicht(0, y) + 0.05]; }), [0.18, 0.18], lippe, { n: 10, m: 6 }).castShadow = false; }
     if (wer === 'hase') for (const m of ['ruhig', 'jubelt', 'staunt']) for (const s of [-1, 1]) { const x = s * 0.62, y = mundY + (m === 'ruhig' ? -0.75 : 0.3), o = add(stimm[m], new THREE.SphereGeometry(1, 14, 10), zahn, x, y, gesicht(x, y) + 0.25, false); o.scale.set(0.62, 0.95, 0.3); }
     if (!tier) { const f = (t) => mundY + 0.6 + 1.3 * t * t; linie(stimm.ruhig, f, 5, [0.08, 0.2, 0.24, 0.2, 0.08], lippe); linie(stimm.ruhig, (t) => f(t) - 0.5 * kr(t), 3.4, [0.1, 0.36, 0.42, 0.36, 0.1], lippe, -0.12); }
+    linie(stimm.mault, (t) => mundY + 0.5 - 1.1 * t * t + 0.12 * Math.sin(t * 7), 3.3, [0.12, 0.3, 0.34, 0.3, 0.12], lippe); if (tier) rohr(stimm.mault, [0, 1, 2, 3, 4].map((i) => { const y = nasY + (mundY + 0.5 - nasY) * i / 4; return [0, y, gesicht(0, y) + 0.05]; }), [0.18, 0.18], lippe, { n: 10, m: 6 }).castShadow = false;
     linie(stimm.zielt, (t) => mundY + 0.4 * t, 2.9, [0.12, 0.32, 0.32, 0.12], lippe); { const z = add(stimm.zielt, new THREE.SphereGeometry(1, 16, 12), zunge, 1.3, mundY - 0.5, gesicht(1.3, mundY - 0.5) + 0.25, false); z.scale.set(0.85, 1.05, 0.5); z.rotation.z = 0.2; }
     const o = (t) => mundY + 1.1 + 1.3 * t * t, u = (t) => mundY + 2.4 - (tier ? 4.5 : 5.0) * kr(t);
     fleck(stimm.jubelt, 4.9, o, u, 0.1, rachen); fleck(stimm.jubelt, 4.4, (t) => o(t) - 0.05, (t) => Math.max(u(t) + 0.1, o(t) - 0.95 + 0.4 * t * t), 0.36, zahn); { const zw = tier ? 2.5 : 3.1, zu = (t) => Math.max(mundY + zy - 0.1 * kr(t), u(t * zw / 4.9) + 0.3); fleck(stimm.jubelt, zw, (t) => Math.max(zu(t), mundY + zy + 1.3 * kr(t) - 0.25 * Math.exp(-t * t * 30)), zu, 0.3, zunge); }; linie(stimm.jubelt, o, 4.95, [0.12, 0.26, 0.28, 0.26, 0.12], lippe, 0.14); linie(stimm.jubelt, u, 4.95, [0.12, 0.28, 0.36, 0.28, 0.12], lippe, 0.14);
