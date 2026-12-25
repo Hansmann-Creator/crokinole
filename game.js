@@ -305,7 +305,8 @@ let spiegel = [null, null], seiteDa = -1;
 /* The room is a whole one, and each seat looks at its own half: for the far seat the room turns round the table, while
    board, lamp and what lies on the table stay as they are. Each half has its own mirror picture for the lacquer. */
 function seite() {
-  if (seiteDa === seat) return;
+  const seat = platz();
+  if (seiteDa === seat || (tisch && seiteDa >= 0 && cs.el > 1.45)) return;      // from straight above the room is out of the picture: turning it would only make the reflections jump
   seiteDa = seat; stube.raum.rotation.y = stube.raumFest.rotation.y = seat ? Math.PI : 0;
   if (!spiegel[seat]) {
     const s = new THREE.Scene(), pm = new THREE.PMREMGenerator(renderer), da = stube.raumFest.visible;
@@ -417,7 +418,10 @@ const view = { W: 1, H: 1, flick: 200, pxPerCm: 5, T: 0.6, shift: 0 };
    seat everything on the board is drawn turned by half a turn, which on a round board equals walking round the table.
    toScreen and toBoard do that turn, so the rest of the code thinks in the board's own coordinates. */
 let seat = 0;
-const sg = () => (seat === 0 ? 1 : -1);
+/* At the table ("Am Tisch"): one device lies flat between the two players. Here the board does not turn; the camera goes
+   round it instead (tischPose), so that nothing jumps in front of the player who is waiting. */
+let tisch = false;
+const sg = () => (seat === 0 || tisch ? 1 : -1);
 const V3 = new THREE.Vector3(), NDC = new THREE.Vector2(), ray = new THREE.Raycaster();
 
 function toScreen(x, y, z) {
@@ -451,6 +455,7 @@ function headPose0(sx, el, fw, fx, fz) {
   return [ex + (nx - ex) * f, ey + (ny - ey) * f, ez + (nz - ez) * f, sx * 3 + (fx - sx * 3) * f, fz * f];
 }
 function fitView() {
+  if (tisch) return tischFit();
   const { W, H } = view, portrait = H >= W;
   setPose(...headPose(FIT[0], FIT[1], FIT[2], 0, 0));        // the field of view: wide enough to see the whole board from the FIT pose
   const inv = cam.matrixWorldInverse, fitR = portrait ? C.R_SURF + 1.2 : R_OUT;
@@ -482,6 +487,7 @@ function fitView() {
   view.pxPerCm = Math.hypot(b.x - a.x, b.y - a.y) / 20;          // flick strength is always measured against this seat view
 }
 function placeCamera() {
+  if (tisch) return tischPose();
   const { W, H } = view;
   setPose(...headPose(cs.sx, cs.el, cs.fw, cs.fx, cs.fz, cs.px, cs.pz));
   const m = cam.matrixWorld.elements;
@@ -501,7 +507,75 @@ function placeCamera() {
     cam.setViewOffset(W, H, seit + F.x - F.x / z + (rand() - 0.5) * sh, -view.shift + F.y - F.y / z + (rand() - 0.5) * sh, W / z, H / z);
   }
 }
-function resetView() { cs.sxT = SX0; cs.elT = EL_HOME; cs.fwT = FW0; cs.fx = 0; cs.fz = 0; cs.pxT = 0; cs.pzT = 0; }
+/* ---------- one device flat on the table ----------
+   Both players see the same picture, from opposite ends. It is taken from straight above, which is fair to both and is how a
+   small board would lie there. The player whose turn it is may look around from their own end of the board (cs.sx, el, fw and
+   the shift mean the same as in the seat, only from the end TI.seite); how they tilted the view is kept for their next turn.
+   Seen from straight above, both ends give exactly the same picture, only turned by half a turn: so the camera first rises
+   to the top and changes ends there, unseen.
+   TI.dreh: by how many degrees clockwise everything is turned on the screen so that player 0 reads it upright. The two
+   always sit at the short edges of the device. Lying flat, a device cannot tell which way is up and may switch its picture
+   between upright and sideways at any moment: TI.fest ties player 0 to an edge of the device itself, not of the picture. */
+const HOCH = Math.PI / 2, TI = { seite: 0, dreh: 0, fest: null, D: 125, R: 150, blick: [null, null], ende: false };      // ende: a round is over and its result lies at both ends
+const elMin = () => (tisch ? 0.45 : EL_MIN), elMax = () => (tisch ? HOCH : EL_MAX), rad = (g) => g * Math.PI / 180;
+const drehung = (s) => (TI.dreh + 180 * s) % 360;                 // for the player s, degrees clockwise on the screen
+const platz = () => (tisch ? TI.seite : seat);                    // from which end the camera looks
+const winkel = () => { const o = screen.orientation, a = o && typeof o.angle === 'number' ? o.angle : +window.orientation; return Number.isFinite(a) ? a : 0; };
+function gegendreh(dx, dy, s) { const a = -rad(drehung(s)), c = Math.cos(a), n = Math.sin(a); return { x: dx * c - dy * n, y: dx * n + dy * c }; }      // a stretch on the screen, as player s sees it
+function tischFit() {
+  const { W, H } = view, quer = W > H, kurz = Math.min(W, H), lang = Math.max(W, H), a = winkel();
+  if (TI.fest === null) TI.fest = (quer ? 270 : 0) + a;
+  TI.dreh = ((TI.fest - a) % 360 + 360) % 360;
+  if ((TI.dreh % 180 !== 0) !== quer) { TI.dreh = quer ? 270 : 0; TI.fest = TI.dreh + a; }        // a window of another shape than the device
+  TI.R = Math.max(kurz * 0.3, Math.min(kurz / 2 * R_OUT / (C.R_SURF + 2.4), lang / 2 - 112 * view.g));      // as in the seat the rim may leave the picture at the sides; both ends keep room for a run-up and the score
+  cam.fov = 2 * Math.atan(H / 2 / TI.R * R_OUT / (TI.D - RAIL_TOP)) * 180 / Math.PI;
+  view.pxPerCm = TI.R / R_OUT;
+}
+function tischPose() {
+  const f = cs.fw * cs.fw * (3 - 2 * cs.fw), az = cs.sx * 0.9, s = TI.seite ? -1 : 1, flach = Math.cos(cs.el), d = TI.D * (1 + 0.1 * flach) * (1 - 0.62 * f);
+  const tx = cs.fx * f + cs.px, tz = cs.fz * f + cs.pz;
+  cam.up.set(-Math.sin(az) * s, 0, -Math.cos(az) * s);
+  setPose((tx + Math.sin(az) * flach * d) * s, Math.sin(cs.el) * d, (tz + Math.cos(az) * flach * d) * s, tx * s, tz * s);
+  const m = cam.matrixWorld.elements;
+  cs.rx = m[0]; cs.rz = m[2]; cs.sq = clamp(m[9], 0.12, 1);
+  cam.rotateZ(rad(drehung(TI.seite))); cam.updateMatrixWorld(true);
+  const w = rad(drehung(TI.seite)), t = tischSenk(cs.el);      // tilted, the board needs less height: it moves towards the player and leaves room for the figure
+  cam.setViewOffset(view.W, view.H, Math.sin(w) * t, -Math.cos(w) * t, view.W, view.H);
+}
+const tischSenk = (el) => TI.R * (1 - Math.sin(el)) * 0.5;
+/* How far above the middle of the picture (in px) something at height y and depth z appears when the player looks around at the usual slant. */
+function tischHoch(y, z, el = 0.72) {
+  const d = TI.D * (1 + 0.1 * Math.cos(el)), dy = y - Math.sin(el) * d, dz = z - Math.cos(el) * d;
+  return (dy * Math.cos(el) - dz * Math.sin(el)) / (-dy * Math.sin(el) - dz * Math.cos(el)) * TI.R * (TI.D - RAIL_TOP) / R_OUT - tischSenk(el);
+}
+/* Once a frame: does the device lie on the table right now (or is the menu open, which is read like any other page)? */
+const NICHT_AM_TISCH = ['menu', 'lobby', 'help', 'hist', 'appInfo', 'nameKarte'];
+function tischPruefe() {
+  const an = !!(M && M.tisch) && !NICHT_AM_TISCH.some((o) => $(o).classList.contains('open'));
+  if (an === tisch) return;
+  tisch = an; cam.up.set(0, 1, 0); brettMat[0].clearcoat = an ? 0.06 : 0.45; brettMat[0].roughness = an ? 0.8 : 0.52;      // from above the lamp's reflection would lie across one player's fields
+  $('app').classList.toggle('amTisch', an); $('sensPanel').hidden = true; emoOffen(false);
+  ptr.id = null; ptr.mode = null; pinch = null; touches.clear(); shadowFrames = 20;
+  if (an) { TI.seite = seat; resetView(); for (const [a, b] of [['sx', 'sxT'], ['el', 'elT'], ['fw', 'fwT'], ['px', 'pxT'], ['pz', 'pzT']]) cs[a] = cs[b]; }
+  layout();
+}
+function tischTakt() {                         // the next player is at the other end: rise, change ends, take up their view
+  if (TI.seite === seat) return;
+  resetView();
+  if (HOCH - cs.el > 0.02 || Math.abs(cs.sx) > 0.02 || cs.fw > 0.02 || Math.hypot(cs.px, cs.pz) > 0.4) return;
+  Object.assign(cs, { el: HOCH, sx: 0, fw: 0, px: 0, pz: 0 }); TI.seite = seat;
+  const b = TI.blick[seat]; if (b) [cs.sxT, cs.elT] = b;
+}
+/* Whose finger is it? The hand of the player who waits is never far. While flicking, only touches at the shooter's own end of
+   the device count; while looking around, all but those at the other player's end. */
+function tischFremd(e) {
+  const v = gegendreh(e.clientX - view.W / 2, e.clientY - view.H / 2, seat).y;
+  if (G.mode === 'view') return v < -TI.R - 12;
+  if (v > 0) return false;
+  const p = mineDisc() ? discPx() : null;
+  return !p || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 130;
+}
+function resetView() { if (tisch) { Object.assign(cs, { sxT: 0, elT: HOCH, fwT: 0, fx: 0, fz: 0, pxT: 0, pzT: 0 }); return; } cs.sxT = SX0; cs.elT = EL_HOME; cs.fwT = FW0; cs.fx = 0; cs.fz = 0; cs.pxT = 0; cs.pzT = 0; }
 function layout() {
   view.W = window.innerWidth; view.H = window.innerHeight; view.g = parseFloat(getComputedStyle($('app')).getPropertyValue('--g')) || 1;      // how much larger signs and buttons are here (index.html)
   view.oben = $('tools').getBoundingClientRect().bottom || 50; view.links = $('zPin').getBoundingClientRect().right; view.rechts = $('leiste').getBoundingClientRect().left;       // the bar at the top: how far down it reaches, and the gap in it when the phone lies on its side (sitz.js)
@@ -635,19 +709,21 @@ const labels = [];
 function addLabel(text, cls, x, y, z, ttl) {
   const el = document.createElement('span');
   el.textContent = text; if (cls) el.className = cls;
-  $('labels').appendChild(el);
-  const l = { el, x, y, z };
+  let l = { el, x, y, z };
+  if (tisch) { const h = document.createElement('i'); h.style.rotate = drehung(seat) + 'deg'; h.appendChild(el); $('labels').appendChild(h); l = { el: h, x, y, z }; }      // upright for whoever has just shot
+  else $('labels').appendChild(el);
   labels.push(l); placeLabel(l);
-  setTimeout(() => { el.remove(); const i = labels.indexOf(l); if (i >= 0) labels.splice(i, 1); }, ttl * 1000);
+  setTimeout(() => { l.el.remove(); const i = labels.indexOf(l); if (i >= 0) labels.splice(i, 1); }, ttl * 1000);
 }
 /* The word rises by about 60 px; at the far rim it starts that much lower, so that it does not climb over the figure. */
-function placeLabel(l) { const s = toScreen(l.x, l.y, l.z), x = s.x, y = s.y, rim = toScreen(0, RAIL_TOP, -R_OUT).y; l.el.style.left = x + 'px'; l.el.style.top = Math.max(y, rim + 62) + 'px'; }
+function placeLabel(l) { const s = toScreen(l.x, l.y, l.z), x = s.x, y = s.y, rim = tisch ? -1e4 : toScreen(0, RAIL_TOP, -R_OUT).y; l.el.style.left = x + 'px'; l.el.style.top = Math.max(y, rim + 62) + 'px'; }
 const pop = (text, cls, x, z, ttl = 1.1) => addLabel(text, 'fly ' + cls, x, C.H_DISC, z, ttl);
 
 /* ---------- drawn over the 3D view: dust in the ditch and confetti for a 20. Nothing marks the disc or shows where a flick will go. ---------- */
 const parts = [], fxRings = [];
 let flashA = 0, ping = null;
 function burst(x, y, n, o) {
+  if (tisch) o = Object.assign({}, o, { up: 0, g: 0 });              // nothing falls towards one edge of a picture that lies flat
   for (let i = 0; i < n && parts.length < 420; i++) {
     const a = rand() * 6.2832, sp = o.sp * (0.35 + rand());
     parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * (o.flat ? cs.sq : 1) - (o.up || 0) * (0.5 + rand()), g: o.g || 0, drag: o.drag || 2.5,
@@ -693,7 +769,7 @@ function drawFx(dt) {
     if (k >= 1) { fxRings.splice(i, 1); continue; }
     const e = projR(r.x, r.z, r.r * (0.25 + 0.75 * (1 - (1 - k) * (1 - k))));
     fxc.strokeStyle = 'rgba(' + r.col + ',' + (0.9 * (1 - k)).toFixed(3) + ')'; fxc.lineWidth = r.w * (1 - k) + 1;
-    fxc.beginPath(); fxc.ellipse(e.x, e.y, e.rx, e.ry, 0, 0, 6.2832); fxc.stroke();
+    fxc.beginPath(); fxc.ellipse(e.x, e.y, e.rx, e.ry, tisch ? rad(drehung(TI.seite)) : 0, 0, 6.2832); fxc.stroke();
   }
   for (let i = parts.length - 1; i >= 0; i--) {
     const p = parts[i]; p.t += dt;
@@ -731,6 +807,7 @@ function drawFx(dt) {
    waits for it, and "your move" waits for the notice. */
 const slot = { until: 0, toast: 0, cue: 0 }, slotWait = () => Math.max(0, slot.until - performance.now());
 function banner(html, dur = 1.5) {
+  if (tisch) return window.__tisch.sagt(html, dur, -1, true);
   const b = $('banner'); slotClear();
   b.innerHTML = html; b.style.setProperty('--bd', dur + 's');
   b.className = ''; void b.offsetWidth; b.className = 'show';
@@ -738,6 +815,7 @@ function banner(html, dur = 1.5) {
 }
 function slotClear() { clearTimeout(slot.toast); clearTimeout(slot.cue); $('toast').className = ''; $('cue').classList.remove('show'); }
 function toast(msg, dur = 2.6) {
+  if (tisch) return window.__tisch.sagt(msg, dur);
   const t = $('toast'), w = $('toast').className ? 0 : slotWait(); slotClear();
   slot.toast = setTimeout(() => { t.textContent = msg; t.className = 'show'; slot.toast = setTimeout(() => { t.className = ''; }, dur * 1000); }, w);
   slot.until = performance.now() + w + dur * 1000;
@@ -755,7 +833,9 @@ function spawnAim(owner, at) {
   return d;
 }
 function nextDisc() { if (M) return; if (T && T.setup) { const f = T.setup; T.setup = null; f(); } spawnAim(0, G.phi); if (T) T.phi0 = G.aimDisc.phi; if (!G.cued) { G.cued = true; cue('Schnipsen', 0); } }
-function cue(text, owner) {                   // a finger flicking a disc, shown briefly: your move
+function cue(text, owner) {
+  if (tisch) return;                          // both score sheets say whose turn it is
+                   // a finger flicking a disc, shown briefly: your move
   const el = $('cue'), m = M, turn = M && M.turn; clearTimeout(slot.cue);
   slot.cue = setTimeout(() => {
     if (m !== M || (M && (M.turn !== turn || M.phase !== 'play'))) return;      // the moment has passed
@@ -773,6 +853,7 @@ const phiAt = (b, owner) => { let a = Math.atan2(b.x, b.z) - (owner ? Math.PI : 
 function launch(d, vx, vz, w = 0, fromNet = false) {
   const sp = Math.hypot(vx, vz);
   d.vx = vx; d.vz = vz; d.w = w;
+  if (tisch) TI.blick[d.owner] = [cs.sxT, cs.elT];
   if (M && M.mode === 'online' && !fromNet) net.sendShot(d);
   keepShot(d);
   K.beginShot(world, d);
@@ -960,7 +1041,7 @@ function newMatch(mode, extra) {
 }
 function enterMatch() {
   $('app').classList.add('match'); $('count').hidden = true; $('score').hidden = false; $('btnClear').parentNode.hidden = true;
-  closeOv();
+  closeOv(); TI.fest = null; TI.blick = [null, null]; TI.ende = false; tischPruefe();
   K.setParams({ mu: M.phys[0] / 100, e: M.phys[1] / 100 }); lockSliders(M.mode === 'online');
   scoreHud();
 }
@@ -968,7 +1049,7 @@ function leaveMatch() {
   tutEnd(false);
   if (G.mode !== 'flick') setMode('flick');
   if (M && M.mode === 'online') net.leave();
-  M = null; seat = 0; emoWart[0] = emoWart[1] = null;
+  M = null; seat = 0; emoWart[0] = emoWart[1] = null; tischPruefe();
   $('app').classList.remove('match'); $('count').hidden = false; $('score').hidden = true; $('turn').hidden = true; $('btnClear').parentNode.hidden = false;
   applyPhysics(); lockSliders(false);
 }
@@ -1004,6 +1085,7 @@ function scoreHud() {
 }
 function beginTurn() {
   if (!M || M.phase !== 'play' || G.phase === 'moving' || G.aimDisc) return;
+  if (M.tisch) seat = M.turn;
   if (M.mode === 'local' && seat !== M.turn) { $('passTitle').textContent = nameOf(M.turn) + ' ist dran'; openOv('pass'); scoreHud(); return; }
   const own = M.mode === 'local' || M.turn === seat;
   const d = spawnAim(M.turn, own ? G.phis[M.turn] : net.oppAim);
@@ -1103,12 +1185,13 @@ function showRound() {
     } }
   $('roundGo').querySelector('b').textContent = Modi.knopf(M);
   $('roundMenu').hidden = !end;
-  openOv('round'); scoreHud();
+  if (M.tisch) { TI.ende = true; closeOv(); } else openOv('round');          // at the table each player has the result at their own end (tisch.js)
+  scoreHud();
   if (end) { snd.twenty(3); confettiFrom(0, 0, 60); }
 }
 function nextRound() {
   if (!M || M.phase === 'play') return;
-  wipeBoard();
+  TI.ende = false; wipeBoard();
   if (M.phase === 'matchEnd') { M.first = 1 - M.first; Object.assign(M, { round: 1, nr: 1, games: [0, 0], starter: M.first, pts: [0, 0], won: [] }); }
   else Modi.weiter(M);
   Object.assign(M, { turn: M.starter, left: [DISCS, DISCS], tw: [0, 0], phase: 'play', sum: null, res: null, v: M.v + 1 });
@@ -1230,10 +1313,11 @@ function tutPoll() {                           // tasks that are not a shot
   if (h && $('tutText').textContent !== h) tutShow(h);
 }
 function startSolo() { net.fresh = false; leaveMatch(); wipeBoard(); closeOv(); resetView(); hud(); G.cued = false; after(0.25, nextDisc); }
-function startLocal() {
+function startLocal(amTisch) {
   net.fresh = false; leaveMatch(); wipeBoard(); resetView();
-  newMatch('local'); seat = 0; enterMatch();
-  toast(nameOf(0) + ' beginnt. ' + Modi.MODI[M.modus].kurz, 4);
+  newMatch('local', amTisch ? { tisch: true } : null); seat = 0; enterMatch();
+  if (amTisch) toast('Gerät flach in die Mitte legen. Jeder schnipst von seiner Seite.', 4.5);
+  else toast(nameOf(0) + ' beginnt. ' + Modi.MODI[M.modus].kurz, 4);
   after(0.3, beginTurn);
 }
 
@@ -1524,7 +1608,7 @@ function lobbyUi() {
   let msg, wait = true;
   if (net.status === 'none') {
     msg = 'Die Live-Verbindung steht in dieser Ansicht nicht zur Verfügung.'; wait = false;
-    help.textContent = 'Sie braucht zwei angemeldete Claude-Konten und eine Freigabe per Einladung über „Teilen“; ein öffentlicher Link reicht nicht. „Ein Gerät“ geht immer.';
+    help.textContent = 'Sie braucht zwei angemeldete Claude-Konten und eine Freigabe per Einladung über „Teilen“; ein öffentlicher Link reicht nicht. „Am Tisch“ und „Im Wechsel“ gehen immer.';
   } else if (net.status !== 'ready' || !net.room.connected()) msg = performance.now() - net.since > 9000 ? 'Verbinde noch. Das kann bis zu einer Minute dauern' : 'Verbinde';
   else if (net.others.length) msg = 'Mitspieler gefunden, das Brett wird aufgebaut';
   else msg = n ? 'Die andere Person ist da, aber noch im Menü. Warte' : 'Warte auf die zweite Person';
@@ -1659,8 +1743,9 @@ function twoFingers() { const a = [...touches.values()]; return { d: Math.hypot(
 const PV = new THREE.Vector3();
 function panBy(dx, dy) {
   if (!dx && !dy) return;
-  const [, , , tx, tz] = headPose(cs.sx, cs.el, cs.fw, cs.fx, cs.fz, cs.px, cs.pz);
-  const at = (x, z) => { PV.set(x, 0, z).project(cam); return [(PV.x + 1) / 2 * view.W, (1 - PV.y) / 2 * view.H]; };
+  const fJ = cs.fw * cs.fw * (3 - 2 * cs.fw), s = tisch && TI.seite ? -1 : 1;
+  const [, , , tx, tz] = tisch ? [0, 0, 0, cs.fx * fJ + cs.px, cs.fz * fJ + cs.pz] : headPose(cs.sx, cs.el, cs.fw, cs.fx, cs.fz, cs.px, cs.pz);
+  const at = (x, z) => { PV.set(x * s, 0, z * s).project(cam); return [(PV.x + 1) / 2 * view.W, (1 - PV.y) / 2 * view.H]; };
   const o = at(tx, tz), a = at(tx + 1, tz), b = at(tx, tz + 1);
   const ax = a[0] - o[0], ay = a[1] - o[1], bx = b[0] - o[0], by = b[1] - o[1], det = ax * by - bx * ay;
   if (Math.abs(det) < 1e-3) return;
@@ -1669,7 +1754,7 @@ function panBy(dx, dy) {
   if (m > cap) { mx *= cap / m; mz *= cap / m; }
   let nx = cs.pxT - mx, nz = cs.pzT - mz;
   /* The limit of the seat: the spot looked at stays on the board. */
-  const f = cs.fwT * cs.fwT * (3 - 2 * cs.fwT), bx0 = cs.sxT * 3 * (1 - f) + cs.fx * f, bz0 = cs.fz * f, r = Math.hypot(bx0 + nx, bz0 + nz);
+  const f = cs.fwT * cs.fwT * (3 - 2 * cs.fwT), bx0 = (tisch ? 0 : cs.sxT * 3 * (1 - f)) + cs.fx * f, bz0 = cs.fz * f, r = Math.hypot(bx0 + nx, bz0 + nz);
   const lim = panMax(f);
   if (r > lim) { nx = (bx0 + nx) * lim / r - bx0; nz = (bz0 + nz) * lim / r - bz0; }
   cs.pxT = nx; cs.pzT = nz;
@@ -1677,13 +1762,13 @@ function panBy(dx, dy) {
 function focusAt(x, y) {
   if (cs.fwT > 0.1) return;
   const b = toBoard(x, y, 0);
-  if (b) { const r = Math.hypot(b.x, b.z), k = (r > 26 ? 26 / r : 1) * sg(); cs.fx = b.x * k; cs.fz = b.z * k; }
+  if (b) { const r = Math.hypot(b.x, b.z), k = (r > 26 ? 26 / r : 1) * (tisch ? (TI.seite ? -1 : 1) : sg()); cs.fx = b.x * k; cs.fz = b.z * k; }
 }
 /* Fingers apart or together, d > 0 for apart: lean in or sit back from where the view was (f0, el0); drawn together
    beyond sitting back, stand up to look down on the whole board. */
 function zoomFrom(f0, el0, d) {
   const q = f0 + d;
-  cs.fwT = clamp(q, 0, 1); cs.elT = clamp(el0 + Math.max(0, -q) * (EL_MAX - EL_MIN), EL_MIN, EL_MAX);
+  cs.fwT = clamp(q, 0, 1); cs.elT = clamp(el0 + Math.max(0, -q) * (elMax() - elMin()), elMin(), elMax());
 }
 const myTurn = () => !M || (M.phase === 'play' && (M.mode === 'local' || M.turn === seat));
 gl.addEventListener('pointerdown', (e) => {
@@ -1692,9 +1777,11 @@ gl.addEventListener('pointerdown', (e) => {
   if (!$('emoBar').hidden) { emoOffen(false); return; }
   if (replay) return;                                                       // watching: no flick, no look-around
   if (e.isPrimary) { touches.clear(); pinch = null; }        // a first finger means no other is down, whatever was left over
-  touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (tisch && tischFremd(e)) return;
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: e.timeStamp });
   try { gl.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
-  if (touches.size === 2) {                           // a second finger: whatever the first one began is dropped
+  const auflage = tisch && G.mode === 'flick';        // a hand beside a device that lies flat also touches it with its edge: that takes nothing away from the finger
+  if (touches.size === 2 && !auflage) {                           // a second finger: whatever the first one began is dropped
     ptr.id = null; ptr.mode = null;
     if (G.mode !== 'view') return;                    // flicking: the view stays put
     const t = twoFingers();
@@ -1702,7 +1789,7 @@ gl.addEventListener('pointerdown', (e) => {
     focusAt(t.x, t.y);
     return;
   }
-  if (touches.size > 1) return;
+  if (touches.size > 1 && (!auflage || ptr.id !== null)) return;
   Object.assign(ptr, { id: e.pointerId, mode: 'dead', lx: e.clientX, ly: e.clientY, x0: e.clientX, y0: e.clientY, t0: e.timeStamp, moved: 0,
     s: [{ t: e.timeStamp, x: e.clientX, y: e.clientY, v: 0 }], sx: e.clientX, sy: e.clientY, pass: null });
   if (G.mode === 'view') {
@@ -1731,6 +1818,8 @@ gl.addEventListener('pointermove', (e) => {
     }
     return;
   }
+  if (tisch && G.mode === 'flick' && e.pointerId !== ptr.id && !ptr.pass && (ptr.id === null || ptr.moved < 10) && Math.hypot(tp.x - tp.x0, tp.y - tp.y0) > 10)      // of several touches the one that moves is the finger
+    Object.assign(ptr, { id: e.pointerId, mode: 'stroke', lx: tp.x0, ly: tp.y0, x0: tp.x0, y0: tp.y0, t0: tp.t0, moved: 0, s: [{ t: tp.t0, x: tp.x0, y: tp.y0, v: 0 }], sx: tp.x0, sy: tp.y0, pass: null });
   if (e.pointerId !== ptr.id) return;
   ptr.moved = Math.max(ptr.moved, Math.hypot(e.clientX - ptr.x0, e.clientY - ptr.y0));
   if (ptr.mode === 'stroke') {
@@ -1740,8 +1829,9 @@ gl.addEventListener('pointermove', (e) => {
     const b = toBoard(e.clientX, e.clientY, 0);
     if (b && mineDisc()) { setPhi(G.aimDisc, phiAt(b, G.aimDisc.owner) - ptr.off); if (M && M.mode === 'online') net.set({ aim: G.aimDisc.phi }); }
   } else if (ptr.mode === 'look') {                   // the world follows the finger, so the head goes the other way
-    cs.sxT = clamp(cs.sxT - (e.clientX - ptr.lx) * 0.0058, -1, 1);
-    cs.elT = clamp(cs.elT + (e.clientY - ptr.ly) * 0.0055, EL_MIN, EL_MAX);
+    let w = { x: e.clientX - ptr.lx, y: e.clientY - ptr.ly }; if (tisch) w = gegendreh(w.x, w.y, TI.seite);
+    cs.sxT = clamp(cs.sxT - w.x * 0.0058, -1, 1);
+    cs.elT = clamp(cs.elT + w.y * 0.0055, elMin(), elMax());
     ptr.lx = e.clientX; ptr.ly = e.clientY;
   }
 });
@@ -1771,7 +1861,7 @@ function setMode(m) {
   const b = $('modeBtn'), v = m === 'view';
   b.setAttribute('aria-pressed', String(v));
   ptr.id = null; ptr.mode = null; pinch = null; touches.clear(); lastTap = 0;
-  if (v && !toldView && !T) { toldView = true; toast('Ziehen: umsehen. Stein anfassen: verschieben. Zwei Finger: zoomen.', 4); }
+  if (v && !toldView && !T) { toldView = true; const t = 'Ziehen: umsehen. Stein anfassen: verschieben. Zwei Finger: zoomen.'; if (tisch) window.__tisch.sagt(t, 4, seat); else toast(t, 4); }
 }
 
 /* ---------- a little company while waiting: a tap the other one sees, and six faces ----------
@@ -1876,7 +1966,8 @@ click('histClear', () => {                     // asks once more before it throw
   if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Wirklich alles löschen?'; return; }
   hist = { live: hist.live, list: [] }; saveHist(); showHist();
 });
-click('mLocal', startLocal);
+click('mLocal', () => startLocal(false));
+click('mTisch', () => startLocal(true));
 click('mOnline', () => net.enter(net.waiting || (net.invited && !net.host)));
 click('joinChip', () => net.enter(true));
 /* The mode: chosen in the menu for the next match, explained behind the small i there and on the score at the top. */
@@ -1986,6 +2077,7 @@ function drainEvents(dtSim, w = world, again = false) {
   snd.knocks(knocks);
 }
 function tick(dt) {
+  tischPruefe(); if (tisch) tischTakt();
   const k = 1 - Math.exp(-dt * 12);
   cs.sx += (cs.sxT - cs.sx) * k; cs.el += (cs.elT - cs.el) * k; cs.fw += (cs.fwT - cs.fw) * k;
   { const kp = 1 - Math.exp(-dt * 26), m = Math.hypot(cs.pxT, cs.pzT), lim = panMax(cs.fwT * cs.fwT * (3 - 2 * cs.fwT)) + 4;
@@ -2025,6 +2117,7 @@ function tick(dt) {
   for (let i = 0; i < flames.length; i++) flames[i].scale.set(3.6 * (0.9 + 0.15 * fl), 7 * (fl + 0.05 * Math.sin(now / 110 + i * 2)), 1);
   placeCamera();
   if (window.__zettel) window.__zettel.takt(dt);          // the score sheet on the table (zettel.js)
+  if (window.__tisch) window.__tisch.takt();               // the score sheets at both ends of the table (tisch.js)
   syncMeshes(dt);
   for (const l of labels) placeLabel(l);
 }
@@ -2072,8 +2165,9 @@ if (hot && hot.ready) hot.ready(start); else start();
 
 window.__szene = { THREE, scene, cam, renderer, stube, nach, ofen, TABLE_Y, RAIL_TOP, R_OUT, discGeo, discMat, shadowGeo, shadowMat, G, cs, view, M: () => M, world: () => world, dirty: () => { shadowFrames = 20; },
   sg, C, settings, saveSettings, farben: () => SETS[curSet < 0 ? 0 : curSet].hud, replay: () => replay,
+  tisch: () => tisch, tischHoch, platz, drehung, TI, setMode, ptr, askReplay, canReplay, nextRound, lobbyUi, EMO, EMO_PAUSE, snd, keepAwake,
   K, Modi, ansage: { banner, toast, cue }, net, toScreen, resetView, nameOf, seat: () => seat, hist: () => hist,
   kopf: () => headPose(cs.sx, cs.el, cs.fw, cs.fx, cs.fz, cs.px, cs.pz), heimKopf: () => headPose(SX0, EL_HOME, FW0, 0, 0),
   heim: (c) => { c.copy(cam, false); const p = headPose(SX0, EL_HOME, FW0, 0, 0); c.position.set(p[0], p[1], p[2]); c.lookAt(p[3], 0, p[4]); c.setViewOffset(view.W, view.H, 0, -view.shift, view.W, view.H); c.updateMatrixWorld(true); } };      // for the figure opposite
-if (TEST) window.__crok = { G, K, C, cs, view, settings, tick, render, toScreen, toBoard, discPx, ptr, setMode, world: () => world, launch, placeCamera, flickVector, snd, DISC_MAX, net, M: () => M, seat: () => seat, packState, validState, startLocal, startSolo, nextRound, startTutorial, T: () => T, addMesh, scoreHud, panBy, replay: () => replay, lastShot: () => lastShot, askReplay, strikeSpeed, pxPerCm, PX_PER_CM, hist: () => hist, showHist, finishRound, showRound };
+if (TEST) window.__crok = { TI, G, K, C, cs, view, settings, tick, render, toScreen, toBoard, discPx, ptr, setMode, world: () => world, launch, placeCamera, flickVector, snd, DISC_MAX, net, M: () => M, seat: () => seat, packState, validState, startLocal, startSolo, nextRound, startTutorial, T: () => T, addMesh, scoreHud, panBy, replay: () => replay, lastShot: () => lastShot, askReplay, strikeSpeed, pxPerCm, PX_PER_CM, hist: () => hist, showHist, finishRound, showRound };
 click('btnSens', () => { $('sensPanel').hidden = !$('sensPanel').hidden; });

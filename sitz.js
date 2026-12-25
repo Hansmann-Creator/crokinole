@@ -5,7 +5,8 @@ import { figur, lade, bereit, NAMEN } from './figuren.js';
 import * as R from './reaktion.js';
 const S = window.__szene, { THREE, scene, C } = S, KANTE = -64, SEITE = 4, GROSS = 0.92, KLEIN = 0.5, LUFT = 1.03, $ = (i) => document.getElementById(i);
 const EMO = ['winkt', 'klatscht', 'staunt', 'verlegen', 'weint', 'jubelt'], DAUER = [2.4, 2.4, 2.4, 2.6, 3.2, 2.6];
-const licht = new THREE.SpotLight(0xffe2c4, 1.5, 0, 0.42, 0.9, 0); licht.position.set(-34, 78, 40); licht.target.position.set(SEITE, 30, KANTE - 10); scene.add(licht, licht.target);
+const licht = new THREE.SpotLight(0xffe2c4, 1.5, 0, 0.42, 0.9, 0); licht.position.set(-34, 78, 40); licht.target.position.set(SEITE, 30, KANTE - 10);
+const halter = new THREE.Group(); halter.add(licht, licht.target); scene.add(halter);      // liegt das Gerät zwischen beiden, geht die Kamera um den Tisch, und die Figur setzt sich ihr gegenüber
 
 const cache = {}; let gruss = ''; let akt = null, wer = '', farbe = '', mass = GROSS, gegner = null, bis = 0;
 let vorrang = 0, plan = [], zuletzt = [];                                // bis wann ein selbst gewähltes Emote läuft; was noch kommt; was zuletzt zu sehen war
@@ -14,14 +15,14 @@ function setze(w, f) {
   if (w !== wer) {
     // Modellierte Figuren kommen erst bei Bedarf übers Netz; bis dahin bleibt sitzen, wer schon da ist
     if (!bereit(w)) { lade(w).then(() => S.dirty(), () => {}); return akt; }
-    if (akt) scene.remove(akt.group);
-    akt = cache[w] || (cache[w] = figur(THREE, w, f)); akt.group.position.set(SEITE, S.TABLE_Y, KANTE); akt.group.scale.setScalar(mass); scene.add(akt.group); akt.setMood('ruhig'); akt.setGreif(null); akt.setUmsehen(0, 0, 0); wer = w; farbe = ''; bis = vorrang = 0; plan = []; zuletzt = []; S.dirty(); if (gruss === w) { gruss = ''; zeige('winkt', 1.8); }
+    if (akt) halter.remove(akt.group);
+    akt = cache[w] || (cache[w] = figur(THREE, w, f)); akt.group.position.set(SEITE, S.TABLE_Y, KANTE); akt.group.scale.setScalar(mass); halter.add(akt.group); akt.setMood('ruhig'); akt.setGreif(null); akt.setUmsehen(0, 0, 0); wer = w; farbe = ''; bis = vorrang = 0; plan = []; zuletzt = []; S.dirty(); if (gruss === w) { gruss = ''; zeige('winkt', 1.8); }
   }
   if (f !== farbe) { akt.setFarbe(f); farbe = f; }
   return akt;
 }
 function besetze() {
-  const m = S.M(), s = S.seat(), f = S.farben(), menue = $('menu') && $('menu').classList.contains('open');
+  const m = S.M(), s = S.platz(), f = S.farben(), menue = $('menu') && $('menu').classList.contains('open');
   if (menue && (!m || m.mode !== 'online')) setze(wahl(), f[0]);
   else if (!m) setze(andere(wahl()), f[1]);
   else if (m.mode === 'online') setze(gegner || andere(wahl()), f[1 - s]);
@@ -39,8 +40,8 @@ const P3 = new THREE.Vector3(), sicht = new THREE.PerspectiveCamera(); let fuer 
 const HOCH = { frida: 61, oskar: 74.5, santa: 72.5, fuchs: 69, baer: 61, hase: 67, katze: 58, rentier: 74.5 }, hoehe = () => HOCH[wer];      // Scheitel über dem Tisch bei Größe 1, in Ruhe, gemessen
 const bild = (x, y) => { P3.set(SEITE + x, S.TABLE_Y + y, KANTE - 4).project(sicht); return { x: (P3.x + 1) / 2 * S.view.W, y: (1 - P3.y) / 2 * S.view.H }; };
 function passe() {
-  const k = wer + S.view.W + 'x' + S.view.H; if (k === fuer) return;
-  fuer = k; S.heim(sicht); const h = hoehe() * LUFT;
+  const k = wer + S.view.W + 'x' + S.view.H + S.tisch(); if (k === fuer) return;
+  fuer = k; if (S.tisch()) { const frei = Math.max(S.view.W, S.view.H) / 2 - 78 * S.view.g; for (mass = 0.8; mass > 0.42 && S.tischHoch(S.TABLE_Y + hoehe() * LUFT * mass, KANTE - 4) > frei;) mass -= 0.01; akt.group.scale.setScalar(mass); S.dirty(); return; } S.heim(sicht); const h = hoehe() * LUFT;
   for (mass = GROSS; mass > KLEIN; mass -= 0.01) { if (bild(0, h * mass).y > (bild(-24 * mass, h * mass).x > S.view.links && bild(24 * mass, h * mass).x < S.view.rechts ? 4 : S.view.oben + 3)) break; }
   akt.group.scale.setScalar(mass); S.dirty();
 }
@@ -181,6 +182,8 @@ function schritt(now) {
   if (sucht && !holt && G.phase !== 'moving') blick.set(-schau[3], 0, -schau[4]);
   else if (($('menu') && $('menu').classList.contains('open')) || (akt.mood !== 'ruhig' && akt.mood !== 'zielt') || (!stein && G.phase !== 'moving' && Math.floor(now / 2600) % 3 === 0)) blick.copy(S.cam.position);      // zwischendurch ein Blick zum Mitspieler
   if (bis && now > bis) { bis = 0; akt.setMood('ruhig'); }
+  /* Am Tisch: von ganz oben ist sie nicht im Bild, erst wenn sich jemand umsieht. */
+  const um = S.tisch() && S.platz() === 1, da = !S.tisch() || S.cs.el < 1.4; if (akt.group.visible !== da) { akt.group.visible = da; S.dirty(); } halter.rotation.y = um ? Math.PI : 0; if (um) { blick.x *= -1; blick.z *= -1; } if (!da) return;
   if (akt.update((now - t0) / 1000, blick)) S.dirty();
   schild();
 }
@@ -218,7 +221,7 @@ window.__sitz = {
   /* Ein selbst gewähltes Emote: löst ab, was gerade läuft, und bis es fertig ist, kommt keine eigene Regung dazwischen */
   emo(i) { besetze(); if (!akt || !EMO[i]) return false; zeige(EMO[i], DAUER[i]); vorrang = bis; return true; },
   protokoll(an) { return an === undefined ? protokoll : (protokoll = an ? [] : null); },
-  schritt, aktuell: () => akt, zeige
+  schritt, aktuell: () => akt, zeige, wahl, andere
 };
 knoepfe(); besetze();
 if (!window.__CROK_TEST) requestAnimationFrame(function lauf(now) { schritt(now); requestAnimationFrame(lauf); });

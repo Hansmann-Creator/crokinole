@@ -49,7 +49,7 @@
 <link rel="apple-touch-icon" href="ui/app-180.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Crokinole zu zweit</title>
-<meta name="claude:search" content="Crokinole auf einem 3D-Holzbrett bei Kerzenlicht, mit echtem Schnipsen per Wisch. Zu zweit auf zwei Handys in Echtzeit (jeder sieht die Schüsse des anderen live), zu zweit an einem Handy zum Weiterreichen, oder allein üben. Volle Regeln: 8 Steine je Runde, gültiger Schuss, 20er-Loch, Wertung über 4 Runden. Physik mit Reibung, Drall und Stößen, berechnete Holzklänge. Auch: Knipsbrett, Flick-Spiel, Mehrspieler, Brettspiel.">
+<meta name="claude:search" content="Crokinole auf einem 3D-Holzbrett bei Kerzenlicht, mit echtem Schnipsen per Wisch. Zu zweit auf zwei Handys in Echtzeit (jeder sieht die Schüsse des anderen live), zu zweit an einem Handy oder Tablet, das flach zwischen beiden liegt oder weitergereicht wird, oder allein üben. Volle Regeln: 8 Steine je Runde, gültiger Schuss, 20er-Loch, Wertung über 4 Runden. Physik mit Reibung, Drall und Stößen, berechnete Holzklänge. Auch: Knipsbrett, Flick-Spiel, Mehrspieler, Brettspiel.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Patrick+Hand&display=swap" rel="stylesheet">
@@ -188,6 +188,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
     <button class="ib" id="btnEmo" aria-label="Emote zeigen" aria-expanded="false" aria-controls="emoBar" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.2c1 1.4 2.2 2 3.5 2s2.5-.6 3.5-2"/><path d="M9 10h.01M15 10h.01"/></svg><i class="deko d-muetze"></i></button>
   </div>
 </div>
+<div id="tisch" aria-live="off"></div>
 <div id="emoBar" hidden></div>
 <i id="emoIn" aria-hidden="true"></i><div id="emoOut" role="status"><i aria-hidden="true"></i><span></span></div>
 <div id="sensPanel" hidden>
@@ -550,7 +551,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 #mOnline.pulse{animation:mRuf 1.2s ease-in-out infinite}@keyframes mRuf{50%{filter:brightness(1.12)}}
 #mResume:not([hidden])~#mOnline{min-height:58px;border-radius:20px;color:#ffeccb;background:linear-gradient(#8a4423,#6a2e14 60%,#5a2410);box-shadow:inset 0 2px 0 rgba(255,205,160,.35),inset 0 -5px 0 #3f1708,0 4px 10px rgba(10,3,0,.45)}
 #mResume:not([hidden])~#mOnline b{font-weight:600;font-size:19px}#mResume:not([hidden])~#mOnline small{color:#eac9a0}
-.mZwei{display:flex;gap:10px}.mZwei .mTaste{flex:1;min-width:0}
+.mZwei{display:flex;gap:10px}.mZwei .mTaste{flex:1;min-width:0}#menu .mZwei .mTaste{padding-left:2px;padding-right:2px;white-space:nowrap}#menu .mZwei .mTaste b{font-size:17px}@media (max-width:384px){#menu .mZwei .mTaste b{font-size:min(16px,4.4vw)}}
 #menu .links{display:flex;gap:0;margin:0}
 #menu .links button{flex:1;min-height:44px;padding:0;border:0;background:none;font-weight:500;font-size:16px;color:#f3dcb8;text-decoration:none}
 @media (max-height:760px) and (orientation:portrait){
@@ -604,6 +605,46 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
   #toast,#cue,#rpTag,#rpChip,#joinChip,#banner{width:min(236px,30vw)}#banner{font-size:min(38px,4.6vw)}
   #sensPanel{max-height:calc(100% - 72px)}
 }
+/* ---------- Am Tisch: ein Gerät liegt flach zwischen beiden (tisch.js) ----------
+   Jeder hat an seinem Ende eine eigene Hälfte (.tS), auf dem Kopf stehend für den anderen. Ganz am Rand liegt sein Zettel, darüber in den
+   Ecken neben dem Brett die Knöpfe; die Mitte bleibt frei, dort nimmt der Finger Anlauf. Gemessen wird in tisch.js. */
+#tisch{position:absolute;inset:0;overflow:hidden;pointer-events:none;display:none}#app.amTisch #tisch{display:block}
+#app.amTisch :is(#top,#toast,#cue,#banner,#emoBar,#emoIn,#emoOut,#rpChip,#rpTag,#joinChip,#gegName){display:none!important}
+#labels>i{position:absolute;width:0;height:0}
+.tS{position:absolute;transform-origin:50% 0;font-family:var(--hand);--ich:var(--i0);--er:var(--i1);--pich:var(--p0);--per:var(--p1)}.tS.s1{--ich:var(--i1);--er:var(--i0);--pich:var(--p1);--per:var(--p0)}
+.tInnen{position:absolute;left:50%;bottom:0;width:min(100%,470px);transform:translateX(-50%);padding:0 8px calc(var(--rand,0px) + 8px)}
+.tZ{position:relative;min-height:58px;padding:4px 6px;background:var(--papier);border-radius:3px;box-shadow:0 1px 0 #cdb98f,0 5px 12px rgba(20,8,2,.55);color:#3a2c22;transition:box-shadow .25s}
+.tS.dran .tZ{box-shadow:0 0 0 2.5px #ffc93f,0 1px 0 #cdb98f,0 5px 14px rgba(20,8,2,.6)}
+.tStand{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;height:50px}
+.tW{display:flex;align-items:center;gap:6px;color:var(--ich);border-radius:2px;padding:0 6px 0 3px;height:50px}.tW.er{color:var(--er);flex-direction:row-reverse;padding:0 3px 0 6px}
+.tW img{width:42px;height:42px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2.5px var(--pich),0 1px 4px rgba(30,8,0,.5)}.tW.er img{width:32px;height:32px;box-shadow:0 0 0 2px var(--per)}
+.tW div{display:flex;flex-direction:column;align-items:center;min-width:38px}.tW b{font-weight:400;font-size:36px;line-height:32px}.tW.er b{font-size:27px;line-height:26px}
+.tW i{height:7px;width:calc(var(--n)*6px);background:radial-gradient(circle,currentColor 2.1px,transparent 2.5px) 0 0/6px 7px}
+.tS.dran .tW:not(.er){background:var(--ich);color:#fff6e2}
+.tM{text-align:center;min-width:0;white-space:nowrap}.tM strong{display:block;font-weight:400;font-size:20px;line-height:22px;color:var(--er)}.tS.dran .tM strong{color:var(--ich);font-size:22px}.tM small{display:block;font-size:14.5px;line-height:17px}
+.tS.wechsel .tZ{animation:zDran .5s cubic-bezier(.3,1.6,.5,1)}
+.tSagt{position:absolute;inset:0;display:grid;place-items:center;padding:2px 14px;text-align:center;text-wrap:balance;font-size:19px;line-height:1.12;background:var(--papier);border-radius:3px;opacity:0;visibility:hidden;transition:opacity .18s,visibility .18s}
+.tSagt.an{opacity:1;visibility:visible}.tSagt.gross{font:700 34px/1 var(--display);color:#b4690e}
+.tK{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:8px}.tK>div{display:flex;gap:8px;pointer-events:auto}
+.tR{position:relative;width:42px;height:42px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:linear-gradient(#3b0f06,#64200f 60%,#7a2c16);box-shadow:inset 0 2px 4px rgba(15,3,0,.75),0 0 0 1.5px #dcb57c,0 3px 7px 1px rgba(20,8,2,.55)}
+.tR svg,.tUm svg,.tZu svg{width:21px;height:21px;fill:none;stroke:#f3d9b4;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}.tR:disabled svg{opacity:.4}.tR[aria-expanded=true] svg{stroke:#ffc93f}.tR::after{content:"";position:absolute;inset:-4px}
+.tUm{position:relative;display:flex;width:92px;height:42px;padding:0;border:0;border-radius:21px;cursor:pointer;background:linear-gradient(#3b0f06,#64200f 60%,#7a2c16);box-shadow:inset 0 2px 4px rgba(15,3,0,.75),0 0 0 1.5px #dcb57c,0 3px 7px 1px rgba(20,8,2,.55);transition:opacity .25s}
+.tUm::before{content:"";position:absolute;left:3px;top:3px;bottom:3px;width:43px;border-radius:18px;background:url(ui/mapleBig.webp) center/125% 190% #dcb57c;box-shadow:0 2px 4px rgba(15,3,0,.65),inset 0 1px 0 rgba(255,250,232,.75);transition:transform .24s cubic-bezier(.3,1.35,.5,1)}
+.tUm[aria-pressed=true]::before{transform:translateX(43px)}.tUm span{position:relative;flex:1;display:grid;place-items:center}.tUm[aria-pressed=false] span:first-child svg,.tUm[aria-pressed=true] span:last-child svg{stroke:#3d1a08}
+.tS:not(.dran) .tUm{opacity:0;pointer-events:none}
+.tEmo{display:flex;justify-content:center;gap:1px;width:max-content;margin:0 auto 8px;padding:3px;border-radius:26px;pointer-events:auto;background:linear-gradient(#3b0f06,#64200f 60%,#7a2c16);box-shadow:inset 0 2px 4px rgba(15,3,0,.75),0 0 0 1.5px #dcb57c,0 4px 12px 1px rgba(20,8,2,.6)}
+.tEmo button{width:46px;height:44px;padding:0;border:0;border-radius:22px;background:none;font-size:26px;line-height:1;cursor:pointer}.tEmo button:active{transform:scale(.9)}.tEmo .tZu{width:40px;display:grid;place-items:center}
+.tBlatt{padding:4px 8px 6px;text-align:center;pointer-events:auto}.tBlatt h3{margin:0;font:400 25px/1.1 var(--hand)}.tBlatt h3.i{color:var(--ich)}.tBlatt h3.e{color:var(--er)}
+.tErg{display:flex;justify-content:center;align-items:center;gap:12px;font-size:38px;line-height:40px}.tErg span:first-child{color:var(--ich)}.tErg span:last-child{color:var(--er)}.tErg small{font-size:16px;color:#5b4736}
+.tErg .vorn{padding:0 13px;background:radial-gradient(closest-side,transparent 88%,var(--ocker) 89%,var(--ocker) 96%,transparent 98%) center/100% 100% no-repeat}
+.tBlatt p{margin:0 0 5px;font-size:16.5px;line-height:1.15;text-wrap:balance}
+.tWahl{display:grid;grid-template-columns:1fr 1fr;gap:7px}.tWahl button{min-height:44px;padding:2px 6px;border:1.5px solid rgba(58,44,34,.4);border-radius:3px;background:none;color:#3a2c22;font:400 19px/1.1 var(--hand);cursor:pointer}
+.tWahl .haupt{border:0;border-radius:24px;background:url(ui/mapleBig.webp) center/calc(100% + 12px) calc(100% + 12px) #dcb57c;box-shadow:0 3px 8px rgba(20,8,2,.5);color:#3d1a08;font:700 17px/1.1 "Fredoka","Arial Rounded MT Bold",system-ui,sans-serif}.tWahl .haupt:only-child{grid-column:1/3}.tWahl button:disabled{opacity:.4}
+/* Ein Emote: Die eigene Figur sitzt am eigenen Ende und schaut hinüber, also steht sie für den anderen aufrecht. */
+.tFig{position:absolute;left:50%;bottom:calc(var(--rand,0px) + 74px);width:74px;height:74px;margin-left:-37px;rotate:180deg;opacity:0;transition:opacity .3s}.tFig.go{opacity:1;transition:none;animation:eHer .35s cubic-bezier(.3,1.7,.5,1)}
+.tFig img{width:74px;height:74px;border-radius:50%;box-shadow:0 0 0 3px var(--pich),0 5px 12px rgba(20,8,2,.6)}.tFig i{position:absolute;right:-22px;bottom:-10px;font-style:normal;font-size:44px;line-height:1;filter:drop-shadow(0 3px 4px rgba(20,8,2,.5))}.tFig.go i{animation:var(--e) .3s}
+.tFig.e0{--e:eWink .5s ease-in-out 4}.tFig.e1{--e:eKlatsch .28s ease-in-out 7}.tFig.e2{--e:eStaun 1.9s ease-out}.tFig.e3{--e:eVerlegen 1s ease-in-out 2}.tFig.e4{--e:eWein .32s linear 6}.tFig.e5{--e:eJubel .5s cubic-bezier(.3,0,.6,1) 4}
+#app.amTisch #sensPanel{left:50%;top:50%;right:auto;translate:-50% -50%;rotate:var(--tDreh,0deg);max-height:min(560px,calc((max(100vw,100vh) - 40px)/var(--g)))}
 /* Tablet: entschieden wird nach der freien Fläche, nicht nach dem Gerät; im schmalen Teil eines geteilten Bildschirms gilt
    also die Handy-Anordnung. --g sagt, um wie viel Schilder und Knöpfe größer sind. Was game.js ausmisst (die obere Reihe), wächst
    mit scale, alles andere mit zoom. */
@@ -655,7 +696,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
     <p id="mModusKurz" aria-live="polite"></p>
     <button class="mTaste haupt" id="mResume" hidden><b>Weiterspielen</b></button>
     <button class="mTaste haupt" id="mOnline"><i class="deko d-schleife"></i><b>Zu zweit spielen</b><small id="mOnlineSub">Live gegeneinander</small></button>
-    <div class="mZwei"><button class="mTaste" id="mLocal"><b>Ein Gerät</b><small>abwechselnd</small></button><button class="mTaste" id="mSolo"><b>Üben</b><small>allein</small></button></div>
+    <div class="mZwei" role="group" aria-label="An einem Gerät"><button class="mTaste" id="mTisch"><b>Am Tisch</b><small>in der Mitte</small></button><button class="mTaste" id="mLocal"><b>Im Wechsel</b><small>weitergeben</small></button><button class="mTaste" id="mSolo"><b>Üben</b><small>allein</small></button></div>
     <div class="links"><button id="mTut">Tutorial</button><button id="mHelp">Regeln</button><button id="mHist">Verlauf</button><button id="mApp" hidden>Als App</button></div>
     <p id="mStand" hidden></p>
   </div>
@@ -688,7 +729,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
     <h3>Anzeige</h3>
     <ul class="legend"><li><b>Zählzettel:</b> liegt rechts vorn auf dem Tisch. Der Stand hängt außerdem immer oben in der Leiste: Punkte, darunter die Steine, die noch kommen, in der Mitte, wer dran ist, dazu Runde und Zähler, im Match (Sp.) auch die gewonnenen Spiele. Die Seite, die dran ist, leuchtet in ihrer Farbe.</li><li><b>Große Zahl:</b> der Stand, wenn die Runde jetzt endete. Was auf dem Brett liegt, kann noch weggeschossen werden.</li><li><b>Kringel:</b> wer gerade vorn liegt. <b>Gelb markiert:</b> wer dran ist.</li><li><b>Kleine Zahl neben dem Namen:</b> Zähler, bei „Bis 100“ die gesammelten Punkte. <b>Striche:</b> gewonnene Spiele im Match.</li><li><b>Punkte unter dem Namen:</b> Steine, die noch zu spielen sind.</li><li><b>Loch:</b> Steine im 20er-Loch, je 20 Punkte, sicher.</li><li><b>Doppelpfeil:</b> den letzten Schuss noch einmal ansehen, in halbem Tempo. Auf zwei Geräte muss der andere innerhalb von 10 Sekunden zustimmen.</li><li><b>Gesicht</b> (auf zwei Geräte): dem anderen eines von sechs Gesichtern zeigen. Wer nicht dran ist, kann außerdem aufs Brett tippen; der andere sieht den Tipp.</li><li><b>Auge:</b> blendet alles aus. Das Auge oben rechts bleibt stehen und holt alles zurück.</li></ul>
     <h3>Zu zweit</h3>
-    <p><b>Zwei Geräte:</b> beim ersten Mal „Zu zweit spielen“ antippen und QR-Code, Link oder Code weitergeben. Danach merken sich beide Geräte die Verbindung: Beide öffnen nur noch das Spiel, einer tippt auf „Zu zweit spielen“.<br><b>Ein Gerät:</b> abwechselnd schnipsen und weiterreichen.</p>
+    <p><b>Zwei Geräte:</b> beim ersten Mal „Zu zweit spielen“ antippen und QR-Code, Link oder Code weitergeben. Danach merken sich beide Geräte die Verbindung: Beide öffnen nur noch das Spiel, einer tippt auf „Zu zweit spielen“.<br><b>Am Tisch</b> (ein Gerät, Tablet oder Handy): Es liegt flach zwischen euch, das Brett in der Mitte. Jeder sitzt an einer kurzen Seite, schnipst von dort und hat dort seinen eigenen Zettel und seine Knöpfe. Man blickt von oben aufs Brett. Wer dran ist, darf mit dem Pfeilkreuz den Blick drehen, neigen und zoomen; die Neigung gilt auch für den nächsten eigenen Zug. Berührungen der anderen Person zählen beim Schnipsen nicht.<br><b>Im Wechsel</b> (ein Gerät): abwechselnd schnipsen und weitergeben.</p>
     <p>Beendete Partien stehen unter „Verlauf“, nur auf diesem Gerät.</p>
     <h3>Wenn etwas hakt</h3>
     <p><b>Zu schwach, zu stark:</b> Regler-Knopf oben rechts, „Kraft“.<br><b>Kein Ton:</b> Regler-Knopf, „Ton“. Stummschalter am Gerät prüfen.<br><b>„Gegner nicht verbunden“:</b> Das Spiel wartet. Seite wieder öffnen, die Partie geht weiter.</p>
@@ -766,5 +807,6 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 <script type="module" src="game.js"></script>
 <script type="module" src="zettel.js"></script>
 <script type="module" src="sitz.js"></script>
+<script type="module" src="tisch.js"></script>
 </body>
 </html>
