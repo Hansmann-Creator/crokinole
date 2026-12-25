@@ -77,6 +77,7 @@ Nachrichten), `serve.js`, `browser2.js`.
 | `run24` | Kraftkurve, Verlauf |
 | `run25` | Wische mit echtem Tempoverlauf (nur Ausgabe, keine Prüfung) |
 | `run26` | Auge (alles ausblenden), Tippen neben Karten schließt |
+| `run29` | Webseite: fester Mitspieler ohne QR-Code, Code eintippen, App-Anleitung (gebaute Seite) |
 | `run27` | Wiederholung, gleiches Stein-Set auf beiden Handys, Fingertipp, Gesichter |
 
 Haken im Spiel für Tests: `window.__CROK_TEST` (kein eigener Bildtakt; `window.__crok` gibt Innereien heraus,

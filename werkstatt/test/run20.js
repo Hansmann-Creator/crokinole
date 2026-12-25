@@ -23,7 +23,7 @@ const path = require('path'), { spawn } = require('child_process');
   const three = await A.evaluate(() => performance.getEntriesByType('resource').map((r) => r.name).filter((n) => /three/.test(n))); console.log('three loaded from', three);
   need(three.length === 1 && /localhost:8767\/three\.module\.min\.js/.test(three[0]), 'the 3D library comes from the page\'s own folder');
   await A.click('#mOnline'); await step(A, 5); await wait(600); await step(A, 20);
-  const lob = await A.evaluate(() => ({ hash: location.hash, text: document.getElementById('lobbyText').textContent, qr: !!document.querySelector('#linkQr svg'), url: document.getElementById('linkUrl').textContent, box: !document.getElementById('linkBox').hidden, relays: window.__crok.net.room.relays() }));
+  const lob = await A.evaluate(() => ({ hash: location.hash, text: document.getElementById('lobbyText').textContent, qr: !!document.querySelector('#linkQr svg'), url: '#spiel-' + document.getElementById('linkCode').textContent.replace(' ', '').toLowerCase(), box: !document.getElementById('linkBox').hidden, relays: window.__crok.net.room.relays() }));
   console.log('host lobby', lob);
   need(/^#spiel-[a-z0-9]{6}$/.test(lob.hash) && lob.qr && lob.box && lob.url.endsWith(lob.hash) && /Warte/.test(lob.text), 'the host gets a room link and a QR code and waits');
   need(lob.relays[0] === false && lob.relays[1] === true, 'one dead relay does not matter');
