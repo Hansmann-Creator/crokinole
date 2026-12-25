@@ -869,7 +869,7 @@ function launch(d, vx, vz, w = 0, fromNet = false) {
   keepShot(d);
   K.beginShot(world, d);
   G.shots++; G.phi = d.phi; G.phis[d.owner] = d.phi;
-  G.aimDisc = null; G.phase = 'moving'; G.movingT = 0;
+  G.aimDisc = null; G.phase = 'moving'; G.movingT = 0; G.rueck = 0;
   snd.flick(sp); buzz(Math.round(6 + 22 * clamp(sp / DISC_MAX, 0, 1)));
   hud();
 }
@@ -884,7 +884,6 @@ const rpDone = new Set();
 function keepShot(d) {
   lastShot = { key: (M ? M.id + '.' + (d.uid || 0) : 'p.' + G.shots), discs: world.discs.filter((x) => x.st !== GONE).map((x) => ({ o: x.owner, x: x.x, z: x.z, a: x.a, st: x.st, vx: x.vx, vz: x.vz, w: x.w, me: x === d })) };
   rpOut = rpIn = null; $('rpChip').hidden = true;
-  if (M && M.mode === 'online') net.set({ rp: null });
 }
 const canReplay = () => !!lastShot && !replay && G.phase === 'aim' && (!M || M.phase === 'play') && !T;
 function askReplay() {
@@ -1104,7 +1103,7 @@ function beginTurn() {
   d.uid = (M.round - 1) * 2 * DISCS + (2 * DISCS - M.left[0] - M.left[1]) + 1;
   scoreHud();
   if (own) { if (G.mode !== 'flick') setMode('flick'); cue(M.mode === 'local' ? nameOf(M.turn) + ' ist dran' : 'Du bist dran', M.turn); }
-  if (M.mode === 'online') { if (own) net.set({ aim: d.phi }); else net.checkShot(); }
+  if (M.mode === 'online') { if (own) net.set({ aim: d.phi }, true); else net.process(); }
 }
 function matchSettle() {
   G.phase = 'wait'; snd.slide(0);
@@ -1122,7 +1121,10 @@ function alignBoard(list, sum) {
     keep.add(u);
     let d = byUid(u);
     if (!d) { d = K.addDisc(world, o, x, z); d.uid = u; addMesh(d); net.dev = 99; }
-    else net.dev = Math.max(net.dev, d.st === BOARD ? Math.hypot(d.x - x, d.z - z) : 99);       // how far this board's own run was off
+    else {
+      const weit = d.st === BOARD ? Math.hypot(d.x - x, d.z - z) : 99, m = meshes.get(d.id); net.dev = Math.max(net.dev, weit);       // how far this board's own run was off
+      if (weit > 0.02 && weit < 8 && m && !d.anim) d.anim = { t: 0, dur: 0.16, fx: m.position.x, fy: m.position.y, fz: m.position.z, tx: x * sg(), ty: C.H_DISC / 2, tz: z * sg(), arc: 0, done() {} };      // it slides there instead of jumping
+    }
     d.st = BOARD; d.x = x; d.z = z; d.vx = d.vz = d.w = 0;
   }
   for (const d of world.discs) if ((d.st === BOARD || d.st === HOLE) && !keep.has(d.uid) && !gone.has(d.uid)) { toDitch(d); net.dev = 99; }
@@ -1423,7 +1425,7 @@ function codeFrom(text) {
 }
 const modusSatz = () => 'Modus „' + Modi.MODI[M.modus].name + '“: ' + Modi.MODI[M.modus].kurz;
 const net = {
-  room: null, status: 'off', on: false, cid: '', peers: [], others: [], opp: null, oppAim: 0, pending: null, pendT: 0, since: 0, acc: 0, dev: 0, holt: null, fresh: true, waiting: false, link: false, code: '', invited: false, gast: false, oppName: '',
+  room: null, status: 'off', on: false, cid: '', peers: [], others: [], opp: null, oppAim: 0, pending: null, pendT: 0, since: 0, acc: 0, dev: 0, holt: null, hol: null, fresh: true, waiting: false, link: false, code: '', invited: false, gast: false, oppName: '',
   async connect() {
     if (this.status !== 'off') return;
     this.status = 'connecting';
@@ -1448,8 +1450,18 @@ const net = {
     if (this.invited && this.fresh && $('menu').classList.contains('open')) this.enter(!this.host);      // opened from an invitation link: straight to the board
     lobbyUi();
   },
-  set(patch) { if (this.room) this.room.presence(patch).catch(() => {}); },
-  announce() { this.set({ on: true, cid: this.cid, fig: settings.fig || 'frida', name: nameRein(settings.name) || null, modus: settings.modus, gast: this.gast, st: M && M.mode === 'online' ? packState() : null, shot: null, aim: 0 }); },
+  set(patch, eilig) { if (this.room) this.room.presence(patch, eilig).catch(() => {}); },      // eilig: at once, not with the next bundle
+  leitung() { return this.room && this.opp && this.room.leitung ? this.room.leitung(this.opp.peer) : null; },
+  info() {                                       // in the settings: how the two phones are connected at the moment
+    const l = M && M.mode === 'online' ? this.leitung() : null, el = $('netzInfo'), t = l ? 'Verbindung: ' + (l.direkt ? 'direkt von Gerät zu Gerät' : 'über Vermittler') + (l.weg === null ? '' : ', ' + Math.round(l.weg / 2) + ' ms') : '';
+    if (el.hidden === !!t) el.hidden = !t; if (el.textContent !== t) el.textContent = t;
+  },
+  /* A finger set down to flick: the figure on the other phone draws back already now, not only once the shot is there. */
+  finger() {
+    const an = M && M.mode === 'online' && ptr.mode === 'stroke' && ptr.id !== null && mineDisc() ? M.id + '.' + M.v : null;
+    if (an !== this.hol) { this.hol = an; this.set({ hol: an }, true); }
+  },
+  announce() { this.set({ on: true, cid: this.cid, fig: settings.fig || 'frida', name: nameRein(settings.name) || null, modus: settings.modus, gast: this.gast, st: M && M.mode === 'online' ? packState() : null, shot: null, hol: null, aim: 0 }); },
   /* "two phones" chosen in the menu, or someone is waiting and this phone joins. Whoever joins is the guest (gast): the
      match is played in the mode the other one has chosen. */
   enter(gast) {
@@ -1468,17 +1480,18 @@ const net = {
     try { history.replaceState(null, '', location.href.split('#')[0] + '#spiel-' + code); } catch (e) { location.hash = 'spiel-' + code; }
     this.connect();
   },
-  leave() { this.on = false; this.opp = null; this.pending = null; this.set({ on: false, st: null, shot: null }); },
+  leave() { this.on = false; this.opp = null; this.pending = null; this.set({ on: false, st: null, shot: null, hol: null }); },
   saved() {
     try { const s = JSON.parse(matchStore().getItem(SAVE) || 'null'); return validState(s) && Date.now() - s.t < 30 * 60000 && s.seats.includes(this.cid) ? s : null; } catch (e) { return null; }
   },
   publish() {
     if (!M || M.mode !== 'online') return;
     const st = packState();
-    this.set({ st });
+    this.set({ st }, true);
     try { matchStore().setItem(SAVE, JSON.stringify(st)); } catch (e) { /* no storage */ }
   },
-  sendShot(d) { this.set({ shot: { id: M.id, v: M.v, x: d.x, z: d.z, vx: d.vx, vz: d.vz, w: d.w } }); },
+  folgt() { const l = this.leitung(); return l && l.direkt ? 30 : 16; },      // how closely the disc over there follows: the more often news comes, the closer
+  sendShot(d) { this.hol = null; this.set({ hol: null, rp: null, shot: { id: M.id, v: M.v, x: d.x, z: d.z, vx: d.vx, vz: d.vz, w: d.w, t: Date.now() } }, true); },      // t: when, by this phone's clock
   /* Called whenever anything in the room changes, and a few times a second besides. */
   /* While this phone is in the menu or practising: is someone waiting for a second player (in the lobby, in a match
      that names this phone, or in a match with an empty chair)? A phone that has just opened the page joins at once,
@@ -1538,10 +1551,11 @@ const net = {
     const pr = o.presence;
     if (typeof pr.aim === 'number' && Number.isFinite(pr.aim)) {
       this.oppAim = clamp(pr.aim, -C.PHI_MAX, C.PHI_MAX);
-      if (G.phase === 'aim' && G.aimDisc && G.aimDisc.owner !== seat && Math.abs(G.aimDisc.phi - this.oppAim) > 1e-4) G.aimDisc.phiT = this.oppAim;      // tick() slides it there, so the hand on it moves like a hand
+      if (G.phase === 'aim' && G.aimDisc && G.aimDisc.owner !== seat && Math.abs(G.aimDisc.phi - this.oppAim) > 1e-4) { G.aimDisc.phiT = this.oppAim; regung = performance.now(); }      // tick() slides it there, so the hand on it moves like a hand
     }
     heardReplay(pr.rp); heardExtras(pr);
-    this.checkShot();
+    this.checkShot();                         // before the finger: a shot also takes the finger away
+    if (window.__sitz && G.phase === 'aim' && G.aimDisc && G.aimDisc.owner !== seat && !this.holt) { const an = pr.hol === M.id + '.' + M.v; if (an) regung = performance.now(); window.__sitz.holtVor(G.aimDisc, an); }
     if (this.holt) return;                    // the figure is drawing back for the shot: what came of it is read afterwards
     const st = stOf(o);
     if (!st || st.id !== M.id || st.v <= M.v) return;
@@ -1559,13 +1573,22 @@ const net = {
     if (Math.hypot(sh.vx, sh.vz) > DISC_MAX * 1.05 || Math.abs(sh.w) > 400 || Math.abs(Math.hypot(sh.x, sh.z) - C.R_LINE) > 0.01) return;     // not a shot a finger could make from the line
     if (this.holt) return;
     const d = G.aimDisc, wait = window.__sitz ? window.__sitz.holtAus(d, sh) : 0;       // the figure opposite draws back first, then the disc goes
-    if (wait > 0) { d.phiT = phiAt(sh, d.owner); this.holt = { d, sh, t: wait }; } else this.shoot(d, sh);
+    if (wait > 0) { d.phiT = phiAt(sh, d.owner); this.holt = { d, sh, t: wait, seit: performance.now() }; } else this.shoot(d, sh);
+  },
+  /* How long ago the other one really shot, in seconds: by their clock if it is known, else what was waited here. tick()
+     lets the discs run a little faster until that is made up, so that they come to rest on both phones together. The
+     steps of the physics stay the same, so the result does too. */
+  alter(sh, hier) {
+    const u = Number.isFinite(sh.t) && this.room && this.room.uhr && this.opp ? this.room.uhr(this.opp.peer) : null;
+    return clamp(Math.max(hier, u ? Date.now() + u.vor - sh.t : 0) / 1000, 0, 1.2);
   },
   shoot(d, sh) {
+    const hier = this.holt ? performance.now() - this.holt.seit : 0;
     this.holt = null;
     if (d !== G.aimDisc || G.phase !== 'aim' || !M || sh.id !== M.id || sh.v !== M.v) return;
     d.anim = null; d.x = sh.x; d.z = sh.z;
     launch(d, sh.vx, sh.vz, sh.w, true);
+    G.rueck = this.alter(sh, hier);
   },
   tryAdopt() {
     const st = this.pending;
@@ -1574,8 +1597,10 @@ const net = {
     conclude(st.sum, st);
   },
   tick(dt) {
+    this.finger();
+    if (!$('sensPanel').hidden) this.info();
     const a = G.aimDisc;
-    if (a && a.phiT !== undefined && G.phase === 'aim' && a.owner !== seat) { if (a.phiS === undefined) a.phiS = a.phi; const e = a.phiT - a.phiS, fertig = Math.abs(e) < 2e-4; a.phiS = fertig ? a.phiT : a.phiS + e * (1 - Math.exp(-dt * 11)); setPhi(a, a.phiS); if (fertig) a.phiT = undefined; }
+    if (a && a.phiT !== undefined && G.phase === 'aim' && a.owner !== seat) { if (a.phiS === undefined) a.phiS = a.phi; const e = a.phiT - a.phiS, fertig = Math.abs(e) < 2e-4; a.phiS = fertig ? a.phiT : a.phiS + e * (1 - Math.exp(-dt * this.folgt())); setPhi(a, a.phiS); if (fertig) a.phiT = undefined; }
     if (this.holt && (this.holt.t -= dt) <= 0) this.shoot(this.holt.d, this.holt.sh);
     this.acc += dt;
     if (!this.on) { if (this.acc > 0.5) { this.acc = 0; this.process(); } return; }
@@ -1832,6 +1857,7 @@ gl.addEventListener('pointerdown', (e) => {
     return;
   }
   ptr.mode = myTurn() ? 'stroke' : 'tap';             // 'stroke' also before the disc is there
+  net.finger();
 });
 gl.addEventListener('pointermove', (e) => {
   const tp = touches.get(e.pointerId);
@@ -1906,7 +1932,7 @@ function fingerTap(x, z, owner, own) {
 function sendTap(sx, sy) {
   const now = performance.now(), b = toBoard(sx, sy, 0);
   if (!M || M.mode !== 'online' || !b || now - tapAt < 250 || Math.hypot(b.x, b.z) > 70) return;
-  tapAt = now; net.set({ tap: [Math.round(b.x * 10) / 10, Math.round(b.z * 10) / 10, ++tapN] });
+  tapAt = now; net.set({ tap: [Math.round(b.x * 10) / 10, Math.round(b.z * 10) / 10, ++tapN] }, true);
   fingerTap(b.x, b.z, seat, true);
 }
 /* An emote always belongs to one's own figure. That one sits on this side of the table, where only the other player sees
@@ -1937,7 +1963,7 @@ function sendEmo(i) {
   if (now - emoAt < EMO_PAUSE) return;
   emoAt = now;
   if (!M) ownEmo(i, '');                       // practising: nobody there to see it
-  else if (M.mode === 'online') { net.set({ emo: [i, ++emoN] }); ownEmo(i, ''); }
+  else if (M.mode === 'online') { net.set({ emo: [i, ++emoN] }, true); ownEmo(i, ''); }
   else { emoWart[seat] = i; ownEmo(i, 'Zeigt deine Figur nach dem Weitergeben'); }
 }
 function emoOffen(auf) { $('emoBar').hidden = !auf; $('btnEmo').setAttribute('aria-expanded', String(auf)); }
@@ -2130,7 +2156,7 @@ function drainEvents(dtSim, w = world, again = false) {
   w.ev.length = 0;
   snd.knocks(knocks);
 }
-function tick(dt) {
+function tick(dt, echt = dt) {                  // echt: what the clock says has passed; dt is capped, so that nothing jumps after a hitch
   wachTakt(dt); tischPruefe(); if (tisch) tischTakt();
   const k = 1 - Math.exp(-dt * 12);
   cs.sx += (cs.sxT - cs.sx) * k; cs.el += (cs.elT - cs.el) * k; cs.fw += (cs.fwT - cs.fw) * k;
@@ -2145,10 +2171,12 @@ function tick(dt) {
   { const want = M ? M.set || 0 : settings.set; if (want !== curSet) applySet(want); }
   if (replay) stepReplay(dt);
   replayUi(now);
-  if (G.phase === 'moving') {                 // the physics runs in real time: no slow motion, no freeze, no camera effects
-    K.advance(world, dt);
-    drainEvents(dt);
-    G.movingT += dt;
+  if (G.phase === 'moving') {                 // the physics runs in real time, on a slow phone too: no slow motion, no freeze, no camera effects
+    const auf = Math.min(G.rueck || 0, dt * 0.6), T = Math.min(0.16, (G.movingT ? echt : dt) + auf);      // auf: catching up with the other phone (net.alter)
+    G.rueck -= auf;
+    K.advance(world, T);
+    drainEvents(T);
+    G.movingT += T;
     let sum = 0, spin = false;
     for (const d of world.discs) {
       if (d.st !== BOARD) continue;
@@ -2215,7 +2243,7 @@ function frame(now) {
   if (now - lastT < (ruhe ? BILD_RUHE : BILD_MIN)) return;
   const raw = (now - lastT) / 1000 || 0.016, dt = Math.min(0.05, raw);
   lastT = now; frameDt = dt; if (!ruhe) watchPace(raw);
-  sicher(tick, dt); sicher(figurSchritt, now);
+  sicher(() => tick(dt, Math.max(dt, Math.min(0.16, raw)))); sicher(figurSchritt, now);
   if (!glWeg) sicher(render);
 }
 /* The phone may take the graphics memory away from a page in the background. The library sets itself up again afterwards;

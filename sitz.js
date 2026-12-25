@@ -62,8 +62,8 @@ function passe() {
 
 /* ---------- die Hand am Stein ---------- */
 const griff = { art: 'lauert', p: new THREE.Vector3(), hin: new THREE.Vector3() };
-let stein = null, phi = 0, bewegt = 0, schuss = 0, holt = 0, ziel = null, fest = 0;
-const HOLT = 0.42, LEGT = 0.85, FACH = [15, 1.6, 13];                    // Sekunden für Ausholen und Auflegen; hier liegen die eigenen Steine neben der Figur
+let stein = null, phi = 0, bewegt = 0, schuss = 0, holt = 0, ziel = null, fest = 0, vor = false;
+const HOLT = 0.24, LEGT = 0.85, FACH = [15, 1.6, 13];                    // Sekunden für Ausholen und Auflegen; hier liegen die eigenen Steine neben der Figur
 /* Ein neuer Stein des Gegners fällt nicht vom Himmel: die Hand holt ihn vom Tisch und legt ihn auf die Linie. */
 function legtAuf(d, m, fertig) {
   const sg = S.sg(), s = d.x * sg < 0 ? -1 : 1;
@@ -73,8 +73,17 @@ function legtAuf(d, m, fertig) {
 /* Der andere hat geschossen: so lange (Sekunden) dauert es noch, bis die Hand hier ausgeholt hat. */
 function holtAus(d, sh) {
   if (!akt || document.hidden) return 0;
-  const v = Math.hypot(sh.vx, sh.vz) || 1, sg = S.sg(); ziel = [sh.vx * sg / v, sh.vz * sg / v]; holt = performance.now();
-  const rest = d.anim ? d.anim.dur - d.anim.t : 0; holt += (rest + 0.25 * (griff.art === 'lauert' && !rest ? 0 : 1)) * 1000; return (holt - performance.now()) / 1000 + HOLT;
+  const v = Math.hypot(sh.vx, sh.vz) || 1, sg = S.sg(), war = holt; ziel = [sh.vx * sg / v, sh.vz * sg / v];
+  const jetzt = performance.now(), schon = vor && war ? Math.max(0, jetzt - war) / 1000 : 0, a = d.anim; let rest = 0; vor = false;
+  if (a && a.t < a.dur) { rest = Math.min(0.16, a.dur - a.t); const k = Math.max(0, a.t) / a.dur; a.dur = rest / (1 - k); a.t = k * a.dur; }      // noch beim Auflegen: jetzt zügig
+  holt = schon ? war : jetzt + (rest + (griff.art === 'lauert' && !rest ? 0 : 0.06)) * 1000; return rest || !schon ? (holt - jetzt) / 1000 + HOLT : Math.max(0, HOLT - schon);
+}
+/* Der Finger drüben liegt schon zum Schnipsen auf (an) oder ist ohne Schuss wieder weg: die Hand holt vorab aus und entspannt sich wieder.
+   So kommt der Schuss selbst ohne Wartezeit. */
+function holtVor(d, an) {
+  if (an === vor || !akt || (an && holt)) return;
+  vor = an; if (!an) { holt = 0; ziel = null; return; }
+  const sg = S.sg(), r = Math.hypot(d.x, d.z) || 1; ziel = [-d.x * sg / r, -d.z * sg / r]; holt = performance.now() + (d.anim ? Math.max(0, d.anim.dur - d.anim.t) * 1000 : 0);
 }
 function hand(now) {
   if (eigen.laeuft(akt)) return;
@@ -92,10 +101,10 @@ function hand(now) {
     if (griff.art === 'lauert' || griff.art === 'spannt') { if (!fest) fest = now; if (now - fest > 500 && akt.mood === 'ruhig' && !bis) akt.setMood('zielt'); } else { fest = 0; if (akt.mood === 'zielt') akt.setMood('ruhig'); }
     akt.setGreif(griff); schuss = 0;
   } else if (stein) {
-    if (!schuss) { schuss = now; holt = 0; ziel = null; fest = 0; const v = Math.hypot(stein.vx, stein.vz); if (G.phase !== 'moving' || v < 1) { stein = null; akt.setGreif(null); return; } const sg = S.sg(); griff.hin.set(stein.vx * sg / v, 0, stein.vz * sg / v); }
+    if (!schuss) { schuss = now; holt = 0; vor = false; ziel = null; fest = 0; const v = Math.hypot(stein.vx, stein.vz); if (G.phase !== 'moving' || v < 1) { stein = null; akt.setGreif(null); return; } const sg = S.sg(); griff.hin.set(stein.vx * sg / v, 0, stein.vz * sg / v); }
     griff.art = 'schnippt'; akt.setGreif({ ...griff });
     if (now - schuss > 520) { stein = null; schuss = 0; akt.setGreif(null); if (akt.mood === 'zielt') akt.setMood('ruhig'); }
-  } else { akt.setGreif(null); holt = 0; ziel = null; if (akt.mood === 'zielt') akt.setMood('ruhig'); }
+  } else { akt.setGreif(null); holt = 0; vor = false; ziel = null; if (akt.mood === 'zielt') akt.setMood('ruhig'); }
 }
 
 /* ---------- was gerade passiert ist ----------
@@ -176,8 +185,9 @@ document.addEventListener('click', (e) => {
 /* ---------- Umschauen: jedes Handy sagt dem anderen, wo sein Kopf ist (Versatz vom normalen Sitz) und wohin er schaut ---------- */
 let schau = null, schauT = 0, gesagt = '', gesagtT = 0;
 const rund = (v) => Math.round(v * 2) / 2, eng = (v, a, b) => Math.min(b, Math.max(a, v));
+const takt = () => { const l = S.net.leitung(); return !l ? 180 : l.direkt ? 50 : 120; };      // über die direkte Leitung öfter
 function sageBlick(now) {
-  const m = S.M(); if (!m || m.mode !== 'online' || now - gesagtT < 180) return;
+  const m = S.M(); if (!m || m.mode !== 'online' || now - gesagtT < takt()) return;
   const p = S.kopf(), h = S.heimKopf(), b = [p[0] - h[0], p[1] - h[1], p[2] - h[2], p[3], p[4]].map(rund), k = b.join(); if (k === gesagt) return;
   gesagt = k; gesagtT = now; S.net.set({ bl: b });
 }
@@ -232,7 +242,7 @@ window.__sitz = {
     if (kennt(pr.fig) && pr.fig !== gegner) { gegner = pr.fig; if (gegner === wahl()) lade(gegner).then(() => setTimeout(() => { if (gegner === wahl()) zweite(gegner); }, 600)).catch(() => {}); }
     const b = pr.bl; if (Array.isArray(b) && b.length === 5 && b.every(Number.isFinite)) { if (!schau || b.some((v, i) => v !== schau[i])) { if (schau) schauT = performance.now(); schau = b.slice(); } } else schau = null;
   },
-  legtAuf, holtAus, ergebnis,
+  legtAuf, holtAus, holtVor, ergebnis,
   /* Ein selbst gewähltes Emote: löst ab, was gerade läuft, und bis es fertig ist, kommt keine eigene Regung dazwischen */
   emo(i) { besetze(); if (!akt || !EMO[i]) return false; zeige(EMO[i], DAUER[i]); vorrang = bis; return true; },
   eigenes, eigen,

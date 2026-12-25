@@ -51,7 +51,7 @@ li{margin:8px 0}
       li.textContent = r.host + ': ' + r.state + (r.connect ? ' nach ' + r.connect + ' ms' : '') + (t.length ? ' · Nachricht hin und zurück: ' + t[Math.floor(t.length / 2)] + ' ms (kürzeste ' + t[0] + ', längste ' + t[t.length - 1] + ', ' + t.length + ' Messungen)' : '');
       ul.appendChild(li);
     });
-    document.getElementById('peers').textContent = 'Andere Geräte in diesem Raum: ' + peers.length + (peers.length ? ' (' + peers.map(function (p) { return p.peer; }).join(', ') + ')' : '');
+    document.getElementById('peers').textContent = 'Andere Geräte in diesem Raum: ' + peers.length + (peers.length ? ' (' + peers.map(function (p) { var l = room.leitung(p.peer); return p.peer + ', ' + (l.direkt ? 'direkte Leitung' : 'über Vermittler') + (l.weg === null ? '' : ', hin und zurück ' + Math.round(l.weg) + ' ms'); }).join(', ') + ')' : '');
     document.getElementById('peers').className = peers.length ? 'ok' : '';
   }, 500);
 })();
