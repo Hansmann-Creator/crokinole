@@ -32,12 +32,8 @@ function zeige(m, sek) { if (!akt) return; akt.setMood(m); bis = performance.now
 /* So groß wie möglich, aber der Scheitel samt Ohren, Geweih oder Mütze bleibt unter der Leiste am oberen Rand (S.view.oben).
    Quer sitzt die Figur in der Lücke der Leiste (S.view.links bis rechts), dort reicht der Bildrand.
    Gerechnet für den normalen Sitz, neu bei jeder Figur und jeder Bildschirmgröße; kleine Figuren bleiben klein. */
-const P3 = new THREE.Vector3(), sicht = new THREE.PerspectiveCamera(), hoehen = {}; let fuer = '';
-function hoehe() {                                // Scheitel über dem Tisch bei Größe 1, in Ruhe
-  if (hoehen[wer]) return hoehen[wer];
-  const k = akt.group.scale.x; akt.group.updateMatrixWorld(true);
-  return (hoehen[wer] = (new THREE.Box3().setFromObject(akt.group, true).max.y - S.TABLE_Y) / k);
-}
+const P3 = new THREE.Vector3(), sicht = new THREE.PerspectiveCamera(); let fuer = '';
+const HOCH = { frida: 61, oskar: 74.5, santa: 72.5, fuchs: 69, baer: 61, hase: 67, katze: 58, rentier: 74.5 }, hoehe = () => HOCH[wer];      // Scheitel über dem Tisch bei Größe 1, in Ruhe, gemessen
 const bild = (x, y) => { P3.set(SEITE + x, S.TABLE_Y + y, KANTE - 4).project(sicht); return { x: (P3.x + 1) / 2 * S.view.W, y: (1 - P3.y) / 2 * S.view.H }; };
 function passe() {
   const k = wer + S.view.W + 'x' + S.view.H; if (k === fuer) return;
@@ -83,12 +79,30 @@ function hand(now) {
   } else { akt.setGreif(null); holt = 0; ziel = null; if (akt.mood === 'zielt') akt.setMood('ruhig'); }
 }
 
-/* ---------- was gerade passiert ist: im Loch, verfehlt, gewonnen ---------- */
-let gelocht = new Set(), welt = null, runde = '';
-function antworte() {
-  const w = S.world(), m = S.M(), ich = m ? S.seat() : 0;
-  if (w !== welt) { welt = w; gelocht = new Set(w.discs.filter((d) => d.st === 1)); }
-  for (const d of w.discs) if (d.st === 1 && !gelocht.has(d)) { gelocht.add(d); if (d.owner === ich) zeige('autsch', 2.2); else zeige('jubelt', 2.6); }
+/* ---------- was gerade passiert ist ----------
+   Fliegt ein Stein vom Brett oder ist der Schuss ungültig, freut sich hier niemand: Trifft es die Figur selbst, ärgert sie sich ('autsch'),
+   trifft es den Mitspieler, bedauert sie ihn ('schade'). Freude gibt es erst, wenn der ganze Schuss gewertet ist. */
+let raus = null, welt = null, schlecht = false, phase = '', freut = 0;
+const ihr = () => (S.M() ? 1 - S.seat() : 1);                            // die Steine der Figur
+function antworte(now) {
+  const w = S.world(), m = S.M(), neu = [], P = S.G.phase;
+  if (P === 'moving' && phase !== 'moving') { schlecht = false; if (akt.mood !== 'ruhig' && akt.mood !== 'zielt') bis = Math.min(bis || 1e12, now + 500); }
+  phase = P;
+  if (w !== welt || !raus) { welt = w; raus = new Set(w.discs.filter((d) => d.st >= 2)); }
+  for (const d of w.discs) if (d.st === 2 && !raus.has(d)) { raus.add(d); if (P === 'moving') neu.push(d); }
+  if (neu.length) { schlecht = true; zeige(neu.some((d) => d.owner === ihr()) ? 'autsch' : 'schade', 2.2); }
+  // Runde oder Spiel vorbei
+  const ph = m ? m.phase : ''; if (ph !== runde) { const war = runde; runde = ph; if (war === 'play' && m.res && (ph === 'roundEnd' || ph === 'matchEnd')) { const a = m.res.add, e = a[ihr()] - a[1 - ihr()]; if (e) freut = e > 0 ? now + (schlecht ? 2400 : 900) : -now - 900; } else freut = 0; }
+  if (freut && now > Math.abs(freut)) { const f = freut; freut = 0; zeige(f > 0 ? 'jubelt' : ph === 'matchEnd' ? 'weint' : 'schade', 3); }
+}
+let runde = '';
+/* Der Schuss ist gewertet. sum: s Schütze, valid, scored (im Loch), foul und line (vom Brett genommen), alles als uid */
+function ergebnis(sum) {
+  if (!akt) return; const f = ihr(), w = S.world(), wem = (l) => l.map((u) => { const d = w.discs.find((q) => q.uid === u); return d ? d.owner : sum.s; }), weg = wem([...sum.foul, ...sum.line]);
+  if (!sum.valid) { schlecht = true; zeige(sum.s === f ? 'autsch' : 'schade', 2.6); return; }
+  if (weg.length) { schlecht = true; zeige(weg.includes(f) ? 'autsch' : 'schade', 2.4); return; }
+  if (schlecht || !sum.scored.length) return;
+  if (wem(sum.scored).includes(f)) zeige('jubelt', 2.6); else zeige('staunt', 2);      // zwanzig für den Mitspieler: Respekt
 }
 
 /* ---------- Auswahl im Menü ---------- */
@@ -115,7 +129,7 @@ function umsehen(now) {
 
 const blick = new THREE.Vector3(), t0 = performance.now();
 function schritt(now) {
-  besetze(); if (!akt) return; passe(); hand(now); antworte(); sageBlick(now); const sucht = umsehen(now);
+  besetze(); if (!akt) return; passe(); hand(now); antworte(performance.now()); sageBlick(now); const sucht = umsehen(now);
   const G = S.G, sg = S.sg();
   let d = G.aimDisc; if (G.phase === 'moving') { let v = 4; for (const q of S.world().discs) if (q.st === 0) { const s = Math.hypot(q.vx, q.vz); if (s > v) { v = s; d = q; } } }
   if (d) blick.set(d.x * sg, 0, d.z * sg); else blick.set(0, 0, 0);
@@ -129,7 +143,7 @@ window.__sitz = {
     if (kennt(pr.fig)) gegner = pr.fig;
     const b = pr.bl; if (Array.isArray(b) && b.length === 5 && b.every(Number.isFinite)) { if (!schau || b.some((v, i) => v !== schau[i])) { if (schau) schauT = performance.now(); schau = b.slice(); } } else schau = null;
   },
-  legtAuf, holtAus, ungueltig(s) { const m = S.M(); if (m && s !== (m.mode === 'online' ? S.seat() : -1)) zeige(m.mode === 'online' ? 'verlegen' : 'staunt', 2.4); },
+  legtAuf, holtAus, ergebnis,
   emo(i) { if (!akt || !EMO[i]) return false; zeige(EMO[i], DAUER[i]); return true; },
   schritt, aktuell: () => akt, zeige
 };

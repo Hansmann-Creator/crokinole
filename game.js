@@ -1024,8 +1024,9 @@ function conclude(sum, st) {
   for (const u of sum.line) { const d = byUid(u); if (d) { pop('Raus', 'sad', d.x, d.z); toDitch(d); delay = 0.8; } }
   if (!sum.valid) {
     toast(sum.reason === 'nohit' ? 'Ungültig: kein Gegner getroffen, Stein kommt weg' : 'Ungültig: nicht im 15er-Feld geblieben, Stein kommt weg', 3.6);
-    snd.fail(); delay = 0.9; if (window.__sitz) window.__sitz.ungueltig(sum.s);
+    snd.fail(); delay = 0.9;
   }
+  if (window.__sitz) window.__sitz.ergebnis(sum);                       // the figure opposite answers to how the shot went
   if (n20) { banner(n20 > 1 ? n20 + '× 20!' : '20!'); snd.twenty(1); buzz([14, 40, 14, 40, 30]); confettiFrom(0, 0, 40); delay = 1.3; }
   for (const d of world.discs) {
     d.chain = false; d.isShot = false; d.out = d.st === DITCH;

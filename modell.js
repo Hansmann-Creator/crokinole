@@ -36,3 +36,38 @@ export function fell(THREE, geo, { lagen = 10, laenge = 2.2, dichte = 2.9, kamm 
   const m = new THREE.InstancedMesh(geo, mat, lagen), E = new THREE.Matrix4(); for (let i = 0; i < lagen; i++) m.setMatrixAt(i, E);
   m.frustumCulled = false; m.receiveShadow = true; return m;
 }
+/* ---------- eigene Skelette ----------
+   gelenke: Orte der Gelenke in Ruhe, im Raum des Netzes, vom Ansatz zur Spitze. Jede Figur hat andere. */
+export function skelett(THREE, eltern, orte) {
+  const kn = orte.map((p, i) => { const b = new THREE.Bone(), a = i ? orte[i - 1] : [0, 0, 0]; b.position.set(p[0] - a[0], p[1] - a[1], p[2] - a[2]); return b; });
+  kn.forEach((b, i) => (i ? kn[i - 1] : eltern).add(b)); return kn;
+}
+/* Gewichte je Punkt: an jedem Gelenk geht es weich vom einen Knochen zum nächsten über. linie: gebogene Mittellinie (Schwanz), sonst zählt die Ebene quer durchs Gelenk. */
+export function gewichte(THREE, g, orte, { weich = 0.36, linie = null } = {}) {
+  const P = g.attributes.position, n = P.count, m = orte.length, V = orte.map((p) => new THREE.Vector3(...p)), si = new Uint8Array(n * 4), sw = new Float32Array(n * 4), p = new THREE.Vector3(), d = [], b = [];
+  for (let i = 1; i < m; i++) { d[i] = V[Math.min(m - 1, i + 1)].clone().sub(V[i - 1]).normalize(); b[i] = weich * Math.min(V[i].distanceTo(V[i - 1]), i + 1 < m ? V[i + 1].distanceTo(V[i]) : 1e9); }
+  for (let j = 0; j < n; j++) {
+    p.fromBufferAttribute(P, j); let rest = 1; const w = new Float32Array(m); let tt = 0;
+    if (linie) { let best = 1e9; linie.forEach((q, i) => { const e = p.distanceToSquared(q); if (e < best) { best = e; tt = i / (linie.length - 1) * m; } }); }
+    for (let i = 0; i < m; i++) { let k = 0; if (i + 1 < m) { const s = linie ? (tt - i - 1) / 0.9 : p.clone().sub(V[i + 1]).dot(d[i + 1]) / b[i + 1], u = Math.max(0, Math.min(1, s * 0.5 + 0.5)); k = u * u * (3 - 2 * u); } w[i] = rest * (1 - k); rest *= k; }
+    const o = [...w.keys()].sort((x, y) => w[y] - w[x]).slice(0, 4); let sum = 0; for (const i of o) sum += w[i]; o.forEach((i, k) => { si[j * 4 + k] = i; sw[j * 4 + k] = w[i] / sum; });
+  }
+  g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); return g;
+}
+/* Ein Netz (oder die Fellschalen, die Instanzen sind) an ein Skelett binden. Das Netz liegt in Ruhe im Raum von ziel und hängt danach dort. */
+export function anbinden(THREE, mesh, skel, ziel) {
+  let m = mesh;
+  if (!mesh.isInstancedMesh) { m = new THREE.SkinnedMesh(mesh.geometry, mesh.material); m.castShadow = mesh.castShadow; m.receiveShadow = mesh.receiveShadow; m.renderOrder = mesh.renderOrder; }
+  m.isSkinnedMesh = true; m.skeleton = skel; m.bindMode = 'attached'; m.bindMatrix = new THREE.Matrix4(); m.bindMatrixInverse = new THREE.Matrix4(); m.frustumCulled = false;
+  if (mesh.isInstancedMesh) m.updateMatrixWorld = function (f) { THREE.InstancedMesh.prototype.updateMatrixWorld.call(this, f); this.bindMatrixInverse.copy(this.matrixWorld).invert(); };
+  if (mesh.parent) mesh.parent.remove(mesh); m.position.set(0, 0, 0); m.quaternion.identity(); m.scale.set(1, 1, 1); ziel.add(m); return m;
+}
+export const bindung = (THREE, kn, orte) => new THREE.Skeleton(kn, orte.map((p) => new THREE.Matrix4().makeTranslation(-p[0], -p[1], -p[2])));
+/* Alles, was unter gruppe hängt, wird Teil des Skeletts: Pullover, Schal, Knöpfe biegen sich mit. */
+export function haeute(THREE, gruppe, kn, orte, ziel, opt) {
+  const sk = bindung(THREE, kn, orte), L = []; gruppe.updateMatrixWorld(true); const inv = gruppe.matrixWorld.clone().invert(), M = new THREE.Matrix4();
+  gruppe.traverse((o) => { if (o.isMesh) L.push(o); });
+  const neu = L.map((o) => { const g = o.geometry.clone(); M.multiplyMatrices(inv, o.matrixWorld); if (!M.equals(new THREE.Matrix4())) { g.applyMatrix4(M); if (g.attributes.fell) { const f = g.attributes.fell, v = new THREE.Vector3(); for (let i = 0; i < f.count; i++) { v.set(f.getX(i), f.getY(i), f.getZ(i)).transformDirection(M).multiplyScalar(Math.hypot(f.getX(i), f.getY(i), f.getZ(i))); f.setXYZ(i, v.x, v.y, v.z); } } } gewichte(THREE, g, orte, opt); return [o, g]; });
+  for (const [o, g] of neu) { o.geometry = g; anbinden(THREE, o, sk, ziel); }
+  return sk;
+}

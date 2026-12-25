@@ -16,7 +16,7 @@ def gesicht():
         f.strang([(s * 1.8, 6.0, 10.0), (s * 5, 7.0, 9.2), (s * 8.4, 5.4, 6.6)], [1.1, 1.4, 0.8], 2, n=8); f.strang([(s * 2.4, -0.4, 9.9), (s * 5, -0.7, 9.6), (s * 7.6, 0.4, 8)], [0.5, 0.8, 0.4], 1.2, n=8)
         f.ell((s * 11.6, 0.4, -1.2), (1.5, 3.2, 2.3), 0.8, dreh(0, s * 0.4, 0)); f.ell((s * 12.6, 0.6, -0.4), (0.8, 2.0, 1.4), 0.5, minus=True)
         f.ell((s * 2.0, -1.8, 11.3), (1.35, 1.15, 1.5), 0.7)
-    f.strang([(0, 5, 9.8), (0, 2, 10.9), (0, -0.4, 12.2)], [1.0, 1.15, 1.6], 1.6, n=8); f.ell((0, -1.2, 12.7), (2.6, 2.3, 2.5), 0.9)
+    f.strang([(0, 5, 9.8), (0, 2, 10.9), (0, -0.4, 12.2)], [1.0, 1.15, 1.6], 1.6, n=8); f.ell((0, -1.2, 13.0), (3.0, 2.7, 2.8), 0.9)
     m = f.netz(5500, 0.8); P = m['p']; x, y, z = np.abs(P[:, 0]), P[:, 1], P[:, 2]
     c = misch(HA[None], WA, 0.95 * stufe(1.2, 0.1, np.hypot((x - 6.9) / 4.4, (y + 2.4) / 3.3)) * stufe(0, 4, z)); c = misch(c, NA, 0.85 * stufe(1.25, 0.6, np.linalg.norm((P - v(0, -1.2, 13.2)) / v(3.4, 2.9, 3.4), axis=1))); c = misch(c, WA, 0.4 * stufe(10.8, 12.2, x)); c = misch(c, farbe('#d99a7c'), 0.5 * stufe(4.4, 3.2, np.hypot(x - AUGE['x'], y - AUGE['y'])) * stufe(4, 7, z))
     m['c'] = c; teile['gesicht'] = m; gx = np.linspace(-14, 14, 57); return hoehen(f, gx, gx)
@@ -68,20 +68,21 @@ def pelz(name, f, fein, grob, L):
     for n, z in ((name, fein), (name + 'F', grob)): m = f.netz(z, 0.7); P = m['p']; m['c'] = np.tile(WS, (len(P), 1)); m['fell'] = np.full(len(P), L, F); kaemme(m, np.stack([rausch(P, 0.9, 1), rausch(P, 0.9, 2) - 0.5, rausch(P, 0.9, 3)], 1)); teile[n] = m
 YB = 4.2
 def rumpf():
-    f = Feld((-27, -16, -33), (27, 35, 9), 0.46); f.ell((0, 2, -12), (21.6, 19, 16.6)); f.ell((0, 19, -12), (15.6, 12.0, 11.8), 9)
-    for s in (-1, 1): f.ell((s * 10.5, 21.5, -12), (6.6, 6.0, 6.6), 6)
+    f = Feld((-29, -16, -36), (29, 34, 14), 0.5); f.ell((0, 0, -11.5), (24.4, 19.5, 20)); f.ell((0, 19, -12), (13.6, 11.0, 11.0), 10)
+    for s in (-1, 1): f.ell((s * 9.6, 20.5, -12), (6.4, 6.0, 6.4), 6)
     P = f.punkte((slice(None),) * 3); y = P[:, 1]; w = np.arctan2(P[:, 2] + 12, P[:, 0]); n1 = rausch(P, 0.16, 5); glattes = f.d.copy()
     e = np.exp(-np.abs(y - YB) / 3.6) * stufe(0.6, 2.4, np.abs(y - YB)); f.d += (1.1 * np.exp(-((y - YB) / 2.4) ** 2) + 0.62 * e * np.sin(w * 23 + 3 * np.sin(w * 4)) + 0.42 * n1 + 0.4 * np.sin(y * 0.55 + 4 * np.abs(np.cos(w)) + n1) * stufe(12, 20, y) * stufe(8, 13, np.abs(P[:, 0]))).reshape(f.d.shape)
-    m = f.netz(6500, 0.8); Q = m['p']; m['c'] = misch(farbe('#52060c')[None], farbe('#970d17'), stufe(0.45, 1, m['ao'])); teile['mantel'] = m; gx, gy = np.linspace(-20, 20, 41), np.linspace(-14, 32, 47); z = hoehen(f, gx, gy, -20, 9)
+    m = f.netz(6500, 0.8); Q = m['p']; m['c'] = misch(farbe('#52060c')[None], farbe('#970d17'), stufe(0.45, 1, m['ao'])); teile['mantel'] = m; gx, gy = np.linspace(-20, 20, 41), np.linspace(-14, 32, 47); z = hoehen(f, gx, gy, -20, 14)
     mantel = gaussian_filter(f.d, 1.0); weich = gaussian_filter(glattes, 1).ravel() + 1.1 * np.exp(-((y - YB) / 3.2) ** 2); vorn = np.where(P[:, 2] > -10, 0, 9)
-    def schale(d): q = Feld((-27, -16, -33), (27, 35, 9), 0.46); q.d = d.reshape(q.d.shape).astype(F); return q
+    def schale(d): q = Feld((-29, -16, -36), (29, 34, 14), 0.5); q.d = d.reshape(q.d.shape).astype(F); return q
     r = lambda a, b, k: np.sqrt(np.maximum(a + k, 0) ** 2 + np.maximum(b + k, 0) ** 2) - k + np.minimum(np.maximum(a, b) + k, 0)
     q = schale(r(np.abs(weich - 0.35) - 0.85, np.abs(y - YB) - 2.2, 0.45)); m = q.netz(2200, 0.5); m['c'] = misch(farbe('#1c110c')[None], farbe('#35211a'), stufe(1.5, 2.1, np.abs(m['p'][:, 1] - YB))); teile['guertel'] = m
     q = schale(r(np.abs(weich - 0.2) - 1.25, np.abs(P[:, 0] + 0.25 * np.sin(y * 0.5)) - 2.1, 1.0) + vorn + 9 * (np.abs(y - YB) < 3.3)); pelz('leiste', q, 1700, 1000, 0.5)
     return z
-FING = [[-3.2, 0.86, 0.84], [-1.07, 0.9, 0.98], [1.07, 0.92, 1.0], [3.2, 0.89, 0.9]]; GLIED = [3.4, 2.4, 1.9]; DAUM = [2.7, -0.5, 2.2, 1.4, [3.2, 2.5, 1.7]]
+FING = [None, None, None, [0, 1.75, 0.82, [-2.0, 0, 2.0]]]      # Fäustling
+FINGER5 = [[-3.2, 0.86, 0.84], [-1.07, 0.9, 0.98], [1.07, 0.92, 1.0], [3.2, 0.89, 0.9]]; GLIED = [3.4, 2.4, 1.9]; DAUM = [2.9, -0.5, 1.9, 1.75, [3.0, 2.3, 1.5]]
 def handschuh():
-    m = hand(FING, GLIED, DAUM, 1, ballen=(4.0, 1.95, 4.3), ziel=4000, k=0.25); m.pop('feld'); m['c'] = np.tile(farbe('#ffffff'), (len(m['p']), 1)); teile['hand'] = m
+    m = hand(FING, GLIED, DAUM, 1, ballen=(4.1, 2.2, 4.3), ziel=3400, k=0.6); m.pop('feld'); m['c'] = np.tile(farbe('#ffffff'), (len(m['p']), 1)); teile['hand'] = m
     f = Feld((-8, -3, -8), (8, 7, 8), 0.3); a = np.linspace(0, 2 * np.pi, 33); f.strang(np.stack([4.1 * np.cos(a), 1.3 + 0 * a, 4.1 * np.sin(a)], 1), 1.75 + 0.15 * np.sin(a * 7), 0, n=40); pelz('stulpe', f, 1100, 700, 0.55)
 if __name__ == '__main__':
     z = gesicht(); bart(); schnauzer(); braue(); haupthaar(); muetze(); zr = rumpf(); handschuh()
