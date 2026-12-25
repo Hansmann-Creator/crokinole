@@ -14,6 +14,7 @@ wo es läuft, und verbindet zwei Handys in Claude über den Claude-Raum, sonst �
 und danach mit denselben Dateien in Claude, nie nur an eine der beiden Stellen.
 
 - `game.js` Spiel, Kamera, Partie · `physics.js` Steine und Regeln · `sound.js` Klang
+- `modi.js` die drei Spielmodi: Wertung, Ende der Partie, Texte
 - `stube.js` Tisch, Weihnachtsschmuck, Zimmer · `suedseite.js` die zweite Raumhälfte · `optik.js` Licht und Nachbearbeitung
 - `zettel.js` Zählzettel auf dem Tisch, Werte am Rundenende · `ui/`, Porträts (`frida.jpg` und so weiter), Bilder der Oberfläche
 - `figuren.js` die acht Figuren · `sitz.js` ihr Platz am Brett, Hand am Stein, Reaktionen, Auswahl im Menü
