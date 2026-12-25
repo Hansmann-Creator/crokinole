@@ -18,10 +18,10 @@ const N1 = 'Maximiliane', N2 = 'Lisa Wommmmm', vor = process.argv[2];
   const S = (o) => ({ 'crokinole.settings.v5': { ver: 6, set: 2, ...o } });
   await Promise.all([lauf('wechsel', 360, 640, { ...S({ name: N1, nameGefragt: true }), 'crokinole.rooms.v1': [{ code: 'namen23', fig: 'fuchs', name: 'Lisa', t: 1 }] }, async (p, bild, ende, text) => {
     await p.click('#mLocal'); ok('vor der ersten Partie wird gefragt', await p.isVisible('#nameIn2')); ok('bekannter Name vorgeschlagen', await p.inputValue('#nameIn2') === 'Lisa'); await bild('frage');
-    await p.fill('#nameIn2', N2); await p.click('#nameGo'); await p.evaluate(() => go(1.5)); ok('Leiste', (await text('#zPin')).includes(N1 + ' dran'), await text('#zPin')); await bild('eins');
+    await p.fill('#nameIn2', N2); await p.click('#nameGo'); await p.evaluate(() => go(1.5)); ok('Leiste', (await text('#zPin .dran .name')).startsWith(N1), await text('#zPin')); await bild('eins');
     await p.evaluate(() => { const c = __crok, d = c.G.aimDisc; c.M().turn = 1; c.M().left[0]--; c.world().discs.length = 0; c.G.aimDisc = null; c.G.phase = 'wait'; }); await p.evaluate(() => { __crok.nextRound; });
     await ende('roundEnd', [2, 0]); ok('Rundenende', (await text('#round')).includes(N1 + ' gewinnt') && (await text('#roundTab')).includes(N2), await text('#roundTitle')); await bild('runde');
-    await p.evaluate(() => { __crok.nextRound(); go(1); }); ok('Weitergeben', await text('#passTitle') === N2 + ' ist dran', await text('#passTitle')); await bild('weiter'); await p.click('#passGo'); await p.evaluate(() => go(1.5)); await bild('zwei'); ok('Leiste zweite Person', (await text('#zPin')).includes(N2 + ' dran'));
+    await p.evaluate(() => { __crok.nextRound(); go(1); }); ok('Weitergeben', await text('#passTitle') === N2 + ' ist dran', await text('#passTitle')); await bild('weiter'); await p.click('#passGo'); await p.evaluate(() => go(1.5)); await bild('zwei'); ok('Leiste zweite Person', (await text('#zPin .dran .name')).startsWith(N2));
     await ende('matchEnd', [2, 6]); ok('Partieende', (await text('#roundTitle')).startsWith(N2), await text('#roundTitle'));
     await p.evaluate(() => __crok.showHist()); ok('Verlauf', (await text('#histList')).includes(N2 + ' gewinnt') && (await text('#histList')).includes(N1 + ' : ' + N2), await text('#histList')); await bild('verlauf');
     ok('nirgends eine Farbe', !/Silber|Gold|Blau|Rot\b/.test(await text('#histList')));

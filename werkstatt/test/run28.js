@@ -25,14 +25,14 @@ const path = require('path'), fake = require('./fakeroom.js'), out = process.arg
     await p.click('#mInfo'); await step(p, 5); need((await text(p, 'infoTitel')).includes('Match'), 'i im Menü erklärt die Wahl'); await bild(p, 'info'); await p.click('#infoZu');
     need(await p.evaluate(() => document.getElementById('menu').classList.contains('open')), 'zurück im Menü');
     await p.click('#mLocal'); await step(p, 90);
-    need((await text(p, 'zPin')).includes('Sp. 0:0'), 'Stand oben zeigt das Match', await text(p, 'zPin')); await bild(p, 'spiel-match');
+    need((await text(p, 'zPin')).includes('Spiel 1'), 'Stand oben zeigt das Match', await text(p, 'zPin')); await bild(p, 'spiel-match');
     await p.click('#zPin'); await step(p, 3); need((await text(p, 'infoTitel')).includes('Match'), 'i am Stand erklärt den laufenden Modus'); await p.click('#infoZu'); await step(p, 3);
     need(await p.evaluate(() => !document.querySelector('.ov.open') && window.__crok.G.phase === 'aim'), 'danach geht es am Brett weiter');
     for (let i = 0; i < 4; i++) { await runde(p, 2, 1); if (i < 3) await los(p); }
     let m = await M(p); need(m.phase === 'roundEnd' && String(m.games) === '1,0' && (await text(p, 'roundGo')) === 'Nächstes Spiel', '1. Spiel gewonnen', JSON.stringify(m)); await bild(p, 'ende-spiel1');
     await los(p); m = await M(p); need(m.round === 1 && m.nr === 5 && String(m.pts) === '0,0', '2. Spiel beginnt', JSON.stringify(m)); await bild(p, 'spiel-match2');
     for (const [a, b] of [[2, 1], [1, 2], [2, 1], [1, 2]]) { await runde(p, a, b); await los(p); }
-    m = await M(p); need(m.round === 5 && (await text(p, 'zPin')).includes('extra'), 'Extrarunde bei Gleichstand', JSON.stringify(m)); await bild(p, 'spiel-extra');
+    m = await M(p); need(m.round === 5 && /extra/i.test(await text(p, 'zPin')), 'Extrarunde bei Gleichstand', JSON.stringify(m)); await bild(p, 'spiel-extra');
     await runde(p, 3, 1); m = await M(p); need(m.phase === 'matchEnd' && String(m.games) === '2,0' && (await text(p, 'roundTitle')).includes('das Match'), 'Match zu Ende', JSON.stringify(m)); await bild(p, 'ende-match');
     await los(p); m = await M(p); need(m.modus === 'match' && m.nr === 1 && String(m.games) === '0,0', 'Revanche im selben Modus', JSON.stringify(m));
     await p.click('#btnMenu'); await p.click('#mModus [data-m=hundert]'); await step(p, 5); await bild(p, 'menue-laufend'); await p.setViewportSize({ width: 360, height: 640 }); await step(p, 20); { const r = await passt(); need(r.unten >= 0 && r.buehne >= 100, 'Menü passt auch mit „Weiterspielen“ bei 360x640', JSON.stringify(r)); await bild(p, 'menue-360-laufend'); } await p.setViewportSize({ width: 390, height: 844 }); await step(p, 5); need((await M(p)).modus === 'match', 'neue Wahl ändert die laufende Partie nicht');

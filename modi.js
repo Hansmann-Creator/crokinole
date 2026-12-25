@@ -44,11 +44,18 @@ window.CrokModi = (() => {
 
   /* Was die Anzeigen brauchen. */
   const spielNr = (M) => M.games[0] + M.games[1] + (M.phase !== 'play' && M.res && M.res.gw >= 0 ? 0 : 1);      // nach der letzten Runde ist noch das beendete Spiel gemeint
+  /* mitte: die zwei kleinen Zeilen im Spielstand oben; zeile: dasselbe in einer Zeile (Am Tisch); pokale: gewonnene Spiele je Seite */
   function anzeige(M) {
     const extra = M.round > RUNDEN, p = M.pts.join(' : ');
-    if (M.modus === 'hundert') return { kopf: 'Runde ' + M.round, spalte: 'von 100', pin: ['bis 100', p] };
-    if (M.modus === 'match') return { kopf: 'Spiel ' + spielNr(M) + (extra ? ', extra' : ', Runde ' + M.round), spalte: 'Zähler', pin: ['Spiele ' + M.games.join(':'), (extra ? 'extra' : 'R' + M.round) + ' · ' + M.pts.join(':')], spiele: M.games };
-    return { kopf: extra ? 'Extrarunde' : 'Runde ' + M.round + ' von ' + RUNDEN, spalte: 'Zähler', pin: [extra ? 'Extrarunde' : 'Runde ' + M.round + '/' + RUNDEN, p] };
+    if (M.modus === 'hundert') return { kopf: 'Runde ' + M.round, spalte: 'von 100', mitte: ['Gesamt', p], zeile: 'Gesamt ' + p + ', Ziel ' + ZIEL };
+    if (M.modus === 'match') return { kopf: 'Spiel ' + spielNr(M) + (extra ? ', extra' : ', Runde ' + M.round), spalte: 'Zähler', mitte: ['Spiel ' + spielNr(M), extra ? 'Extrarunde' : 'Runde ' + M.round], zeile: 'Spiele ' + M.games.join(' : ') + ' · ' + (extra ? 'Extrarunde' : 'Runde ' + M.round), pokale: M.games, spiele: M.games };
+    return { kopf: extra ? 'Extrarunde' : 'Runde ' + M.round + ' von ' + RUNDEN, spalte: 'Zähler', mitte: extra ? ['Extra-', 'runde'] : ['Runde', M.round + ' von ' + RUNDEN], zeile: extra ? 'Extrarunde' : 'Runde ' + M.round + ' von ' + RUNDEN };
+  }
+  /* Ein Satz zum Stand der Partie, für die Erklärung beim Antippen. name(s): wie die Seite s heißt */
+  function lage(M, name) {
+    const paar = (a) => name(0) + ' ' + a[0] + ', ' + name(1) + ' ' + a[1], r = M.round > RUNDEN ? 'Extrarunde' : 'Runde ' + M.round + ' von ' + RUNDEN;
+    if (M.modus === 'hundert') return 'Gerade: Runde ' + M.round + '. Gesamt: ' + paar(M.pts) + '.';
+    return 'Gerade: ' + (M.modus === 'match' ? 'Spiel ' + spielNr(M) + ', ' + r + '. Gewonnene Spiele: ' + paar(M.games) + '.' : r + '.') + ' Zähler: ' + paar(M.pts) + '.';
   }
   /* Der Satz unter der Tabelle am Rundenende: was die Runde gebracht hat und wie es weitergeht. */
   function ergebnis(M, name) {
@@ -64,5 +71,5 @@ window.CrokModi = (() => {
     return a + (n > 0 ? ' Noch ' + (n === 1 ? 'eine Runde.' : n + ' Runden.') : ' Es steht ' + M.pts.join(' : ') + ', eine Extrarunde entscheidet.');
   }
   const knopf = (M) => (M.phase === 'matchEnd' ? 'Revanche' : M.res.gw >= 0 ? 'Nächstes Spiel' : M.modus !== 'hundert' && M.round >= RUNDEN ? 'Extrarunde' : 'Nächste Runde');
-  return { MODI, RUNDEN, SPIELE, ZIEL, gibt, werte, weiter, sieger, endstand, spielNr, anzeige, ergebnis, knopf };
+  return { MODI, RUNDEN, SPIELE, ZIEL, gibt, werte, weiter, sieger, endstand, spielNr, anzeige, lage, ergebnis, knopf };
 })();

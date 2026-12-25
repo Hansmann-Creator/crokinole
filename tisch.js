@@ -8,7 +8,7 @@ const S = window.__szene, $ = (i) => document.getElementById(i), D = document, w
 const ZCH = {
   flick: '<svg viewBox="0 0 24 24"><circle cx="16.5" cy="12" r="5"/><path d="M2.5 12H8M4.5 7.5h5M4.5 16.5h5"/></svg>',
   blick: '<svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M9.5 5.5L12 3l2.5 2.5M9.5 18.5L12 21l2.5-2.5M5.5 9.5L3 12l2.5 2.5M18.5 9.5L21 12l-2.5 2.5"/></svg>',
-  emo: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.2c1 1.4 2.2 2 3.5 2s2.5-.6 3.5-2"/><path d="M9 10h.01M15 10h.01"/></svg>',
+  emo: document.querySelector('#btnEmo svg').outerHTML,      // dasselbe bunte Gesicht wie in den anderen Spielarten
   zu: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   menu: '<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'
 };
@@ -82,7 +82,7 @@ function pause(p) {
 function male(p, M, brett) {
   const { q } = p, ich = p.s, er = 1 - ich, play = M.phase === 'play', dran = play && M.turn === ich, ende = S.TI.ende && !!M.res, blatt = p.offen === 'pause' ? 'pause' : ende ? 'ende' : '', frei = !S.replay();
   const jetzt = [0, 1].map((s) => (play || !M.res ? brett[s] + 20 * M.tw[s] : M.res.tot[s])), satt = performance.now() - p.emoAt < S.EMO_PAUSE;
-  const an = S.Modi.anzeige(gedrehtStand(M, ich)), klein = an.pin.join(' · '), k = JSON.stringify([jetzt, M.left, M.turn, M.phase, M.v, klein, p.offen, blatt, frei, S.G.mode, satt, S.canReplay(), figur(0), ende, S.nameOf(0), S.nameOf(1)]);
+  const an = S.Modi.anzeige(gedrehtStand(M, ich)), klein = an.zeile, k = JSON.stringify([jetzt, M.left, M.turn, M.phase, M.v, klein, p.offen, blatt, frei, S.G.mode, satt, S.canReplay(), figur(0), ende, S.nameOf(0), S.nameOf(1)]);
   if (k === p.key) return; const erst = p.key === ''; p.key = k;
   if (dran && !p.el.classList.contains('dran') && !erst) { p.el.classList.remove('wechsel'); void p.el.offsetWidth; p.el.classList.add('wechsel'); }
   p.el.classList.toggle('dran', dran);

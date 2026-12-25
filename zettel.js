@@ -99,9 +99,12 @@ const pin = $('zPin'); let pinDran = -1;
 function pinne(z, u) {
   const t = z ? z.turn : -1; pin.classList.toggle('ueben', !z); pin.classList.toggle('zug', t >= 0); pin.disabled = !z;
   if (!z) { pinDran = -1; pin.innerHTML = [['im Loch', u[0]], ['Schüsse', u[1]], ['Serie', u[2]]].map(([n, w], i) => `<div class="${i === 1 ? 'mitte' : ''}"><b>${w}</b><small>${n}</small></div>`).join(''); return; }
-  const seite = (s) => `<div class="i${s}${t === s ? ' dran' : ''}"><b>${z.jetzt[s]}</b><i style="--n:${z.left[s]}"></i></div>`, klein = z.an.pin.join(' · ').replace('Spiele ', 'Sp. ');
-  const wer = z.weg ? 'getrennt' : t < 0 ? 'Runde aus' : z.namen[t] === 'Du' ? 'Du bist dran' : z.namen[t] + ' dran';
-  pin.innerHTML = seite(0) + `<div class="mitte"><span class="wer${t === 0 ? ' l' : t === 1 ? ' r' : ''}"${wer.length > 12 ? ` style="font-size:${(186 / wer.length).toFixed(1)}px"` : ''}>${wer}</span><span class="klein" style="font-size:${Math.min(12.5, 200 / klein.length).toFixed(1)}px">${klein}</span></div>` + seite(1);
+  /* Am Zug: der ganze Satz, wenn er hineinpasst, sonst der Name allein; Farbe und goldener Rand sagen es ohnehin */
+  const wer = (s) => { const n = z.namen[s]; return t !== s ? n : [n + (n === 'Du' ? ' bist dran' : ' ist dran'), n + ' dran', n].find((q) => q.length <= 13) || n; };
+  const pokal = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v2h3.500v3c0 2.800-1.700 4.500-4.300 4.900A6 6 0 0 1 13.500 15.500V18H17v3H7v-3h3.500v-2.500a6 6 0 0 1-3.700-2.600C4.200 12.500 2.500 10.800 2.500 8V5H6zm0 4H4.500v1c0 1.300.6 2.200 1.700 2.600A9 9 0 0 1 6 8.500zm12 0v1.500a9 9 0 0 1-.2 2.100c1.100-.4 1.700-1.300 1.700-2.600V7z" fill="#e2a21c" stroke="#6b3c05" stroke-width="1"/></svg>';
+  const seite = (s) => { const w = wer(s); return `<div class="i${s}${t === s ? ' dran' : ''}"><span class="name" style="--l:${Math.max(4, w.length)}">${w}</span><b>${z.jetzt[s]}${pokal.repeat(z.an.pokale ? z.an.pokale[s] : 0)}</b><i style="--n:${z.left[s]}"></i></div>`; };
+  const mitte = z.weg ? ['nicht', 'verbunden'] : z.an.mitte;
+  pin.innerHTML = seite(0) + `<div class="mitte${z.weg ? ' weg' : ''}"><span>${mitte[0]}</span><span>${mitte[1]}</span></div>` + seite(1);
   if (t !== pinDran) { pinDran = t; pin.classList.remove('wechsel'); if (t >= 0) { void pin.offsetWidth; pin.classList.add('wechsel'); } }
 }
 

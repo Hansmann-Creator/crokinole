@@ -940,7 +940,7 @@ function replayUi(now) {                       // once a frame: what of all this
   const btn = $('btnReplay'), chip = $('rpChip'), can = canReplay(), emo = !replay && !$('app').classList.contains('tutor') && (!M || M.phase === 'play');
   if ($('btnEmo').hidden === emo) { $('btnEmo').hidden = !emo; if (!emo) emoOffen(false); }
   const satt = now - emoAt < EMO_PAUSE; if ($('btnEmo').disabled !== satt) $('btnEmo').disabled = satt;
-  if (btn.hidden === can) btn.hidden = !can;
+  const lern = $('app').classList.contains('tutor'); if (btn.hidden !== lern) btn.hidden = lern; if (btn.disabled === can) btn.disabled = !can;
   if (rpOut && now - rpOut.at > RP_WINDOW) { rpOut = null; toast('Keine Zustimmung zur Wiederholung.', 2.2); }
   if (rpIn && (now - rpIn.at > RP_WINDOW || !can)) rpIn = null;
   const waiting = !!rpOut; if ((btn.getAttribute('aria-pressed') === 'true') !== waiting) btn.setAttribute('aria-pressed', String(waiting));
@@ -1383,7 +1383,10 @@ const lokal = {
     if (M.phase === 'play') after(0.3, beginTurn); else showRound();
   }
 };
-const resumeUi = () => { $('mResume').hidden = !M && !lokal.da(); };
+const resumeUi = () => {                       // which match goes on: after a reload that may be an older one on this device alone, not the last one with the other phone
+  const st = M ? null : lokal.da(), an = M ? M.mode === 'online' : false; $('mResume').hidden = !M && !st;
+  if (M || st) $('mResumeSub').textContent = an ? 'auf zwei Geräten' : (M || st).tisch ? 'Am Tisch, an diesem Gerät' : 'Im Wechsel, an diesem Gerät';
+};
 function loadState(st) {
   wipeBoard();
   M = { mode: 'online', id: st.id, v: st.v, round: st.round, first: st.first, starter: st.starter, turn: st.turn, left: st.left.slice(), tw: st.tw.slice(), pts: st.pts.slice(),
@@ -1951,10 +1954,9 @@ function showEmo(i) {                          // from the other phone
   const el = $('emoIn');
   el.textContent = EMO[i]; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
 }
-function ownEmo(i, satz) {
+function ownEmo(i) {
   const el = $('emoOut'), b = el.firstElementChild, da = !!window.__sitz && window.__sitz.eigenes(i);
-  b.textContent = da ? '' : EMO[i]; el.lastElementChild.textContent = satz; el.lastElementChild.hidden = !satz;
-  el.className = ''; void el.offsetWidth; if (da && !satz) return; el.className = 'go e' + i;
+  b.textContent = EMO[i]; el.className = ''; void el.offsetWidth; if (da) return; el.className = 'go e' + i;
   clearTimeout(emoWeg); emoWeg = setTimeout(() => { el.className = ''; }, 2600);
 }
 function emoDrueben() {                        // one phone, just handed over: the player now sitting opposite had chosen an emote
@@ -1966,9 +1968,9 @@ function sendEmo(i) {
   emoOffen(false);
   if (now - emoAt < EMO_PAUSE) return;
   emoAt = now;
-  if (!M) ownEmo(i, '');                       // practising: nobody there to see it
-  else if (M.mode === 'online') { net.set({ emo: [i, ++emoN] }, true); ownEmo(i, ''); }
-  else { emoWart[seat] = i; ownEmo(i, 'Zeigt deine Figur nach dem Weitergeben'); }
+  if (M && M.mode === 'online') net.set({ emo: [i, ++emoN] }, true);
+  else if (M) emoWart[seat] = i;
+  ownEmo(i);                                   // practising: nobody else there to see it
 }
 function emoOffen(auf) { $('emoBar').hidden = !auf; $('btnEmo').setAttribute('aria-expanded', String(auf)); }
 function heardExtras(pr) {                     // each new tap and each new face of the other phone, once
@@ -2068,6 +2070,7 @@ function showInfo(von) {
   const m = von || !M ? settings.modus : M.modus, dl = $('infoRegeln');
   infoVon = von;
   $('infoTitel').textContent = 'Modus „' + Modi.MODI[m].name + '“';
+  $('infoStand').hidden = !!von || !M; if (!von && M) $('infoStand').textContent = Modi.lage(M, nameOf);
   dl.replaceChildren(...Modi.MODI[m].regeln.flatMap(([t, d]) => { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = t; b.textContent = d; return [a, b]; }));
   openOv('info');
 }

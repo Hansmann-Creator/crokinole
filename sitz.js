@@ -94,6 +94,8 @@ function hand(now) {
     if (d !== stein) { stein = d; phi = d.phi; bewegt = now; }       // eben hingelegt: der Finger rückt ihn zurecht
     if (Math.abs(d.phi - phi) > 1e-4) { phi = d.phi; bewegt = now; }
     const zeit = performance.now(), a = d.anim;
+    /* Ein Emote mitten im eigenen Zug: Es gehört beiden Händen, also lässt sie den Stein so lange los. Setzt drüben der Finger an oder kommt der Schuss, greift sie wieder zu. */
+    if (zeit < vorrang && !a && !holt && !vor) { bewegt = now; akt.setGreif(null); return; }
     griff.p.set(d.x * sg, C.H_DISC / 2, d.z * sg); griff.hin.set(-d.x * sg / r, 0, -d.z * sg / r);
     if (a) { a.tx = d.x * sg; a.tz = d.z * sg; const k = Math.min(1, Math.max(0, a.t / a.dur)), e = k * k * (3 - 2 * k); griff.p.set(a.fx + (a.tx - a.fx) * e, a.fy + (a.ty - a.fy) * e + a.arc * Math.sin(Math.PI * k), a.fz + (a.tz - a.fz) * e); griff.art = 'traegt'; bewegt = now; }
     else if (holt && ziel) { griff.art = zeit >= holt ? 'spannt' : 'lauert'; griff.hin.set(ziel[0], 0, ziel[1]); }
