@@ -590,7 +590,7 @@ function layout() {
 function turned() { if (window.innerWidth === view.W && window.innerHeight === view.H) return; ptr.id = null; ptr.mode = null; ptr.pass = null; pinch = null; touches.clear(); layout(); }
 window.addEventListener('resize', turned);
 window.addEventListener('orientationchange', () => { for (const t of [60, 250, 600]) setTimeout(turned, t); });
-document.addEventListener('fullscreenchange', () => { layout(); setFullIcon(); });
+document.addEventListener('fullscreenchange', () => { layout(); setFullIcon(); setTimeout(layout, 350); });      // the margins for camera and gesture bar can arrive a moment later
 document.addEventListener('webkitfullscreenchange', () => { layout(); setFullIcon(); });
 
 /* ---------- sound: wood, computed in sound.js; here it is played and arranged ---------- */
@@ -1947,7 +1947,19 @@ function toggleFull() {
     if (p && p.catch) p.catch(no);
   } catch (e) { no(); }
 }
-click('btnFull', toggleFull);
+/* The installed app fills the whole screen, without clock and battery on top. The manifest says so (display: fullscreen), but
+   an app that is installed already gets a new manifest only after a while, and some browsers ignore it. Until then the first
+   tap asks for the full screen, and so does a tap after the phone has taken it away. Whoever leaves it with the button in the
+   settings is left alone (settings.voll). Not on iPhone and iPad: the iPhone has no such call, and on the iPad a stroke
+   downwards ends the full screen, which is how discs are flicked there. */
+const randlos = matchMedia('(display-mode: fullscreen)').matches, kannVoll = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+if (alsApp && !randlos && kannVoll && /Android/.test(navigator.userAgent)) document.addEventListener('click', (e) => {
+  if (isFull() || settings.voll === false || (e.target.closest && e.target.closest('#btnFull'))) return;
+  const el = document.documentElement;
+  try { const p = (el.requestFullscreen || el.webkitRequestFullscreen).call(el, { navigationUI: 'hide' }); if (p && p.catch) p.catch(() => {}); } catch (err) { /* stays as it is */ }
+}, true);
+$('btnFull').parentNode.hidden = randlos || !kannVoll;      // nothing to switch there
+click('btnFull', () => { settings.voll = !isFull(); saveSettings(); toggleFull(); });
 click('btnSound', () => { settings.sound = !settings.sound; saveSettings(); snd.setOn(settings.sound); setSoundIcon(); if (settings.sound) snd.ui(); });
 click('btnClear', () => { G.tw = 0; G.shots = 0; G.streak = 0; hud(); clearBoard(); });
 click('btnMenu', () => { net.fresh = false; $('joinChip').hidden = true; $('mResume').hidden = !M; $('sensPanel').hidden = true; openOv('menu'); lobbyUi(); });
