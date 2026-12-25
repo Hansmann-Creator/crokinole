@@ -491,7 +491,7 @@ function placeCamera() {
 }
 function resetView() { cs.sxT = SX0; cs.elT = EL_HOME; cs.fwT = FW0; cs.fx = 0; cs.fz = 0; cs.pxT = 0; cs.pzT = 0; }
 function layout() {
-  view.W = window.innerWidth; view.H = window.innerHeight;
+  view.W = window.innerWidth; view.H = window.innerHeight; view.oben = $('tools').getBoundingClientRect().bottom || 50; view.links = $('zPin').getBoundingClientRect().right; view.rechts = $('btnBare').getBoundingClientRect().left;       // the bar at the top: how far down it reaches, and the gap in it when the phone lies on its side (sitz.js)
   renderer.setSize(view.W, view.H, false);
   fx.width = Math.round(view.W * DPR); fx.height = Math.round(view.H * DPR);
   view.flick = view.H >= view.W ? clamp(view.H * 0.24 - Math.max(0, 760 - view.H) * 0.28, 116, 260) : clamp(view.H * 0.18, 56, 140);
@@ -627,7 +627,8 @@ function addLabel(text, cls, x, y, z, ttl) {
   labels.push(l); placeLabel(l);
   setTimeout(() => { el.remove(); const i = labels.indexOf(l); if (i >= 0) labels.splice(i, 1); }, ttl * 1000);
 }
-function placeLabel(l) { const s = toScreen(l.x, l.y, l.z); l.el.style.left = s.x + 'px'; l.el.style.top = s.y + 'px'; }
+/* The word rises by about 60 px; at the far rim it starts that much lower, so that it does not climb over the figure. */
+function placeLabel(l) { const s = toScreen(l.x, l.y, l.z), x = s.x, y = s.y, rim = toScreen(0, RAIL_TOP, -R_OUT).y; l.el.style.left = x + 'px'; l.el.style.top = Math.max(y, rim + 62) + 'px'; }
 const pop = (text, cls, x, z, ttl = 1.1) => addLabel(text, 'fly ' + cls, x, C.H_DISC, z, ttl);
 
 /* ---------- drawn over the 3D view: dust in the ditch and confetti for a 20. Nothing marks the disc or shows where a flick will go. ---------- */
@@ -712,13 +713,22 @@ function drawFx(dt) {
 }
 
 /* ---------- HUD ---------- */
+/* Everything the game has to say stands in one spot, the slip of paper at the bottom right (--slot in index.html): there it
+   covers neither the figure opposite nor the board. So only one thing speaks at a time: a big word goes first, a notice
+   waits for it, and "your move" waits for the notice. */
+const slot = { until: 0, toast: 0, cue: 0 }, slotWait = () => Math.max(0, slot.until - performance.now());
 function banner(html, dur = 1.5) {
-  const b = $('banner');
+  const b = $('banner'); slotClear();
   b.innerHTML = html; b.style.setProperty('--bd', dur + 's');
   b.className = ''; void b.offsetWidth; b.className = 'show';
+  slot.until = performance.now() + dur * 1000;
 }
-let toastTimer = 0;
-function toast(msg, dur = 2.6) { const t = $('toast'); t.textContent = msg; t.className = 'show'; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.className = ''; }, dur * 1000); }
+function slotClear() { clearTimeout(slot.toast); clearTimeout(slot.cue); $('toast').className = ''; $('cue').classList.remove('show'); }
+function toast(msg, dur = 2.6) {
+  const t = $('toast'), w = $('toast').className ? 0 : slotWait(); slotClear();
+  slot.toast = setTimeout(() => { t.textContent = msg; t.className = 'show'; slot.toast = setTimeout(() => { t.className = ''; }, dur * 1000); }, w);
+  slot.until = performance.now() + w + dur * 1000;
+}
 function hud() { $('nTw').textContent = G.tw; $('nShots').textContent = G.shots; $('nStreak').textContent = G.streak; }
 
 /* ---------- practice flow: a fresh disc after every shot ---------- */
@@ -732,13 +742,15 @@ function spawnAim(owner, at) {
   return d;
 }
 function nextDisc() { if (M) return; if (T && T.setup) { const f = T.setup; T.setup = null; f(); } spawnAim(0, G.phi); if (T) T.phi0 = G.aimDisc.phi; if (!G.cued) { G.cued = true; cue('Schnipsen', 0); } }
-let cueTimer = 0;
-function cue(text, owner) {                   // a finger flicking a disc, shown briefly at the top: your move
-  const el = $('cue');
-  $('cueText').textContent = text;
-  el.style.setProperty('--cue', owner ? '#ff6455' : '#4c9bff');
-  el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
-  clearTimeout(cueTimer); cueTimer = setTimeout(() => el.classList.remove('show'), 2300);
+function cue(text, owner) {                   // a finger flicking a disc, shown briefly: your move
+  const el = $('cue'), m = M, turn = M && M.turn; clearTimeout(slot.cue);
+  slot.cue = setTimeout(() => {
+    if (m !== M || (M && (M.turn !== turn || M.phase !== 'play'))) return;      // the moment has passed
+    $('cueText').textContent = text;
+    el.style.setProperty('--cue', owner ? '#ff6455' : '#4c9bff');
+    el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+    slot.cue = setTimeout(() => el.classList.remove('show'), 2300);
+  }, slotWait());
 }
 function setPhi(d, phi) {
   const f = K.freePhi(world, d.owner, phi, d), q = K.shotPos(d.owner, f);
@@ -1011,7 +1023,7 @@ function conclude(sum, st) {
   for (const u of sum.foul) { const d = byUid(u); if (d) toDitch(d); }
   for (const u of sum.line) { const d = byUid(u); if (d) { pop('Raus', 'sad', d.x, d.z); toDitch(d); delay = 0.8; } }
   if (!sum.valid) {
-    toast(sum.reason === 'nohit' ? 'Ungültig: kein gegnerischer Stein getroffen. Der Stein kommt vom Brett.' : 'Ungültig: Der Stein muss im 15er-Feld liegen bleiben. Er kommt vom Brett.', 3.6);
+    toast(sum.reason === 'nohit' ? 'Ungültig: kein Gegner getroffen, Stein kommt weg' : 'Ungültig: nicht im 15er-Feld geblieben, Stein kommt weg', 3.6);
     snd.fail(); delay = 0.9; if (window.__sitz) window.__sitz.ungueltig(sum.s);
   }
   if (n20) { banner(n20 > 1 ? n20 + '× 20!' : '20!'); snd.twenty(1); buzz([14, 40, 14, 40, 30]); confettiFrom(0, 0, 40); delay = 1.3; }
@@ -2003,7 +2015,7 @@ if (hot && hot.ready) hot.ready(start); else start();
 
 window.__szene = { THREE, scene, cam, renderer, stube, nach, ofen, TABLE_Y, RAIL_TOP, R_OUT, discGeo, discMat, shadowGeo, shadowMat, G, cs, view, M: () => M, world: () => world, dirty: () => { shadowFrames = 20; },
   sg, C, settings, saveSettings, farben: () => SETS[curSet < 0 ? 0 : curSet].hud, replay: () => replay,
-  K, Modi, net, toScreen, resetView, nameOf, seat: () => seat, hist: () => hist,
+  K, Modi, ansage: { banner, toast, cue }, net, toScreen, resetView, nameOf, seat: () => seat, hist: () => hist,
   kopf: () => headPose(cs.sx, cs.el, cs.fw, cs.fx, cs.fz, cs.px, cs.pz), heimKopf: () => headPose(SX0, EL_HOME, FW0, 0, 0),
   heim: (c) => { c.copy(cam, false); const p = headPose(SX0, EL_HOME, FW0, 0, 0); c.position.set(p[0], p[1], p[2]); c.lookAt(p[3], 0, p[4]); c.setViewOffset(view.W, view.H, 0, -view.shift, view.W, view.H); c.updateMatrixWorld(true); } };      // for the figure opposite
 if (TEST) window.__crok = { G, K, C, cs, view, settings, tick, render, toScreen, toBoard, discPx, ptr, setMode, world: () => world, launch, placeCamera, flickVector, snd, DISC_MAX, net, M: () => M, seat: () => seat, packState, validState, startLocal, startSolo, nextRound, startTutorial, T: () => T, addMesh, scoreHud, panBy, replay: () => replay, lastShot: () => lastShot, askReplay, strikeSpeed, hist: () => hist, showHist, finishRound, showRound };

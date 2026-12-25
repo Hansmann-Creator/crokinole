@@ -222,11 +222,8 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 #app.bare #top,#app.bare #sensPanel,#app.bare #emoBar,#app.bare #cue{display:none!important}
 #turn,#hint{display:none!important}
 /* It sits exactly where the button that hid everything was, so the same spot switches back and forth. */
-#bareBack{position:absolute;right:calc(env(safe-area-inset-right) + 10px);top:calc(env(safe-area-inset-top) + 10px);opacity:.8}
-#app.match #cue,#app.match #rpChip,#app.match #rpTag{top:calc(env(safe-area-inset-top) + 124px)}
+#bareBack{position:absolute;right:calc(env(safe-area-inset-right) + 61px);top:calc(env(safe-area-inset-top) + 6px);opacity:.8}
 #app.tutor #cue{display:none}
-#app.tutor #toast{top:calc(env(safe-area-inset-top) + 226px)}
-#app.match #toast{top:calc(env(safe-area-inset-top) + 180px)}
 #cue{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 60px);transform:translate(-50%,-10px);display:flex;align-items:center;gap:8px;padding:5px 16px 5px 8px;border-radius:999px;background:var(--panel);border:2px solid var(--gold);color:var(--gold);font:700 17px var(--display);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s}
 #cue.show{opacity:1;transform:translate(-50%,0)}
 #cue .tb{stroke:rgba(255,243,220,.35);stroke-width:2;stroke-linecap:round;fill:none}
@@ -347,8 +344,9 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 #tools{width:100%;flex-wrap:nowrap;gap:7px;pointer-events:none}
 #tools .ib{pointer-events:auto}
 #btnMenu{margin-right:auto}#btnBare{order:3}#btnSens{order:4}
-#btnReplay,#btnEmo{position:absolute;right:calc(env(safe-area-inset-right) + 10px);top:calc(var(--st) + 61px)}
-#btnReplay:not([hidden])~#btnEmo{right:calc(env(safe-area-inset-right) + 61px)}
+#top{padding-top:calc(var(--st) + 6px)}
+#btnReplay,#btnEmo{position:absolute;right:calc(var(--sr) + 10px);top:calc(var(--st) + 54px)}
+#btnReplay:not([hidden])~#btnEmo{top:calc(var(--st) + 102px)}
 /* Der Umschalter unten links: eine schmale Nut aus dem Mahagoni der Brettzarge, darin ein Schieber aus Ahorn auf dem Zeichen,
    das gilt (Stein in Fahrt = Schnipsen, Pfeilkreuz = Ausrichten). Ein Tipp irgendwo darauf schiebt ihn hinüber. Die
    Tippfläche ist rundum 6 Punkte größer als das, was man sieht. */
@@ -376,40 +374,52 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 #sensPanel output{color:var(--i0)}
 #sensPanel>button{font-size:17px;border:1.5px solid var(--line);border-radius:3px;min-height:44px}
 #sensPanel input,#sensPanel input[type=range]{accent-color:#a3231a}
-#cue,#rpTag{color:var(--i0);font-size:21px;transform:translate(-50%,-10px) rotate(-1.2deg)}
-#cue.show{transform:translate(-50%,0) rotate(-1.2deg)}
+#cue,#rpTag{color:var(--i0);font-size:21px}
 #cue .tb{stroke:rgba(58,44,34,.4)}
-#rpTag{transform:translateX(-50%) rotate(-1.2deg)}
 #toast{font-size:18px;line-height:1.2}
-#cue,#rpTag,#app.match #cue,#app.match #rpTag{top:calc(var(--st) + 60px)}
-#rpChip,#joinChip,#app.match #rpChip{top:calc(var(--st) + 62px)}
-#toast,#app.match #toast{top:calc(var(--st) + 112px)}
 #tut{top:calc(var(--st) + 64px);padding:10px 14px 4px;transform:rotate(-.6deg)}
 #tutStep{font-size:20px;color:var(--i0);font-weight:400}#tutText{font-size:18px;line-height:1.22;font-weight:400}#tutSkip{font-size:16px;min-height:40px}
 #app:has(.ov.open) #tools,#app:has(.ov.open) #tut,#app:has(.ov.open) #cue{visibility:hidden}
-/* Hinweise erscheinen auf der vorderen Zarge, nicht vor dem Gesicht gegenüber */
+/* Ein einziger Platz für alles, was das Spiel zu sagen hat: der Zettel unten rechts neben dem Umschalter. Dort liegt sonst der
+   Zählzettel, dessen Stand ohnehin oben hängt. So bleiben die Figur gegenüber und das Brett immer frei. */
+#toast,#cue,#rpTag,#rpChip,#joinChip,#banner{position:absolute;left:auto;top:auto;right:calc(var(--sr) + 10px);bottom:calc(var(--sb) + 10px);width:min(268px,calc(100vw - var(--sl) - var(--sr) - 122px));max-width:none;text-align:center}
+#toast,#cue,#rpTag{display:flex;align-items:center;justify-content:center;min-height:52px;padding:7px 12px;text-wrap:balance}
+#toast,#cue{transform:translateY(8px) rotate(-.8deg)}#toast.show,#cue.show,#rpTag{transform:rotate(-.8deg)}
+#rpTag{white-space:normal;line-height:1.1}#cue{white-space:nowrap;padding:5px 10px}#cue svg{flex:0 1 auto;min-width:0}
+#rpChip,#joinChip{transform:none;padding:6px 10px;white-space:normal;line-height:1.15}
+#banner{padding:0 0 4px;white-space:nowrap;font-size:42px;line-height:56px;background:var(--papier);border-radius:3px;box-shadow:0 1px 0 #cdb98f,0 10px 20px rgba(40,18,4,.5)}
+#app:has(#rpChip:not([hidden]),#joinChip:not([hidden])) :is(#toast,#cue,#banner){bottom:calc(var(--sb) + 66px)}
+#app:has(.ov.open) #toast{right:16px;left:16px;width:auto;margin:auto;max-width:340px}
+@media (max-width:384px){#cue{font-size:18px}#toast{font-size:17px}}
+/* Das Tutorial steht aus demselben Grund unten; nur der Finger am Stein braucht Platz, darum lässt die Karte Berührungen durch */
 @media (orientation:portrait){
-  #toast,#app.match #toast,#app.tutor #toast{top:auto;bottom:calc(var(--sb) + min(34vw,143px) + 44px);transform:translate(-50%,8px)}#toast.show{transform:translate(-50%,0)}
-  #cue,#app.match #cue{top:auto;bottom:calc(var(--sb) + min(34vw,143px) + 44px)}
-  #app:has(#cue.show) #toast{bottom:calc(var(--sb) + min(34vw,143px) + 98px)}
+  #tut{top:auto;left:auto;right:calc(var(--sr) + 8px);bottom:calc(var(--sb) + 8px);width:min(300px,calc(100vw - 118px));padding:7px 12px 3px;transform:rotate(-.5deg);pointer-events:none}
+  #tutStep{font-size:17px}#tutText{font-size:16px;line-height:1.15;margin:1px 0 2px}#tutSkip{font-size:15px;min-height:32px;padding:4px 0;pointer-events:auto}
+  #app.tutor #toast{bottom:calc(var(--sb) + 14px);z-index:1}
 }
-@media (orientation:portrait) and (max-height:760px){#toast,#app.match #toast,#app:has(#cue.show) #toast{top:calc(var(--st) + 60px);bottom:auto}}
 /* Der angepinnte Stand in der oberen Leiste, immer im Blick: Punkte, darunter die Steine, die noch kommen; in der Mitte
-   Runde und Siege. Gelb hinterlegt ist, wer dran ist. */
-#zPin{order:1;position:relative;flex:0 1 206px;min-width:0;height:46px;margin-right:auto;display:grid;grid-template-columns:1fr auto 1fr;align-items:stretch;padding:4px 5px 3px;background:var(--papier);border-radius:3px;box-shadow:0 1px 0 #cdb98f,0 4px 9px rgba(20,8,2,.55);transform:rotate(-.8deg);font-family:var(--hand);color:#3a2c22;border:0;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+   in Worten und mit einem Pfeil, wer dran ist, und klein darunter Runde und Zähler. Die Seite, die dran ist, ist ganz in ihrer
+   Farbe gefüllt und springt beim Wechsel kurz auf, die andere tritt zurück. */
+#zPin{order:1;position:relative;flex:0 1 218px;min-width:0;height:42px;margin-right:auto;display:grid;grid-template-columns:1fr auto 1fr;align-items:stretch;padding:3px 5px 2px;background:var(--papier);border-radius:3px;box-shadow:0 1px 0 #cdb98f,0 4px 9px rgba(20,8,2,.55);transform:rotate(-.8deg);font-family:var(--hand);color:#3a2c22;border:0;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #zPin:not(:disabled){pointer-events:auto}
 /* das kleine i: am Stand oben und neben der Moduswahl im Menü */
 #zPin:not(:disabled)::after,.iZch{content:"i";display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:#8a4423;color:#ffeccb;font:700 13px/1 Georgia,serif;box-shadow:0 1px 3px rgba(30,8,0,.55)}
 #zPin:not(:disabled)::after{position:absolute;right:-7px;bottom:-7px}
 #zPin::before{content:"";position:absolute;left:50%;top:-5px;width:11px;height:11px;margin-left:-5.5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff9d8a,#c8281c 45%,#7d0f08);box-shadow:1px 3px 3px rgba(30,8,0,.5)}
 #zPin>div{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;border-radius:2px}
-#zPin b{display:flex;align-items:center;gap:5px;font-weight:400;font-size:27px;line-height:25px}
+#zPin b{display:flex;align-items:center;gap:5px;font-weight:400;font-size:26px;line-height:23px}
 #zPin b::before{content:"";width:11px;height:11px;border-radius:50%;background:var(--p0);box-shadow:0 0 0 1px rgba(30,15,5,.45)}#zPin .i1 b::before{background:var(--p1)}
 #zPin i{height:6px;width:calc(var(--n)*6px);margin-top:2px;background:radial-gradient(circle,currentColor 2px,transparent 2.4px) 0 0/6px 6px}
-#zPin .dran{background:rgba(255,196,40,.55)}
-#zPin .mitte{padding:5px 8px 0;font-size:14px;line-height:15px;white-space:nowrap}#zPin .mitte span+span{font-size:15px}
+#zPin>div:not(.mitte){transition:opacity .25s}#zPin.zug>div:not(.mitte):not(.dran){opacity:.55}
+#zPin .dran{background:var(--i0);color:#fff6e2;box-shadow:0 0 0 2px #ffc93f,0 2px 5px rgba(30,8,0,.45)}#zPin .i1.dran{background:var(--i1)}
+#zPin .dran b::before,#zPin .i1.dran b::before{box-shadow:0 0 0 1.5px #fff6e2}
+#zPin.wechsel .dran{animation:zDran .5s cubic-bezier(.3,1.6,.5,1) 2}@keyframes zDran{0%{transform:scale(1)}40%{transform:scale(1.16)}100%{transform:scale(1)}}
+#zPin .mitte .wer{display:flex;align-items:center;justify-content:center;gap:4px;font-size:15.5px;line-height:17px}
+#zPin .mitte .wer.l::before,#zPin .mitte .wer.r::after{content:"";border:5px solid transparent;border-right:7px solid var(--i0);border-left:0}#zPin .mitte .wer.r::after{border-right:0;border-left:7px solid var(--i1)}
+#zPin .wer.l{color:var(--i0)}#zPin .wer.r{color:var(--i1)}#zPin .mitte .klein{font-size:12.5px;line-height:14px}
+#zPin{grid-template-columns:minmax(46px,1fr) auto minmax(46px,1fr)}#zPin .mitte{padding:3px 5px 0;font-size:14px;line-height:15px;white-space:nowrap}#zPin .mitte span+span{font-size:15px}
 #zPin.ueben b{font-size:23px;line-height:21px}#zPin.ueben b::before,#zPin.ueben i{display:none}#zPin.ueben small{font-size:13px;line-height:13px}#zPin.ueben{grid-template-columns:repeat(3,1fr)}#zPin.ueben .mitte{padding:0}
-@media (max-width:345px){#zPin:not(.ueben) .mitte{padding:5px 4px 0;font-size:12px}#zPin b{font-size:23px}}
+@media (max-width:384px){#zPin{grid-template-columns:minmax(42px,1fr) auto minmax(42px,1fr)}#zPin .mitte{padding:3px 3px 0}#zPin b{font-size:23px;gap:3px}#zPin b::before{width:8px;height:8px}#zPin .mitte .wer{font-size:14px;gap:3px}}
 .zch{width:1.05em;height:1.05em;vertical-align:-.17em;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 /* Karten */
 .ov{place-items:safe center;background:linear-gradient(rgba(20,8,2,.25),rgba(20,8,2,.55));padding:calc(var(--st) + 12px) 16px calc(var(--sb) + 14px)}
@@ -523,9 +533,8 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
   #helpText,#histList{max-height:calc(100vh - 170px)}#help .card,#hist .card{width:min(620px,100%)}
   #lobby .card:has(#linkBox:not([hidden])){width:min(640px,100%)}
   #linkBox:not([hidden]){display:grid;grid-template-columns:150px 1fr;column-gap:16px;align-items:center}#linkBox #linkQr{grid-row:1/4;width:150px;margin:0}#linkBox>*{grid-column:2}#linkBox #linkQr{grid-column:1}#linkBox.fest:not(.alles){display:block}
-  #tut{right:auto;width:min(320px,36vw)}
-  #toast,#app.match #toast,#app.tutor #toast{top:auto;bottom:calc(var(--sb) + 14px);left:calc(var(--sl) + 118px);right:auto;max-width:44vw;transform:translateY(8px)}#toast.show{transform:none}
-  #cue,#app.match #cue{left:calc(var(--sl) + 14px);transform:translate(0,-10px) rotate(-1.2deg)}#cue.show{transform:rotate(-1.2deg)}
+  #tut{right:auto;width:min(250px,30vw);padding:7px 12px 3px}#tutStep{font-size:17px}#tutText{font-size:16px;line-height:1.15}
+  #toast,#cue,#rpTag,#rpChip,#joinChip,#banner{width:min(236px,30vw)}#banner{font-size:min(38px,4.6vw)}
   #sensPanel{max-height:calc(100% - 72px)}
 }
 </style>
@@ -581,7 +590,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
     <p>Sonst ist der Schuss ungültig: Dein Stein und alle eigenen, die er bewegt hat, kommen vom Brett.</p>
     <p>Ein Stein, der die äußere Linie berührt, ist raus.</p>
     <h3>Anzeige</h3>
-    <ul class="legend"><li><b>Zählzettel:</b> liegt rechts vorn auf dem Tisch. Der Stand hängt außerdem immer oben in der Leiste: Punkte, darunter die Steine, die noch kommen, in der Mitte Runde und Zähler, im Match auch die gewonnenen Spiele.</li><li><b>Große Zahl:</b> der Stand, wenn die Runde jetzt endete. Was auf dem Brett liegt, kann noch weggeschossen werden.</li><li><b>Kringel:</b> wer gerade vorn liegt. <b>Gelb markiert:</b> wer dran ist.</li><li><b>Kleine Zahl neben dem Namen:</b> Zähler, bei „Bis 100“ die gesammelten Punkte. <b>Striche:</b> gewonnene Spiele im Match.</li><li><b>Punkte unter dem Namen:</b> Steine, die noch zu spielen sind.</li><li><b>Loch:</b> Steine im 20er-Loch, je 20 Punkte, sicher.</li><li><b>Doppelpfeil:</b> den letzten Schuss noch einmal ansehen, in halbem Tempo. Auf zwei Handys muss der andere innerhalb von 10 Sekunden zustimmen.</li><li><b>Gesicht</b> (auf zwei Handys): dem anderen eines von sechs Gesichtern zeigen. Wer nicht dran ist, kann außerdem aufs Brett tippen; der andere sieht den Tipp.</li><li><b>Auge:</b> blendet alles aus. Das Auge oben rechts bleibt stehen und holt alles zurück.</li></ul>
+    <ul class="legend"><li><b>Zählzettel:</b> liegt rechts vorn auf dem Tisch. Der Stand hängt außerdem immer oben in der Leiste: Punkte, darunter die Steine, die noch kommen, in der Mitte, wer dran ist, dazu Runde und Zähler, im Match (Sp.) auch die gewonnenen Spiele. Die Seite, die dran ist, leuchtet in ihrer Farbe.</li><li><b>Große Zahl:</b> der Stand, wenn die Runde jetzt endete. Was auf dem Brett liegt, kann noch weggeschossen werden.</li><li><b>Kringel:</b> wer gerade vorn liegt. <b>Gelb markiert:</b> wer dran ist.</li><li><b>Kleine Zahl neben dem Namen:</b> Zähler, bei „Bis 100“ die gesammelten Punkte. <b>Striche:</b> gewonnene Spiele im Match.</li><li><b>Punkte unter dem Namen:</b> Steine, die noch zu spielen sind.</li><li><b>Loch:</b> Steine im 20er-Loch, je 20 Punkte, sicher.</li><li><b>Doppelpfeil:</b> den letzten Schuss noch einmal ansehen, in halbem Tempo. Auf zwei Handys muss der andere innerhalb von 10 Sekunden zustimmen.</li><li><b>Gesicht</b> (auf zwei Handys): dem anderen eines von sechs Gesichtern zeigen. Wer nicht dran ist, kann außerdem aufs Brett tippen; der andere sieht den Tipp.</li><li><b>Auge:</b> blendet alles aus. Das Auge oben rechts bleibt stehen und holt alles zurück.</li></ul>
     <h3>Zu zweit</h3>
     <p><b>Zwei Handys:</b> beim ersten Mal „Zu zweit spielen“ antippen und QR-Code, Link oder Code weitergeben. Danach merken sich beide Handys die Verbindung: Beide öffnen nur noch das Spiel, einer tippt auf „Zu zweit spielen“.<br><b>Ein Handy:</b> abwechselnd schnipsen und weiterreichen.</p>
     <p>Beendete Partien stehen unter „Verlauf“, nur auf diesem Handy.</p>

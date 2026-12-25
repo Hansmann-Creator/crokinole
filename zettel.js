@@ -95,11 +95,14 @@ function pultBauen(quer, w, d, f) {
   pult.geometry.dispose(); pult.geometry = new THREE.BufferGeometry(); pult.geometry.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); pult.geometry.computeVertexNormals();
 }
 /* Der angepinnte Zettel oben in der Leiste: derselbe Stand, auf das Nötigste gekürzt. */
-const pin = $('zPin');
+const pin = $('zPin'); let pinDran = -1;
 function pinne(z, u) {
-  pin.classList.toggle('ueben', !z); pin.disabled = !z;
-  pin.innerHTML = z ? [0, 1].map((s) => `<div class="i${s}${z.turn === s ? ' dran' : ''}"><b>${z.jetzt[s]}</b><i style="--n:${z.left[s]}"></i></div>`).join(`<div class="mitte"><span>${z.weg ? 'getrennt' : z.an.pin[0]}</span><span>${z.an.pin[1]}</span></div>`)
-    : [['im Loch', u[0]], ['Schüsse', u[1]], ['Serie', u[2]]].map(([n, w], i) => `<div class="${i === 1 ? 'mitte' : ''}"><b>${w}</b><small>${n}</small></div>`).join('');
+  const t = z ? z.turn : -1; pin.classList.toggle('ueben', !z); pin.classList.toggle('zug', t >= 0); pin.disabled = !z;
+  if (!z) { pinDran = -1; pin.innerHTML = [['im Loch', u[0]], ['Schüsse', u[1]], ['Serie', u[2]]].map(([n, w], i) => `<div class="${i === 1 ? 'mitte' : ''}"><b>${w}</b><small>${n}</small></div>`).join(''); return; }
+  const seite = (s) => `<div class="i${s}${t === s ? ' dran' : ''}"><b>${z.jetzt[s]}</b><i style="--n:${z.left[s]}"></i></div>`, klein = z.an.pin.join(' · ').replace('Spiele ', 'Sp. ');
+  const wer = z.weg ? 'getrennt' : t < 0 ? 'Runde aus' : z.namen[t] === 'Du' ? 'Du bist dran' : z.namen[t] + ' dran';
+  pin.innerHTML = seite(0) + `<div class="mitte"><span class="wer${t === 0 ? ' l' : t === 1 ? ' r' : ''}">${wer}</span><span class="klein" style="font-size:${Math.min(12.5, 200 / klein.length).toFixed(1)}px">${klein}</span></div>` + seite(1);
+  if (t !== pinDran) { pinDran = t; pin.classList.remove('wechsel'); if (t >= 0) { void pin.offsetWidth; pin.classList.add('wechsel'); } }
 }
 
 /* ---------- das Titelbild: die gewählte Figur füllt die Bühne zwischen Logo und Namen ---------- */

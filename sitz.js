@@ -2,7 +2,7 @@
    Zwei Handys: gegenüber sitzt die Figur, die der andere gewählt hat. Ein Handy: die Figur dessen, der gerade wartet.
    Im Menü sitzt dort die eigene Wahl, damit man sie sieht. */
 import { figur, lade, bereit, NAMEN } from './figuren.js';
-const S = window.__szene, { THREE, scene, C } = S, KANTE = -64, SEITE = 4, GROSS = 0.92, KLEIN = 0.7, $ = (i) => document.getElementById(i);
+const S = window.__szene, { THREE, scene, C } = S, KANTE = -64, SEITE = 4, GROSS = 0.92, KLEIN = 0.5, LUFT = 1.03, $ = (i) => document.getElementById(i);
 const EMO = ['winkt', 'klatscht', 'staunt', 'verlegen', 'weint', 'jubelt'], DAUER = [2.4, 2.4, 2.4, 2.6, 3.2, 2.6];
 const licht = new THREE.SpotLight(0xffe2c4, 1.5, 0, 0.42, 0.9, 0); licht.position.set(-34, 78, 40); licht.target.position.set(SEITE, 30, KANTE - 10); scene.add(licht, licht.target);
 
@@ -29,12 +29,21 @@ function besetze() {
 function nachbarn() { const L = Object.keys(NAMEN), i = L.indexOf(wahl()); lade(L[i]).then(() => Promise.all([lade(L[(i + 1) % L.length]), lade(L[(i + L.length - 1) % L.length])])).catch(() => {}); }
 function zeige(m, sek) { if (!akt) return; akt.setMood(m); bis = performance.now() + sek * 1000; }
 
-/* So gross, dass das Gesicht unter den Knöpfen am oberen Rand bleibt; gemessen im normalen Sitz, neu bei jeder Bildschirmgrösse. */
-const P3 = new THREE.Vector3(); let fuer = '';
+/* So groß wie möglich, aber der Scheitel samt Ohren, Geweih oder Mütze bleibt unter der Leiste am oberen Rand (S.view.oben).
+   Quer sitzt die Figur in der Lücke der Leiste (S.view.links bis rechts), dort reicht der Bildrand.
+   Gerechnet für den normalen Sitz, neu bei jeder Figur und jeder Bildschirmgröße; kleine Figuren bleiben klein. */
+const P3 = new THREE.Vector3(), sicht = new THREE.PerspectiveCamera(), hoehen = {}; let fuer = '';
+function hoehe() {                                // Scheitel über dem Tisch bei Größe 1, in Ruhe
+  if (hoehen[wer]) return hoehen[wer];
+  const k = akt.group.scale.x; akt.group.updateMatrixWorld(true);
+  return (hoehen[wer] = (new THREE.Box3().setFromObject(akt.group, true).max.y - S.TABLE_Y) / k);
+}
+const bild = (x, y) => { P3.set(SEITE + x, S.TABLE_Y + y, KANTE - 4).project(sicht); return { x: (P3.x + 1) / 2 * S.view.W, y: (1 - P3.y) / 2 * S.view.H }; };
 function passe() {
-  const c = S.cs, k = S.view.W + 'x' + S.view.H; if (k === fuer || Math.abs(c.fw - 0.5) > 0.02 || Math.abs(c.el - 0.3) > 0.02) return;
-  fuer = k; for (mass = GROSS; mass > KLEIN; mass -= 0.02) { P3.set(SEITE, S.TABLE_Y + 66 * mass, KANTE - 8).project(S.cam); if ((1 - P3.y) / 2 * S.view.H > 50) break; }
-  if (akt) { akt.group.scale.setScalar(mass); S.dirty(); }
+  const k = wer + S.view.W + 'x' + S.view.H; if (k === fuer) return;
+  fuer = k; S.heim(sicht); const h = hoehe() * LUFT;
+  for (mass = GROSS; mass > KLEIN; mass -= 0.01) { if (bild(0, h * mass).y > (bild(-24 * mass, h * mass).x > S.view.links && bild(24 * mass, h * mass).x < S.view.rechts ? 4 : S.view.oben + 3)) break; }
+  akt.group.scale.setScalar(mass); S.dirty();
 }
 
 /* ---------- die Hand am Stein ---------- */
