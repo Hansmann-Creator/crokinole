@@ -66,7 +66,7 @@ export function sammelfigur(THREE, wer, farbe, M) {
   }, 7, 0.46);
   // Strickbild: 12 mal 12 Maschen in zwei Farben
   const norweger = () => { const a = Farb(A.wolle).convertLinearToSRGB(), b = Farb(A.bund).convertLinearToSRGB(); return relief(512, 512, (u, v) => masche(u * 12, v * 12), 5, 0.42, (u, v) => (A.bild[Math.floor(v * 12)][Math.floor(u * 12)] === '#' ? b : a)); };
-  const wolle = (col, r, nx = 1, ny = 1) => { const t = { map: r.map.clone(), normalMap: r.normalMap.clone() }; for (const k in t) { t[k].repeat.set(nx, ny); t[k].needsUpdate = true; } return phys({ color: col, ...t, normalScale: new THREE.Vector2(1, 1), roughness: 0.92, specularIntensity: 0.35, sheen: 0.7, sheenRoughness: 0.5, sheenColor: Farb(col).lerp(Farb('#fff'), 0.35) }); };
+  const wolle = (col, r, nx = 1, ny = 1) => { const t = { map: r.map.clone(), normalMap: r.normalMap.clone() }; for (const k in t) { t[k].repeat.set(nx, ny); t[k].needsUpdate = true; } return phys({ color: col, ...t, normalScale: new THREE.Vector2(0.7, 0.7), roughness: 0.92, specularIntensity: 0.35, sheen: 0.7, sheenRoughness: 0.5, sheenColor: Farb(col).lerp(Farb('#fff'), 0.35) }); };
   const team = (m) => { teamM.push(m); return m; };
   const samt = phys({ color: '#ffffff', vertexColors: true, roughness: 0.95, specularIntensity: 0.18, sheen: 1, sheenRoughness: 0.32, sheenColor: Farb('#e0483f') });
   const gold = new THREE.MeshStandardMaterial({ color: 0xe6b04a, metalness: 0.95, roughness: 0.26, envMapIntensity: 2.6 });

@@ -79,7 +79,7 @@ export function backofen(renderer, scene, { C, TABLE_Y, TISCH, lampe }) {
 export function nachbild(renderer, { RDISC, HDISC, HFOKUS }) {
   const H = THREE.HalfFloatType, rt = (o) => new THREE.WebGLRenderTarget(4, 4, Object.assign({ type: H, depthBuffer: false, generateMipmaps: false }, o));
   const bild = rt({ depthBuffer: true, samples: 4 }); bild.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
-  const ao = rt({ type: THREE.UnsignedByteType }), ao2 = rt({ type: THREE.UnsignedByteType }), weich = rt(), g1 = rt(), g2 = rt(), g3 = rt(), g4 = rt();
+  const ao = rt({ type: THREE.UnsignedByteType }), ao2 = rt({ type: THREE.UnsignedByteType }), weich = rt(), ende = rt({ type: THREE.UnsignedByteType }), g1 = rt(), g2 = rt(), g3 = rt(), g4 = rt();
   const uPI = { value: new THREE.Matrix4() }, uP = { value: new THREE.Matrix4() }, tD = { value: bild.depthTexture }, tB = { value: bild.texture }, uPx = { value: new THREE.Vector2() }, uFok = { value: new THREE.Vector3(150, 300, 12) };
   const LIES = 'varying vec2 vUv; uniform highp sampler2D tD; uniform mat4 uPI;\nvec3 ort(vec2 uv){ vec4 q = uPI * vec4(vec3(uv, texture2D(tD, uv).r) * 2. - 1., 1.); return q.xyz / q.w; }\n';
   const HEIL = 'vec3 heil(vec3 c){ return vec3(c.r > 0. ? min(c.r, 60.) : 0., c.g > 0. ? min(c.g, 60.) : 0., c.b > 0. ? min(c.b, 60.) : 0.); }\n';      // a single broken pixel (not a number) must not spread through the blurs
@@ -114,7 +114,7 @@ export function nachbild(renderer, { RDISC, HDISC, HFOKUS }) {
   /* The last step also blurs running discs. For every pixel near one: how much of the time the shutter was open did the
      disc cover it? The path is followed on the board itself, so the streak lies flat on the wood, in true perspective. */
   const uVP = { value: new THREE.Matrix4() }, uVPI = { value: new THREE.Matrix4() }, uN = { value: 0 }, uC = { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uW = { value: [0, 1, 2, 3].map(() => new THREE.Vector2()) }, uStufe = { value: 2 };
-  const mEnde = pass({ tB, tA: { value: ao2.texture }, tW: { value: weich.texture }, tG: { value: g1.texture }, uVP, uVPI, uN, uC, uW, uStufe, uZ: { value: 0 } }, HEIL + GLATT + `varying vec2 vUv; uniform sampler2D tB, tA, tW, tG; uniform mat4 uVP, uVPI; uniform int uN; uniform vec3 uC[4]; uniform vec2 uW[4]; uniform float uStufe, uZ;
+  const mEnde = pass({ toneMappingExposure: { value: 1 }, tB, tA: { value: ao2.texture }, tW: { value: weich.texture }, tG: { value: g1.texture }, uVP, uVPI, uN, uC, uW, uStufe }, '#include <tonemapping_pars_fragment>\n' + HEIL + GLATT + `varying vec2 vUv; uniform sampler2D tB, tA, tW, tG; uniform mat4 uVP, uVPI; uniform int uN; uniform vec3 uC[4]; uniform vec2 uW[4]; uniform float uStufe;
     vec3 roh(vec2 uv){ vec4 t = texture2D(tB, uv); vec3 c = heil(t.rgb); if (uStufe > 1.5) { float a = texture2D(tA, uv).r; c *= mix(vec3(a) * vec3(1., .93, .86) , vec3(1.), a); vec4 w = texture2D(tW, uv); w *= glatt(t); c = c * (1. - w.a) + w.rgb; } return c; }
     vec2 bei(vec3 p){ vec4 q = uVP * vec4(p, 1.); return q.xy / q.w * .5 + .5; }
     void main(){
@@ -130,15 +130,25 @@ export function nachbild(renderer, { RDISC, HDISC, HFOKUS }) {
         }
       }
       if (uStufe > .5) c += texture2D(tG, vUv).rgb * .2;
-      gl_FragColor = vec4(max(c, 0.), 1.);
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
-      gl_FragColor.rgb += (fract(52.9829 * fract(dot(gl_FragCoord.xy + uZ, vec2(.06711056, .00583715)))) - .5) * .012;
-    }`, { toneMapped: true });
+      gl_FragColor = sRGBTransferOETF(vec4(ACESFilmicToneMapping(max(c, 0.)), 1.));
+    }`);
+  /* Last of all, on the finished colours: edges that move by less than a pixel per frame would jump from step to step.
+     Here every edge is smoothed along its own direction, so ears, curls and glasses glide. A little grain hides banding. */
+  const mKante = pass({ tE: { value: ende.texture }, uPx, uZ: { value: 0 } }, `varying vec2 vUv; uniform sampler2D tE; uniform vec2 uPx; uniform float uZ;
+    vec3 f(vec2 o){ return texture2D(tE, vUv + o).rgb; } float h(vec3 c){ return dot(c, vec3(.299, .587, .114)); }
+    void main(){
+      vec2 e = uPx * .5; vec3 m = f(vec2(0.)); float hm = h(m), a = h(f(-e)), b = h(f(vec2(e.x, -e.y))), c = h(f(vec2(-e.x, e.y))), d = h(f(e));
+      float lo = min(hm, min(min(a, b), min(c, d))), hi = max(hm, max(max(a, b), max(c, d)));
+      if (hi - lo > max(.02, hi * .06)) {
+        vec2 r = vec2(-((a + b) - (c + d)), (a + c) - (b + d)); r = clamp(r / (min(abs(r.x), abs(r.y)) + max((a + b + c + d) * .03, .008)), -8., 8.) * e;
+        vec3 k = .5 * (f(r * (1. / 3. - .5)) + f(r * (2. / 3. - .5))), l = k * .5 + .25 * (f(r * -.5) + f(r * .5)); float hl = h(l); m = hl < lo || hl > hi ? k : l;
+      }
+      gl_FragColor = vec4(m + (fract(52.9829 * fract(dot(gl_FragCoord.xy + uZ, vec2(.06711056, .00583715)))) - .5) * .012, 1.);
+    }`);
   const gr = new THREE.Vector2(), alt = new THREE.Vector2(), sw = new THREE.Vector3(); let kaputt = false, geprueft = 0, ka = 0;
   function groesse() {
     renderer.getDrawingBufferSize(gr); if (gr.equals(alt)) return; alt.copy(gr); const s = (t, k) => t.setSize(Math.max(2, Math.ceil(gr.x / k)), Math.max(2, Math.ceil(gr.y / k)));
-    s(bild, 1); s(ao, 2); s(ao2, 2); s(weich, 2); s(g1, 4); s(g2, 8); s(g3, 16); s(g4, 32); uPx.value.set(2 / gr.x, 2 / gr.y);
+    s(bild, 1); s(ao, 2); s(ao2, 2); s(weich, 2); s(ende, 1); s(g1, 4); s(g2, 8); s(g3, 16); s(g4, 32); uPx.value.set(2 / gr.x, 2 / gr.y);
   }
   return {
     stufe: 2,                                    // 2 everything, 1 without ambient occlusion and lens, 0 only the bare picture
@@ -151,7 +161,7 @@ export function nachbild(renderer, { RDISC, HDISC, HFOKUS }) {
       uP.value.copy(cam.projectionMatrix); uPI.value.copy(cam.projectionMatrixInverse); uVP.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); uVPI.value.copy(uVP.value).invert();
       let n = 0; const schnell = [];
       for (const m of laeufer) { const p = m.userData.vorher; if (p && m.visible) { let x = m.position.x - p.x, z = m.position.z - p.z, l = Math.hypot(x, z); if (l > 0.12 && l < 14 && Math.abs(m.position.y - p.y) < 0.4) { const k = 0.85 * Math.min(1, 5 / l); schnell.push([l, m.position, x * k, z * k]); } p.copy(m.position); } else m.userData.vorher = m.position.clone(); }
-      schnell.sort((a, b) => b[0] - a[0]); for (const s of schnell.slice(0, 4)) { uC.value[n].copy(s[1]); uW.value[n].set(s[2], s[3]); n++; } uN.value = n; uStufe.value = this.stufe; mEnde.uniforms.uZ.value = (ka = (ka + 1) % 8) * 5.588;
+      schnell.sort((a, b) => b[0] - a[0]); for (const s of schnell.slice(0, 4)) { uC.value[n].copy(s[1]); uW.value[n].set(s[2], s[3]); n++; } uN.value = n; uStufe.value = this.stufe; mKante.uniforms.uZ.value = (ka = (ka + 1) % 8) * 5.588;
       const auto = renderer.autoClear; renderer.autoClear = false;
       if (this.stufe > 1) {
         zeichne(renderer, mAO, ao); zeichne(renderer, mAO2, ao2);
@@ -161,7 +171,7 @@ export function nachbild(renderer, { RDISC, HDISC, HFOKUS }) {
         const r = (q, z, s) => { uQ.value = q.texture; uQp.value.set(1 / q.width, 1 / q.height); uSchw.value = s; zeichne(renderer, mRunter, z); }, h = (q, z) => { uQ.value = q.texture; uQp.value.set(1 / q.width, 1 / q.height); zeichne(renderer, mHoch, z); };
         r(bild, g1, 1.7); r(g1, g2, 0); r(g2, g3, 0); r(g3, g4, 0); h(g4, g3); h(g3, g2); h(g2, g1);
       }
-      zeichne(renderer, mEnde, null); renderer.autoClear = auto;
+      mEnde.uniforms.toneMappingExposure.value = renderer.toneMappingExposure; zeichne(renderer, mEnde, ende); zeichne(renderer, mKante, null); renderer.autoClear = auto;
       if (geprueft < 2) {                        // a graphics chip that cannot do this shows black: then draw the plain way
         geprueft++; const gl = renderer.getContext(), b = new Uint8Array(4 * 9); gl.readPixels((gr.x / 2) | 0, (gr.y / 2) | 0, 3, 3, gl.RGBA, gl.UNSIGNED_BYTE, b);
         let sum = 0; for (let i = 0; i < 36; i++) if (i % 4 < 3) sum += b[i]; if (sum === 0) { kaputt = true; this.zeichne(scene, cam, dt, laeufer); }

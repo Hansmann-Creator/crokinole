@@ -28,7 +28,7 @@ export function fell(THREE, geo, { lagen = 10, laenge = 2.2, dichte = 2.9, kamm 
       float hs(vec3 p) { p = fract(p * .3183099 + vec3(.1, .27, .53)); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
       vec3 q = vB * uD, c = floor(q), e = fract(q) - .5; e += (vec3(hs(c), hs(c + 7.1), hs(c + 3.7)) - .5) * .5; float lg = .45 + .55 * hs(c + 1.3), br = .66 * (1. - vH / lg);
-      float weit = smoothstep(.6, 1.6, 1.1 * max(length(dFdx(q)), length(dFdy(q)))), w = .09 + .3 * weit, deck = vH > lg ? 0. : smoothstep(br + w, br - w, length(e));      // aus der Ferne verschmelzen die Haare
+      float weit = smoothstep(.4, 1.15, 1.1 * max(length(dFdx(q)), length(dFdy(q)))), w = .09 + .3 * weit, deck = vH > lg ? 0. : smoothstep(br + w, br - w, length(e));      // aus der Ferne verschmelzen die Haare
       float frei = max(0., 1. - vH); deck = mix(deck, .75 * frei * frei, weit); if (vF < .1) deck = 0.; if (!(deck >= .1)) discard; diffuseColor.a = deck;
       float tief = smoothstep(.0, .35, vF); diffuseColor.rgb *= mix(1., mix(uT, 1.14, pow(clamp(vH, 0., 1.), .7)), tief) * mix(1., .88 + .24 * hs(c + 5.9), 1. - weit);`);
   };
