@@ -1,12 +1,12 @@
 /* Modellierte Teile der Figuren: entpackt die Netze aus modell-*.js (erzeugt in werkstatt/figuren) und zieht ihnen ein Fell über.
    Das Fell besteht aus mehreren hauchdünnen Schalen übereinander, aus denen Haare ausgestanzt sind; jede Schale ist eine Instanz desselben Netzes. */
 const bytes = (s) => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a.buffer; };
-export function netz(THREE, d, spiegel = false) {
+export function netz(THREE, d, spiegel = false, tief = 0.35) {
   const g = new THREE.BufferGeometry(), q = new Uint16Array(bytes(d.p)), nn = new Int8Array(bytes(d.n)), c8 = new Uint8Array(bytes(d.c)), t = new Uint16Array(bytes(d.t)), n = d.v, P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3), K = new THREE.Color(), m = spiegel ? -1 : 1;
   for (let i = 0; i < n; i++) {
     for (let k = 0; k < 3; k++) { P[i * 3 + k] = d.lo[k] + q[i * 3 + k] / 65535 * (d.hi[k] - d.lo[k]); N[i * 3 + k] = nn[i * 3 + k] / 127; }
     P[i * 3] *= m; N[i * 3] *= m;
-    const ao = 0.35 + 0.65 * c8[i * 4 + 3] / 255; K.setRGB(c8[i * 4] / 255, c8[i * 4 + 1] / 255, c8[i * 4 + 2] / 255, THREE.SRGBColorSpace);
+    const ao = tief + (1 - tief) * c8[i * 4 + 3] / 255; K.setRGB(c8[i * 4] / 255, c8[i * 4 + 1] / 255, c8[i * 4 + 2] / 255, THREE.SRGBColorSpace);
     C[i * 3] = K.r * ao ** 0.8; C[i * 3 + 1] = K.g * ao; C[i * 3 + 2] = K.b * ao ** 1.1;      // in den Falten wird es wärmer, nicht nur dunkler
   }
   if (spiegel) for (let i = 0; i < t.length; i += 3) { const a = t[i]; t[i] = t[i + 1]; t[i + 1] = a; }

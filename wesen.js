@@ -9,6 +9,7 @@ const { sin, cos, abs, exp, max, min, floor, PI } = Math;
 const puls = (t, lang, dauer) => { const u = (t % lang) / dauer; return u < 1 ? sin(u * PI) : 0; };              // alle lang Sekunden ein Schwung
 const ruck = (t, n) => { const z = sin(floor(t) * 127.1 + n * 311.7) * 43758.5; return (z - floor(z)) * 2 - 1; };      // Zufall, der einen Takt lang steht
 const rampe = (a, b, x) => { const u = max(0, min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+const patsch = (c, s, tempo, weit) => { c.d = [s * weit * abs(sin(c.T * tempo)), 0, 0]; };                      // Hände auseinander und wieder aneinander
 const leer = [0, 0, 0, 0], reihe = (q, d = leer) => [q, q, q, q, d];
 
 export const WESEN = {
@@ -18,7 +19,7 @@ export const WESEN = {
     haltung: { ruhe: reihe([0, 0.12, 0.25, 0.2]), offen: [[-0.2, -0.05, 0.05, 0], [-0.07, -0.08, 0.05, 0], [0.07, -0.08, 0.05, 0], [0.2, -0.05, 0.05, 0], leer], flach: reihe([0, 0, 0.05, 0]), faust: reihe([0, 0.9, 0.9, 0.5]), zeigt: reihe([0, 0.35, 0.3, 0.2]), greift: reihe([0, 0.55, 0.5, 0.3]), lauert: reihe([0, 0.5, 0.55, 0.35]), spannt: reihe([0, 0.75, 0.8, 0.5]), schnippt: reihe([0, 0.1, 0.1, 0]) },
     griff: { finger: 1, dick: 1.6, neig: [-0.5, -0.42], von: 20, hieb: [5.5, 3.2, 4.5, 0.5], pol: [1, 0.55, -0.2], hub: 0.6 },
     leib(c, B) {
-      const a = sin(c.t * 0.95); B.s = 1 + 0.008 * a; B.y = 0.3 * a; B.rz = 0.022 * sin(c.t * 0.42); B.x = 0.6 * sin(c.t * 0.42); B.rx = 0.05 + (0.26 + 0.12 * c.tief) * c.nah; B.x += c.x * (0.26 + 0.1 * c.tief) * c.nah; B.ry = (-c.seite * 0.12 + c.x * 0.006) * c.nah; B.z = 3 * c.nah; B.y -= 2 * c.tief; B.nx = 0.1 * c.tief; B.nz = -c.seite * 0.1 * c.tief;
+      const a = sin(c.t * 0.95); B.s = 1 + 0.008 * a; B.y = 0.3 * a; B.rz = 0.022 * sin(c.t * 0.42); B.x = 0.6 * sin(c.t * 0.42); B.rx = 0.05 + (0.26 + 0.12 * c.tief) * c.nah; B.x += c.x * (0.26 + 0.1 * c.tief) * c.nah; B.ry = (-c.seite * 0.12 + c.x * 0.006) * c.nah; B.z = 3 * c.nah; B.y -= 2 * c.tief; B.nx = -0.14 * c.tief; B.nz = -c.seite * 0.1 * c.tief;
       B.ry += c.seite * 0.2 * c.holt - c.seite * 0.24 * c.schuss; B.rx += 0.08 * c.schuss;                         // beim Hieb geht der ganze Oberkörper mit
       B.x += c.ux * 0.75; B.rz -= c.ux * 0.012; B.y += c.uy * 0.9; B.rx += c.uz * 0.018; B.z += c.uz * 0.35; B.ny = c.ux * 0.012;
       const sch = c.nah < 0.1 && c.mood === 'ruhig' ? puls(c.t, 13, 1.5) : 0; B.nz += 0.08 * sch * sin(c.t * 15); B.ny += 0.1 * sch * sin(c.t * 15 + 1);      // ab und zu schüttelt er sich
@@ -40,10 +41,10 @@ export const WESEN = {
       jubelt: (s, c, T, K) => { K([s * (31 + 2 * sin(c.T * 8.4)), 52, -2], [s * 0.35, 1, 0.15], [0, 0.1, -1], [s, -0.5, -0.2]); return 'offen'; },
       autsch: (s, c, T, K) => { if (s < 0) { T([-17, 3.6, 10], [0.7, 0, 0.6], [0, 1, 0], [-1, 0.2, -0.3]); return 'flach'; } K([5, 45, 16], [-0.75, 0.6, -0.25], [0.3, 0.3, 1], [1, -0.4, 0.3]); return 'flach'; },      // Pranke vors Gesicht
       winkt: (s, c, T, K) => { if (s > 0) return WESEN.baer.pose.ruhig(s, { t: 0 }, T, K); const w = sin(c.T * 5.2) * 0.42; K([-33 + w * 7, 37, 5], [w - 0.1, 1, 0.15], [0, 0.1, -1], [-1, -0.7, 0]); return 'offen'; },
-      klatscht: (s, c, T, K) => { const a = abs(sin(c.T * 4.5)); K([s * (3.4 + a * 14), 22, 17], [-s * 0.1, 0.55, 0.8], [s, 0, 0], [s, -0.3, -0.2]); return 'flach'; },
+      klatscht: (s, c, T, K) => { patsch(c, s, 4.5, 15); K([s * 3.2, 23, 17], [-s * 0.1, 0.55, 0.8], [s, 0, 0], [s, -0.3, -0.2]); return 'flach'; },
       staunt: (s, c, T, K) => { K([s * 11, 17, 12], [-s * 0.8, 0.45, 0], [0, 0.1, 1], [s, 0, -0.3]); return 'offen'; },      // hält sich den Bauch
       verlegen: (s, c, T, K) => { if (s < 0) return WESEN.baer.pose.autsch(-1, c, T, K); K([19, 47 + 1.4 * sin(c.T * 6), -13], [-0.8, 0.5, -0.1], [0.5, 0.5, -0.6], [1, 0.2, 0.2]); return 'greift'; },
-      weint: (s, c, T, K) => { K([s * 8, 43 + 0.8 * sin(c.T * 6.5), 15], [-s * 0.6, 0.75, -0.2], [s * 0.25, 0.25, 1], [s, -0.5, 0.2]); return 'faust'; }
+      weint: (s, c, T, K) => { const auf = rampe(1.1, 1.5, c.T) * (1 - rampe(2.2, 2.6, c.T)); K([s * (8 + 5 * auf), 43 + 0.8 * sin(c.T * 6.5) - 15 * auf, 15 + 2 * auf], [-s * 0.6, 0.75, -0.2], [s * 0.25, 0.25, 1], [s, -0.5, 0.2]); return 'faust'; }
     },
     lauert: (c, P, H) => { P.addScaledVector(H, -0.5 * max(0, sin(c.t * 1.3)) ** 4); },
     ohr: (c, q, i) => { const h = { autsch: 0.4, schade: 0.4, weint: 0.7, verlegen: 0.5, staunt: -0.25, zielt: -0.1 }[c.mood] || 0, z = puls(c.t + (q.s > 0 ? 0 : 3.1), 7.3, 0.4); return [-h * 0.5 + 0.25 * z, -q.s * (h * 0.5 + 0.15 * z)]; }
@@ -77,9 +78,9 @@ export const WESEN = {
       jubelt: (s, c, T, K) => { K([s * (16 + 3 * sin(c.T * 12.4)), 32, -1], [s * 0.4, 1, 0.1], [0, 0.1, -1], [s, -0.6, 0]); return 'offen'; },
       autsch: (s, c, T, K) => { K([s * 10.6, 26, 3], [-s * 0.3, 1, -0.1], [s, 0.2, 0.2], [s, -0.6, 0.2]); return 'flach'; },
       winkt: (s, c, T, K) => { const w = sin(c.T * 17 + s); K([s * (13 + w * 2.4), 27, 5], [s * (0.2 + 0.3 * w), 1, 0.2], [0, 0.1, -1], [s, -0.7, 0]); return 'offen'; },      // winkt mit beiden
-      klatscht: (s, c, T, K) => { const a = abs(sin(c.T * 15)); K([s * (1.8 + a * 3.6), 16, 9], [-s * 0.1, 0.8, 0.5], [s, 0, 0], [s, -0.6, -0.2]); return 'flach'; },
-      staunt: (s, c, T, K) => { K([s * 3.6, 18.4, 11.4], [-s * 0.35, 0.9, -0.1], [s * 0.3, 0.1, 1], [s, -0.7, 0.1]); return 'ruhe'; },      // Pfoten vor den Mund
-      verlegen: (s, c, T, K) => { if (s > 0) { K([9.6, 30 + sin(c.T * 5), 5], [-0.3, 0.8, 0.3], [0.8, 0, 0.5], [1, -0.4, 0.2]); return 'faust'; } K([-4, 12, 5], [0.4, -0.6, 0.5], [0, 0.5, 0.8], [-1, -0.5, 0]); return 'ruhe'; },      // zieht sich ein Ohr herunter
+      klatscht: (s, c, T, K) => { patsch(c, s, 11, 4.6); K([s * 1.5, 14.6, 10.5], [-s * 0.1, 0.8, 0.5], [s, 0, 0], [s, -0.6, -0.2]); return 'flach'; },
+      staunt: (s, c, T, K) => { c.d = [0, 0.35 * sin(c.T * 21), 0]; K([s * 3.4, 17.2, 13.4], [-s * 0.35, 0.9, -0.1], [s * 0.3, 0.1, 1], [s, -0.7, 0.1]); return 'ruhe'; },      // Pfoten vor den Mund
+      verlegen: (s, c, T, K) => { if (s > 0) { K([1.8, 27 + 1.2 * sin(c.T * 5), 12.5], [-0.55, 0.8, 0.05], [0.3, 0, 0.9], [1, -0.4, 0.2]); return 'faust'; } K([-4, 12, 5], [0.4, -0.6, 0.5], [0, 0.5, 0.8], [-1, -0.5, 0]); return 'ruhe'; },      // zieht sich ein Ohr herunter
       weint: (s, c, T, K) => { K([s * (6.4 + 0.8 * sin(c.T * 13 + s)), 26.5, 9], [-s * 0.6, 0.8, -0.1], [s * 0.4, 0.2, 0.9], [s, -0.7, 0.2]); return 'faust'; }
     },
     lauert: (c, P, H, a) => { P.y += 0.35 * max(0, sin(c.t * 9 + a.s * 1.6)) * (sin(c.t * 1.7) > 0.4 ? 1 : 0); },      // trippelt
@@ -120,10 +121,10 @@ export const WESEN = {
       jubelt: (s, c, T, K) => { const w = sin(c.T * 9) * s; K([s * 17, 36 + 8 * w, 5], [-s * 0.25, 1, 0.1], [s * 0.4, 0, -0.9], [s, -0.8, 0]); return 'faust'; },      // abwechselnd die Fäuste hoch
       autsch: (s, c, T, K) => { K([s * 10.5, 49, -2], [-s * 0.4, 0.75, -0.35], [s * 0.7, 0.4, 0.4], [s, -0.2, 0.2]); return 'greift'; },      // zieht sich die Ohren herunter
       winkt: (s, c, T, K) => { if (s < 0) { const w = rampe(0.25, 0.6, (c.T * 0.9) % 1.5) * (1 - rampe(1.0, 1.4, (c.T * 0.9) % 1.5)); K([-13 - 9 * w, 48 - 2 * w, 7 + 7 * w], [0.45 - 0.6 * w, 0.95, 0.1], [-0.5, 0.1, 0.8 - 1.2 * w], [-1, -0.5, 0]); return 'flach'; } return WESEN.fuchs.pose.ruhig(s, { t: 0 }, T, K); },      // grüsst mit zwei Fingern von der Stirn
-      klatscht: (s, c, T, K) => { const a = abs(sin(c.T * 11)); K([-13 + s * (1.6 + a * 4), 27, 12], [-s * 0.1, 0.9, 0.3], [s, 0, 0], [s, -0.6, -0.2]); return 'flach'; },
-      staunt: (s, c, T, K) => { K([s * 15, 32, 9], [s * 0.2, 1, -0.05], [0, 0.05, -1], [s, -0.7, 0]); return 'offen'; },
+      klatscht: (s, c, T, K) => { patsch(c, s, 8.5, 6.5); K([-13 + s * 1.2, 27, 12], [-s * 0.1, 0.9, 0.3], [s, 0, 0], [s, -0.6, -0.2]); return 'flach'; },
+      staunt: (s, c, T, K) => { c.d = [0.4 * sin(c.T * 24 + s) * exp(-c.T), 0, 0]; K([s * 15, 32, 9], [s * 0.2, 1, -0.05], [0, 0.05, -1], [s, -0.7, 0]); return 'offen'; },
       verlegen: (s, c, T, K) => { if (s > 0) { K([4 + sin(c.T * 4), 27.5, 6 + 1.2 * sin(c.T * 4)], [-0.85, 0.25, 0.1], [0.2, 0.4, 0.9], [1, -0.4, 0]); return 'zeigt'; } T([-10, 1.6, 11], [0.8, 0, 0.6], [0, 1, 0], [-1, 0, -0.3]); return 'ruhe'; },      // zupft am Schal
-      weint: (s, c, T, K) => { K([s * 6.4, 38 + 0.6 * sin(c.T * 8), 14.5], [-s * 0.7, 0.6, -0.35], [s * 0.4, 0.4, 0.8], [s, -0.6, 0.2]); return 'flach'; }
+      weint: (s, c, T, K) => { const auf = rampe(1.2, 1.45, c.T) * (1 - rampe(2.3, 2.6, c.T)); K([s * (6.4 + 3 * auf), 38 + 0.6 * sin(c.T * 8) - 10 * auf, 14.5], [-s * 0.7, 0.6, -0.35], [s * 0.4, 0.4, 0.8], [s, -0.6, 0.2]); return 'flach'; }
     },
     lauert: (c, P, H) => { const u = (c.t * 0.8) % 1, m = u > 0.55 && u < 0.63 || u > 0.7 && u < 0.78 ? 1 : 0; P.addScaledVector(H, -0.7 * m); return m; },      // zweimal kurz angetäuscht
     ohr: (c, q, i) => { const m = c.mood, h = { autsch: 0.8, schade: 0.6, weint: 0.9, verlegen: 0.5, staunt: -0.2, jubelt: -0.1 }[m] || 0, z = 0.35 * max(0, ruck(c.t * 1.3 + q.s * 0.25, 7 + q.s) - 0.6); return [-h * 0.35 - 0.3 * c.tief, -q.s * (h * 0.7 + z + 0.1 * c.tief)]; },
@@ -133,7 +134,7 @@ export const WESEN = {
   /* Minka: Haltung über alles. Fliessend, sparsam, beleidigt; schlägt aus dem Stand zu. */
   katze: {
     feder: { leib: [4.6, 1], kopf: [5.5, 1], arm: [7, 0.95], blick: [6, 1], ohr: [18, 0.5, 0.003], schwanz: [5, 0.7, 0.012], um: 4 }, teilung: [0.2, 0.3, 0.5], halsteilung: [0.35, 0.3], gerade: 0.9, dreht: [0.7, 0.45], zielauge: 0, blinzelt: [7.5, 0.7], auflage: 1.5,
-    lid: { zielt: [-0.5, 0.42], jubelt: [-0.2, 0.36], klatscht: [-0.3, 0.45], verlegen: [0.2, 0.2], autsch: [-0.26, 0.6] },
+    lid: { zielt: [-0.6, 0.46], jubelt: [-0.2, 0.36], klatscht: [-0.3, 0.45], verlegen: [0.2, 0.2], autsch: [-0.26, 0.6] },
     haltung: { ruhe: reihe([0, 0.15, 0.3, 0.2]), offen: [[-0.25, -0.1, 0, 0], [-0.08, -0.1, 0, 0], [0.08, -0.1, 0, 0], [0.25, -0.1, 0, 0], leer], flach: reihe([0, 0, 0.1, 0]), faust: reihe([0, 0.8, 0.9, 0.5]), zeigt: reihe([0, 0.25, 0.2, 0.1]), greift: reihe([0, 0.45, 0.45, 0.2]), lauert: reihe([0, 0.4, 0.4, 0.2]), spannt: reihe([0, 0.7, 0.7, 0.4]), schnippt: reihe([0, -0.1, 0, 0]) },
     griff: { finger: 1, dick: 1.3, neig: [-0.9, -0.62], von: 10, hieb: [2.2, 5.2, 4.6, 1.0], pol: [1, 0.35, -0.5], hub: 0.5 },
     leib(c, B) {
@@ -147,7 +148,7 @@ export const WESEN = {
       jubelt(c, B) { const w = sin(c.T * 3.2); B.y += 3; B.s += 0.06; B.rz += 0.13 * w; B.nz -= 0.16 * w; B.nx -= 0.14; },
       autsch(c, B) { B.ry -= 0.5; B.ny -= 0.5; B.nx -= 0.26; B.y += 1; },                            // dreht sich beleidigt weg
       winkt(c, B) { B.nz -= 0.14; B.y += 1; },
-      klatscht(c, B) { B.rz += 0.05 * sin(c.T * 8); B.nx += 0.08; B.y += 1; },
+      klatscht(c, B) { B.nx -= 0.16; B.nz -= 0.12; B.ny -= 0.14; B.y += 2; },
       staunt(c, B) { B.y += 7; B.s += 0.1; B.rx += 0.18; B.nx -= 0.2; B.z -= 3; B.x += 0.2 * sin(c.T * 40) * exp(-c.T * 1.5); },      // Katzenbuckel
       verlegen(c, B) { B.nz += 0.26 + 0.05 * sin(c.T * 6); B.nx += 0.2; B.ny -= 0.2; },
       weint(c, B) { B.rx += 0.42; B.nx += 0.12; B.y -= 7; B.z += 5; B.nz += 0.1 * sin(c.T * 1.4); }
@@ -158,7 +159,7 @@ export const WESEN = {
       jubelt: (s, c, T, K) => { const w = max(0, sin(c.T * 3.2) * s); K([s * (13 + 3 * w), 28 + 20 * w, 5], [s * 0.15, 1, 0.15 + 0.4 * (1 - w)], [0, 0.1, -1], [s, -0.7, 0]); return w > 0.5 ? 'offen' : 'greift'; },
       autsch: (s, c, T) => { T([s * -2.4, 1.6 + (s > 0 ? 1.4 : 0), 9.5], [-s * 1, 0, 0.35], [0, 1, 0], [s, 0.1, -0.5]); return 'ruhe'; },      // verschränkte Pfoten
       winkt: (s, c, T, K) => { if (s > 0) return WESEN.katze.pose.ruhig(s, { t: 0 }, T, K); const w = 0.5 + 0.5 * sin(c.T * 6); K([-14, 36, 6], [0.05, 1 - 1.1 * w, 0.25 + 0.8 * w], [0, 0.25 + 0.75 * w, -1 + 0.6 * w], [-1, -0.7, 0]); return 'greift'; },      // Winkekatze: nur das Handgelenk
-      klatscht: (s, c, T) => { const a = max(0, sin(c.T * 8 + (s > 0 ? PI : 0))); T([s * 6.5, 1.5 + 6 * a, 12], [0, -0.05 + 0.4 * a, 1], [0, 1, 0], [s, 0.1, -0.6]); return 'flach'; },      // trommelt mit den Pfoten auf den Tisch
+      klatscht: (s, c, T, K) => { patsch(c, s, 4.2, 4.2); K([5 + s * 1.4, 20, 11.5], [-s * 0.12 + 0.1, 0.95, 0.25], [s, 0, 0], [s, -0.6, -0.2]); return 'flach'; },      // vornehmer Beifall neben dem Kinn
       staunt: (s, c, T) => { T([s * 7, 1.5, 6], [s * 0.12, -0.05, 1], [0, 1, 0], [s, 0.2, -0.7]); return 'offen'; },
       verlegen: (s, c, T, K) => { if (s < 0) { T([-3.3, 1.5, 10.5], [0, -0.05, 1], [0, 1, 0], [-0.7, 0, -0.7]); return 'ruhe'; } const w = sin(c.T * 6); K([9.5 - 1.2 * w, 41 + 4 * w, 7 + 0.8 * w], [-0.6, 0.75, 0.1], [0.5, 0.2, 0.8], [1, -0.5, 0.2]); return 'greift'; },      // fährt sich über Ohr und Gesicht
       weint: (s, c, T) => { T([s * 6.5, 1.5, 19], [-s * 0.8, -0.05, 0.6], [0, 1, 0], [s, 0.1, -0.4]); return 'ruhe'; }      // legt den Kopf auf die Pfoten
@@ -175,7 +176,7 @@ export const WESEN = {
     griff: { finger: 2, dick: 1.95, neig: [-0.62, -0.34], von: 15, hieb: [6, 1.6, 5, 0.3], pol: [1, 0.7, -0.2], hub: 0.5 },
     leib(c, B) {
       const k = sin(c.t * 3.4) * (sin(c.t * 0.4) > -0.2 ? 1 : 0) * (c.mood === 'ruhig' ? 1 : 0); B.nx = 0.05 + 0.02 * k; B.nz = 0.035 * cos(c.t * 3.4) * (k ? 1 : 0) + 0.05 * sin(c.t * 0.37); B.ny = 0.12 * sin(c.t * 0.29); B.y = 0.25 * sin(c.t * 1.2); B.x = 0.8 * sin(c.t * 0.37);      // kaut vor sich hin
-      B.x += c.x * 0.3 * c.nah; B.z = 2 * c.nah; B.rx = 0.2 * c.nah; B.nx += 0.18 * c.nah + 0.42 * c.tief; B.y -= 3 * c.tief; B.ny += c.x * 0.012 * c.tief; B.nz -= c.seite * 0.26 * c.tief; B.ry = -c.seite * 0.14 * c.nah;      // peilt mit dem Kopf dicht über dem Tisch
+      B.x += c.x * 0.3 * c.nah; B.z = 2 * c.nah; B.rx = 0.2 * c.nah; B.nx += 0.12 * c.nah + 0.2 * c.tief; B.y -= 3 * c.tief; B.ny += c.x * 0.012 * c.tief; B.nz -= c.seite * 0.26 * c.tief; B.ry = -c.seite * 0.14 * c.nah;      // peilt mit dem Kopf dicht über dem Tisch
       B.nx += -0.12 * c.holt + 0.3 * c.schuss; B.rz = c.seite * 0.1 * c.schuss;                       // nickt den Schuss mit
       B.nz -= c.ux * 0.035; B.x += c.ux * 0.5; B.ny += c.ux * 0.012; B.y += c.uy * 1.1; B.nx += c.uz * 0.035 - c.uy * 0.02; B.z += c.uz * 0.4;      // schwenkt vor allem den Hals
     },
@@ -196,8 +197,8 @@ export const WESEN = {
       jubelt: (s, c, T, K) => { const w = sin(c.T * 7) * s; K([s * (15 + 2 * w), 42 + 9 * w, 13 - 4 * w], [s * 0.1, 0.75, 0.65], [0, 0.65, -0.75], [s, -0.6, -0.1]); return 'flach'; },      // steigt und strampelt
       autsch: (s, c, T) => { T([s * 17, 2, 16], [-s * 0.2, -0.05, 1], [0, 1, 0], [s, 0.6, -0.2]); return 'flach'; },
       winkt: (s, c, T, K) => { if (s > 0) return WESEN.rentier.pose.ruhig(s, { t: 0 }, T, K); const w = sin(c.T * 7); K([-22 - 2 * w, 38 + 3 * w, 9], [-0.2 - 0.25 * w, 1, 0.1], [0, 0.1, -1], [-1, -0.6, 0]); return 'offen'; },
-      klatscht: (s, c, T, K) => { const a = abs(sin(c.T * 5)); K([s * (2.4 + a * 9), 24 + 3 * a, 21], [-s * 0.1, 0.6, 0.75], [s, 0, 0], [s, 0, -0.2]); return 'flach'; },
-      staunt: (s, c, T, K) => { K([s * 13, 25, 14], [-s * 0.2, 0.85, 0.35], [s * 0.4, 0.3, -0.8], [s, 0.1, -0.1]); return 'offen'; },
+      klatscht: (s, c, T, K) => { patsch(c, s, 5, 11); K([s * 2.2, 25, 21], [-s * 0.1, 0.6, 0.75], [s, 0, 0], [s, 0, -0.2]); return 'flach'; },
+      staunt: (s, c, T, K) => { c.d = [0, 0.8 * sin(c.T * 8 + s), 0]; K([s * 13, 25, 14], [-s * 0.2, 0.85, 0.35], [s * 0.4, 0.3, -0.8], [s, 0.1, -0.1]); return 'offen'; },
       verlegen: (s, c, T, K) => { if (s < 0) { const w = sin(c.T * 3.5); T([-9 + 2.5 * w, 2, 13], [0.4 * w, -0.05, 1], [0, 1, 0], [-1, 0.4, -0.3]); return 'ruhe'; } K([10, 43, 13], [-0.5, 0.85, -0.1], [0.6, 0.1, 0.8], [1, -0.3, 0]); return 'flach'; },      // scharrt und versteckt sich hinter dem Huf
       weint: (s, c, T) => { T([s * 9, 2, 14], [-s * 0.5, -0.05, 0.9], [0, 1, 0], [s, 0.4, -0.3]); return 'ruhe'; }
     },
@@ -226,15 +227,15 @@ export const WESEN = {
       verlegen(c, B) { B.ry += 0.2 * sin(c.T * 1.6); B.nx += 0.16; B.nz += 0.1; },
       weint(c, B) { B.nx += 0.24; B.rx += 0.1; B.y += -1.5 + 0.6 * sin(c.T * 7); }
     },
-    stuetzt: (s, c, K_, K) => { K([s * 12, 7, 9.5], [-s * 0.9, 0.1, 0.3], [s * 0.2, 0.4, 0.9], [s, 0.1, -0.3]); return 'ruhe'; },      // eine Hand bleibt auf dem Bauch
+    stuetzt: (s, c, K_, K) => { K([s * 17, 8, 7.5], [-s * 0.8, 0.1, 0.45], [s * 0.2, 0.4, 0.9], [s, 0.1, -0.3]); return 'ruhe'; },      // eine Hand bleibt auf dem Bauch
     pose: {
       schade: (s, c, T, K) => { if (s > 0) { K([7, 9.4, 13], [-1, 0.12, 0.12], [0, 0.35, 0.95], [1, -0.1, -0.2]); return 'ruhe'; } K([-3.5, 26 - 2.5 * sin(c.T * 2.6), 14.5], [0.55, 0.45, 0.2], [-0.2, -0.1, 1], [-1, -0.4, 0]); return 'greift'; },
       ruhig: (s, c, T, K) => { const k = s < 0 ? puls(c.t + 3, 10, 3.6) : 0; if (k > 0.05) { K([-3.5, 25 - 3.5 * sin(c.t * 2.6), 14], [0.55, 0.45, 0.2], [-0.2, -0.1, 1], [-1, -0.4, 0]); return 'greift'; } K([s * 7, 8.4 + (s < 0 ? 1.6 : 0), 13], [-s * 1, 0.12, 0.12], [0, 0.35, 0.95], [s, -0.1, -0.2]); return 'ruhe'; },      // Hände auf dem Bauch gefaltet, streicht sich den Bart
-      jubelt: (s, c, T, K) => { const h = max(0, sin(c.T * 11)); K([s * 13, 7 + 1.2 * h, 11.5 + 0.8 * h], [-s * 0.75, 0.1, 0.35], [s * 0.35, 0.35, 0.85], [s, 0.1, -0.4]); return 'offen'; },      // hält sich den Bauch vor Lachen
+      jubelt: (s, c, T, K) => { const h = max(0, sin(c.T * 11)); if (c.T < 1.45) { c.d = [0, 2.2 * h, 0]; K([s * 25, 47, 3], [s * 0.3, 1, 0.1], [0, 0.1, -1], [s, -0.4, 0]); return 'offen'; } K([s * 13, 7 + 1.2 * h, 11.5 + 0.8 * h], [-s * 0.75, 0.1, 0.35], [s * 0.35, 0.35, 0.85], [s, 0.1, -0.4]); return 'offen'; },      // wirft die Arme hoch und hält sich dann den Bauch vor Lachen
       autsch: (s, c, T, K) => { if (s < 0) return WESEN.santa.pose.ruhig(1, c, T, K), K([-9, 9, 12.5], [1, 0.12, 0.12], [0, 0.35, 0.95], [-1, -0.1, -0.2]), 'ruhe'; K([8, 45, 13], [-0.85, 0.4, -0.2], [0.2, 0.2, 1], [1, -0.5, 0.2]); return 'flach'; },
       winkt: (s, c, T, K) => { if (s > 0) { K([8, 8.4, 13], [-1, 0.12, 0.12], [0, 0.35, 0.95], [1, -0.1, -0.2]); return 'ruhe'; } const w = sin(c.T * 4); K([-27 + 6 * w, 46 - 2 * abs(w), 1], [0.45 * w - 0.1, 1, 0.1], [0, 0.1, -1], [-1, -0.4, 0]); return 'offen'; },      // der ganze Arm winkt
-      klatscht: (s, c, T, K) => { const a = abs(sin(c.T * 5.5)); K([s * (2.6 + a * 8), 23, 18], [-s * 0.15, 0.6, 0.7], [s, 0, 0], [s, -0.4, -0.2]); return 'flach'; },
-      staunt: (s, c, T, K) => { K([s * 12.5, 34, 6], [-s * 0.25, 1, 0.05], [s * 0.85, 0, 0.5], [s, -0.7, 0.2]); return 'flach'; },      // Hände an die Wangen
+      klatscht: (s, c, T, K) => { patsch(c, s, 5.5, 9); K([s * 2.3, 22, 18], [-s * 0.15, 0.6, 0.7], [s, 0, 0], [s, -0.4, -0.2]); return 'flach'; },
+      staunt: (s, c, T, K) => { const w = 1.6 * sin(c.T * 3); K([s * 13, 29 + w, 8], [-s * 0.35, 1, 0.05], [s * 0.85, 0, 0.5], [s, -0.7, 0.2]); return 'flach'; },      // Hände an die Wangen
       verlegen: (s, c, T, K) => { if (s < 0) { K([-7, 9.4, 13], [1, 0.12, 0.12], [0, 0.35, 0.95], [-1, -0.1, -0.2]); return 'ruhe'; } const w = sin(c.T * 5); K([2 + w, 24 - 1.4 * w, 15], [-0.6, 0.5, 0.1], [0.2, -0.1, 1], [1, -0.4, 0]); return 'greift'; },
       weint: (s, c, T, K) => { if (s < 0) { K([-8, 9.4, 13], [1, 0.12, 0.12], [0, 0.35, 0.95], [-1, -0.1, -0.2]); return 'ruhe'; } const w = sin(c.T * 4); K([7.5 + 3 * w, 42, 13], [-0.85, 0.35, -0.2], [0.3, 0.2, 0.9], [1, -0.4, 0.2]); return 'faust'; }      // wischt sich die Augen
     },
@@ -266,11 +267,11 @@ export const WESEN = {
     pose: {
       schade: (s, c, T, K) => { const a = rampe(0, 0.3, c.T); K([s * (17 + 8 * a), 17 + 5 * a, 13], [s * 0.6, 0.1, 0.8], [-s * 0.15, 1, 0.1].map((v, i) => (i === 1 ? -v : v)), [s, -0.3, -0.4]); return 'offen'; },
       ruhig: (s, c, T) => { T([-s * 3.5, s > 0 ? 5.6 : 2.4, s > 0 ? 12 : 14], [-s * 1, 0, 0.12], [0, 1, 0.1], [s, 0.1, -0.2]); return 'ruhe'; },      // Unterarme verschränkt auf dem Tisch
-      jubelt: (s, c, T, K) => { const k = 1.5 * sin(c.T * 6); K([s * (25 - k), 49 + k, -4], [-s * 0.75, 0.45, 0.15], [s * 0.3, 0.6, -0.7], [s, 0.1, 0]); return 'faust'; },      // zeigt die Muskeln
+      jubelt: (s, c, T, K) => { if (c.T < 0.16) { K([s * 24, 26, 12], [s * 0.4, 0.6, 0.6], [0, 0.6, -1], [s, 0, 0]); return 'faust'; } const k = 1.5 * sin(c.T * 6); K([s * (25 - k), 49 + k, -4], [-s * 0.75, 0.45, 0.15], [s * 0.3, 0.6, -0.7], [s, 0.1, 0]); return 'faust'; },      // zeigt die Muskeln
       autsch: (s, c, T) => { if (s < 0) { T([-17, 2.4, 13], [0.6, 0, 0.8], [0, 1, 0], [-1, 0.2, -0.3]); return 'flach'; } const h = max(0, sin(c.T * 6)) * exp(-c.T * 0.5); T([15, 3 + 13 * h, 15], [-0.35, 0.25 * h, 0.9], [0.9, 0.3, 0], [1, 0.1, -0.3]); return 'faust'; },      // haut auf den Tisch
       winkt: (s, c, T, K) => { if (s > 0) { T([12, 2.4, 13], [-0.7, 0, 0.7], [0, 1, 0], [1, 0.1, -0.3]); return 'ruhe'; } const w = 0.5 + 0.5 * sin(c.T * 7); K([-26, 48, 5], [-0.15, 1, 0.1 + 0.35 * w], [0, 0.1 + 0.3 * w, -1], [-1, -0.7, 0]); return 'offen'; },
-      klatscht: (s, c, T, K) => { const a = abs(sin(c.T * 6.5)); K([s * (2.2 + a * 14), 31, 17], [-s * 0.15, 0.55, 0.75], [s, 0, 0], [s, 0, -0.2]); return 'flach'; },
-      staunt: (s, c, T, K) => { K([s * 11, 60, -7], [-s * 0.8, 0.35, -0.2], [s * 0.4, 0.8, -0.2], [s, 0.3, 0.2]); return 'flach'; },      // schlägt die Hände über dem Kopf zusammen
+      klatscht: (s, c, T, K) => { patsch(c, s, 6.5, 15); K([s * 1.8, 29, 18], [-s * 0.15, 0.55, 0.75], [s, 0, 0], [s, 0, -0.2]); return 'flach'; },
+      staunt: (s, c, T, K) => { if (c.T < 0.2) { K([s * 27, 38, 8], [s * 0.3, 0.9, 0.3], [0, 0.3, -1], [s, 0, 0]); return 'offen'; } K([s * 11, 60, -7], [-s * 0.8, 0.35, -0.2], [s * 0.4, 0.8, -0.2], [s, 0.3, 0.2]); return 'flach'; },      // schlägt die Hände über dem Kopf zusammen
       verlegen: (s, c, T, K) => { if (s < 0) { T([-12, 2.4, 13], [0.7, 0, 0.7], [0, 1, 0], [-1, 0.1, -0.3]); return 'ruhe'; } const w = 0.8 * sin(c.T * 3); K([9, 61 + w, 7], [-0.8, 0.3, 0.1], [0.2, 0.9, 0.5], [1, 0, 0]); return 'greift'; },      // zieht sich die Mütze ins Gesicht
       weint: (s, c, T) => { T([-s * 5, 2.4 + (s > 0 ? 2.8 : 0), 17], [-s * 1, 0, 0.15], [0, 1, 0], [s, 0.2, -0.1]); return 'ruhe'; }
     },
@@ -304,11 +305,11 @@ export const WESEN = {
       zielt: (s, c, T, K) => WESEN.frida.stuetzt(s, c, T, K),
       jubelt: (s, c, T, K) => { const w = sin(c.T * 5), u = c.T * 5 + (s > 0 ? PI : 0); K([s * 15 + 3 * sin(u), 47 + 4 * cos(u), 0], [s * 0.3 * w - s * 0.35, 0.9, 0.1], [s * 0.4, 0.2, -0.8], [s, -0.4, 0]); return 'offen'; },
       autsch: (s, c, T, K) => { if (s < 0) { K([-2.5, 18, 6], [0.8, 0.35, 0.1], [-0.1, 0, 1], [-1, -0.5, 0]); return 'flach'; } K([7, 46, 9], [-0.9, 0.25, -0.2], [-0.1, -0.3, -0.9], [1, -0.1, 0.1]); return 'offen'; },      // Handrücken an die Stirn, Hand aufs Herz
-      winkt: (s, c, T, K) => { if (s < 0) { const a = 0.35 + 0.35 * sin(c.T * 12); K([-19, 34, 8], [-0.1, 1, 0.1 + a], [0, a, -1], [-1, -0.8, 0]); return sin(c.T * 12) > 0 ? 'offen' : 'greift'; } return WESEN.frida.pose.ruhig(s, c, T, K); },      // winkt mit den Fingern
-      klatscht: (s, c, T, K) => { const a = abs(sin(c.T * 10)); K([12 + s * (1.2 + a * 2.6), 31, 8], [-s * 0.1 - 0.15, 1, 0.1], [s, 0, 0.1], [s, -0.8, -0.1]); return 'flach'; },      // leise neben der Wange
+      winkt: (s, c, T, K) => { if (s < 0) { const a = 0.35 + 0.35 * sin(c.T * 12); K([-19, 34, 8], [-0.1, 1, 0.1 + a], [0, a, -1], [-1, -0.8, 0]); return sin(c.T * 12) > 0 ? 'offen' : 'greift'; } T([9, 1.3, 12], [-0.85, -0.02, 0.5], [0, 1, 0], [1, 0, -0.3]); return 'ruhe'; },      // winkt mit den Fingern
+      klatscht: (s, c, T, K) => { patsch(c, s, 8, 4.4); K([11 + s * 0.9, 29, 9.5], [-s * 0.1 - 0.15, 1, 0.1], [s, 0, 0.1], [s, -0.8, -0.1]); return 'flach'; },      // leise neben der Wange
       staunt: (s, c, T, K) => { if (s < 0) { T([-11, 1.4, 12], [0.3, 0, 1], [0, 1, 0], [-1, 0.2, -0.3]); return 'offen'; } K([5, 31.6, 13], [-0.75, 0.55, -0.15], [0.3, 0.1, 1], [1, -0.6, 0.1]); return 'flach'; },      // Hand vor den Mund
       verlegen: (s, c, T, K) => { K([s * 9.6, 33, 7.5], [-s * 0.35, 0.95, -0.05], [s * 0.8, 0, 0.55], [s, -0.8, 0.2]); return 'flach'; },
-      weint: (s, c, T, K) => { K([s * 6, 34, 12.6], [-s * 0.4, 0.9, -0.2], [s * 0.25, 0.2, 1], [s, -0.8, 0.1]); return 'flach'; }
+      weint: (s, c, T, K) => { const auf = rampe(1.0, 1.3, c.T) * (1 - rampe(2.1, 2.4, c.T)); K([s * (6 + 2.5 * auf), 34 - 6.5 * auf, 12.6], [-s * 0.4, 0.9, -0.2], [s * 0.25, 0.2, 1], [s, -0.8, 0.1]); return 'flach'; }
     },
     lauert: (c, P, H) => { const u = c.t * 2.4; P.x += 0.35 * sin(u); P.y += 0.3 * max(0, sin(u * 2)); return max(0, sin(c.t * 1.7)) ** 8; }      // kleiner Schwung vor dem Schnippen
   }

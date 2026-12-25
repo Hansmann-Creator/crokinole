@@ -29,7 +29,7 @@ export function gelenke(THREE, finger, s, FING, GLIED, HK) {
   return { form, spitze };
 }
 
-const LID = { ruhig: [-0.62, 0.62], zielt: [-0.32, 0.4], jubelt: [-0.16, -0.18], autsch: [-1.0, 0.95], winkt: [-0.7, 0.6], klatscht: [-0.16, -0.18], staunt: [-1.05, 0.95], verlegen: [-0.16, -0.18], weint: [0.3, 0.28], schade: [-0.44, 0.56] };
+const LID = { ruhig: [-0.62, 0.62], zielt: [-0.56, 0.5], jubelt: [-0.16, -0.18], autsch: [-1.0, 0.95], winkt: [-0.7, 0.6], klatscht: [-0.16, -0.18], staunt: [-1.05, 0.95], verlegen: [-0.16, -0.18], weint: [0.3, 0.28], schade: [-0.44, 0.56] };
 export function belebe(THREE, o) {
   const V = (x, y, z) => new THREE.Vector3(x, y, z), UPY = V(0, 1, 0), M4 = () => new THREE.Matrix4(), { group, wurzel, knochen, orte, kopf, arme, augen, ketten, stimm, tropfen, HK, L1, L2, gesicht, flaeche, wesen: W } = o;
   const wirbel = knochen.slice(0, o.wirbel), hals = knochen.slice(o.wirbel), brust = wirbel[wirbel.length - 1], bo = orte[o.wirbel - 1], G = W.griff, HAND = {}; for (const k in HALTUNG) HAND[k] = (W.haltung && W.haltung[k]) || HALTUNG[k];
@@ -97,6 +97,7 @@ export function belebe(THREE, o) {
 
     /* Körper: erst sagt das Wesen, wohin es will, dann ziehen die Federn */
     Object.assign(B, LEER); W.leib(c, B); if (W.mood[mood]) W.mood[mood](c, B);
+    if ((mood === 'jubelt' || mood === 'staunt') && T < 1 / ff) { B.y = -3.2; B.s = 0.94; B.nx += 0.12; }      // erst sammeln, dann hoch; Schwere brauchen länger
     B.z += reck * 0.62; B.rx += reck * (W.reck || 0.018); const p = {}; for (const q of ['x', 'y', 'z', 'rx', 'ry', 'rz', 's']) p[q] = feder('b' + q, B[q], ff, fd); for (const q of ['nx', 'ny', 'nz']) p[q] = feder('b' + q, B[q], kf, kd);
     wurzel.position.set(p.x, p.y + (W.sitz || 0), p.z); const st = Math.max(0.7, Math.min(1.3, p.s)); wurzel.scale.set(1 / Math.sqrt(st), st, 1 / Math.sqrt(st));
     wirbel.forEach((b, i) => { const a = W.teilung[i]; b.rotation.set(p.rx * a, p.ry * a, p.rz * a); });
@@ -125,24 +126,26 @@ export function belebe(THREE, o) {
     for (const a of arme) {
       const da = greif && (G.beide || a.s === seite); let h, r = 9, rf = 14; anKoerper = false;
       if (da) { unruhig = true; [h, r, rf] = amStein(a, t); }
-      else { h = HAND[(greif && W.stuetzt ? W.stuetzt(a.s, c, tisch, koerper) : (W.pose[mood] || W.pose.ruhig)(a.s, c, tisch, koerper)) || 'ruhe']; if (anKoerper) { ZP.applyMatrix4(BD); ZQ.premultiply(QB); ZPOL.applyQuaternion(QB); } }
+      else { c.d = null; h = HAND[(greif && W.stuetzt ? W.stuetzt(a.s, c, tisch, koerper) : (W.pose[mood] || W.pose.ruhig)(a.s, c, tisch, koerper)) || 'ruhe']; if (anKoerper) { ZP.applyMatrix4(BD); ZQ.premultiply(QB); ZPOL.applyQuaternion(QB); } }
+      /* c.d: schnelle Zugabe (Klatschen, Zittern), die nicht durch die träge Feder geht, sonst träfen sich die Hände nie */
+      if (!a.d) a.d = V(0, 0, 0); DI.set(0, 0, 0); if (!da && c.d) { DI.set(...c.d); if (anKoerper) DI.applyQuaternion(QB); DI.multiplyScalar(Math.min(1, T * 4)); } if (sofort) a.d.copy(DI); else a.d.lerp(DI, nah(!da && c.d ? 45 : 12));
       if (da) { schulter(a.s, SCH); steckt(ZP, ZQ); fehlt = Math.max(fehlt, HG.distanceTo(SCH) - (L1 + L2) * 0.95); }
       if (!a.v) a.v = V(0, 0, 0);
       if (sofort) { a.p.copy(ZP); a.q.copy(ZQ); a.pol.copy(ZPOL); a.v.set(0, 0, 0); a.hand.form(h, 1); }
       else {
         if (a.p.distanceToSquared(ZP) > 0.02) unruhig = true;
-        if (da) { a.p.lerp(ZP, nah(r)); a.v.set(0, 0, 0); a.q.slerp(ZQ, nah(r)); }
-        else { const n = Math.max(1, Math.ceil(dt / 0.011)), hh = dt / n; for (let i = 0; i < n; i++) { a.v.addScaledVector(a.v, -Math.min(0.9, 2 * ad * af * hh)).addScaledVector(DI.copy(ZP).sub(a.p), af * af * hh); a.p.addScaledVector(a.v, hh); } a.q.slerp(ZQ, nah(af)); }
+        if (da) { if (!a.dran) a.dran = t; if (!G.hieb || greif.art !== 'schnippt') r = Math.min(r, 5 + (t - a.dran) * 55); a.p.lerp(ZP, nah(r)); a.v.set(0, 0, 0); a.q.slerp(ZQ, nah(r)); }      // greift zu, statt an den Stein zu springen
+        else { a.dran = 0; const n = Math.max(1, Math.ceil(dt / 0.011)), hh = dt / n; for (let i = 0; i < n; i++) { a.v.addScaledVector(a.v, -Math.min(0.9, 2 * ad * af * hh)).addScaledVector(DI.copy(ZP).sub(a.p), af * af * hh); a.p.addScaledVector(a.v, hh); } a.q.slerp(ZQ, nah(af)); }
         a.pol.lerp(ZPOL, nah(8)); a.hand.form(h, nah(rf));
       }
       // unterwegs über Bande und Kranz heben, nicht hindurch
       if (!sofort && a.p.z > 16 && a.p.z < 34 && !(da && a.p.distanceToSquared(ZP) < 9)) a.p.y = Math.max(a.p.y, 8.5); if (a.p.z > 2) a.p.y = Math.max(a.p.y, W.auflage ?? 1.6);
     }
     reck = Math.max(0, Math.min(W.reckMax || 24, reck + (greif ? Math.max(-6, fehlt) * (sofort ? 1.2 : dt * 7) : -reck * nah(5)))); if (greif && fehlt < -1) reck = Math.max(0, reck);
-    for (const a of arme) stelleArm(a);
+    for (const a of arme) { a.p.add(a.d); stelleArm(a); a.p.sub(a.d); }
     tropfen.forEach((m, i) => {
       m.visible = false;
-      if (mood === 'weint') { const u = (T * 1.1 + i * 0.17 + (i % 2) * 0.09) % 1, s = i % 2 ? 1 : -1, x = o.traene + 0.35 + u * 2.6, y = -0.8 - u * 11; m.visible = T > 0.25; m.position.set(s * x, y, flaeche(x, Math.max(-10, y)) + 0.7); m.scale.setScalar(0.75 + 0.3 * Math.sin(u * 3)); }
+      if (mood === 'weint') { const u = (T * 1.1 + i * 0.17 + (i % 2) * 0.09) % 1, s = i % 2 ? 1 : -1, x = o.traene + 0.35 + u * 2.6, y = -0.8 - u * 11; m.visible = T > 0.25; m.position.set(s * x, y, flaeche(x, Math.max(-10, y)) + 0.7); m.scale.setScalar(1.1 + 0.45 * Math.sin(u * 3)); }
       else if (mood === 'verlegen' && i === 0) { m.visible = true; m.position.set(-o.stirn[0], o.stirn[1] + 1.5 - Math.min(1, T * 0.5) * 3.5, gesicht(...o.stirn) + 1); m.scale.setScalar(1.15); }
     });
     return unruhig || c.nah > 0.01 && c.nah < 0.99;
