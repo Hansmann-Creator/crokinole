@@ -54,7 +54,7 @@ function treffer(x, y, p, n, ziel) { ndc.set(x / S.view.W * 2 - 1, 1 - y / S.vie
 const ecke = (i, j) => v.copy(q.p).addScaledVector(X, i * q.w / 2).addScaledVector(Z, j * q.d / 2);
 function messen() {
   const { W, H: Hs } = S.view, k = W + 'x' + Hs + ':' + S.view.shift.toFixed(1); if (k === fuer) return false;
-  fuer = k; const quer = W > Hs; B = quer ? Math.min(196, W * 0.23) : Math.min(212, W * 0.52); H = B * 0.5;
+  fuer = k; const quer = W > Hs; B = quer ? Math.min(196 * S.view.g, W * 0.23) : Math.min(212 * S.view.g, W * 0.52); H = B * 0.5;
   cv.width = Math.round(B * Q); cv.height = Math.round(H * Q); tex.dispose(); legen(W, Hs, quer); S.dirty(); return true;
 }
 function legen(W, Hs, quer) {
@@ -118,7 +118,9 @@ function titelbild(dt, an) {
   if (!an) return;
   const r = $('mRaum').getBoundingClientRect(), { W, H: Hs } = S.view; if (!r.height) return;
   auge.copy(S.cam, false); auge.setViewOffset(W, Hs, 0, -S.view.shift, W, Hs); auge.updateMatrixWorld(true);
-  const hoch = (y) => (1 - v.set(buehne.px, y, buehne.pz).project(auge).y) / 2 * Hs, h = hoch(buehne.py) - hoch(S.TABLE_Y + 74);
+  const hoch = (y) => (1 - v.set(buehne.px, y, buehne.pz).project(auge).y) / 2 * Hs, f = window.__sitz && window.__sitz.aktuell(),
+    kopf = Hs >= W && W / Hs > 0.6 && f ? Math.max(40, 6 + 75 * f.group.scale.x) : 74,                                      // auf dem breiten Hochformat (Tablet) sitzt die Figur kleiner am Tisch, im Titelbild soll sie trotzdem groß sein
+    h = hoch(buehne.py) - hoch(S.TABLE_Y + kopf);
   buehne.z = Math.max(0.8, Math.min(r.height / h, r.width / (h * 0.86))); buehne.x = r.left + r.width / 2; buehne.y = r.bottom;
 }
 function blaettern(um) { const L = [...$('mFigur').querySelectorAll('[data-w]')].filter((b) => !b.hidden), i = L.findIndex((b) => b.getAttribute('aria-pressed') === 'true'); L[(i + um + L.length) % L.length].click(); }
@@ -205,7 +207,7 @@ function takt(dt) {
     else { liste = []; marken.textContent = ''; S.resetView(); }
   }
   /* Quer liegt das Rundenblatt rechts: Brett und Figur rücken so lange nach links. */
-  { const ziel = S.view.W > S.view.H && S.view.H < 600 && rund ? S.view.W * 0.23 : 0, v0 = S.view.seit || 0; S.view.seit = Math.abs(ziel - v0) < 0.5 ? ziel : v0 + (ziel - v0) * (1 - Math.exp(-dt * 9)); }
+  { const ziel = S.view.W > S.view.H && (S.view.H < 600 || S.view.W >= 900) && rund ? S.view.W * 0.23 : 0, v0 = S.view.seit || 0; S.view.seit = Math.abs(ziel - v0) < 0.5 ? ziel : v0 + (ziel - v0) * (1 - Math.exp(-dt * 9)); }
   titelbild(dt, $('menu').classList.contains('open'));
   if (ende) for (const [e, d] of liste) { const p = S.toScreen(d.x, 1, d.z); e.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-50%) rotate(var(--r))`; }
   if (blatt.visible !== da) { blatt.visible = da; S.dirty(); } if (pult.visible !== (da && pultDa)) pult.visible = da && pultDa;

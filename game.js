@@ -22,7 +22,9 @@ const FINGER_MASS = 15, FINGER_E = 0.4, FINGER_MU = 0.5, FINGER_MAX = 290;
 const K_N = (1 + FINGER_E) / (1 + C.MASS / FINGER_MASS), K_T = 1 / (3 + C.MASS / FINGER_MASS);
 const DISC_MAX = FINGER_MAX * K_N;
 /* How fast is the finger? A phone shows 64 px to the centimetre, so 6400 px/s is a fingertip moving at 1 m/s on the
-   glass. From that speed follows the speed of the blow, along a curve with one fixed point: MID_GLASS on the glass gives
+   glass; Android tablets and the iPad mini do much the same. The larger iPads show only 52 (264 dots to the inch, two to
+   the px), so there the same finger would count as slower and every shot would fall short: pxPerCm() sets that right, and
+   the same flick gives the same shot on phone and tablet. From that speed follows the speed of the blow, along a curve with one fixed point: MID_GLASS on the glass gives
    MID_BLOW, the blow that carries a disc from the line to the middle of the board. Around it the blow grows with the
    finger's speed to the power CURVE. A disc runs as far as the square of its speed, so with 0.55 the distance it runs
    grows almost in step with the finger: half as fast again goes about half as far again. (In a straight line, which
@@ -31,7 +33,11 @@ const DISC_MAX = FINGER_MAX * K_N;
    flick moves a disc only a few centimetres.
    What happens between finger and disc after that is unchanged physics. The ceiling is what a finger can do at a real
    board; "Kraft" scales the blow. */
-const PX_PER_CM = 64, GLASS = 1 / PX_PER_CM;
+function pxPerCm(ua = navigator.userAgent, tp = navigator.maxTouchPoints, kurz = Math.min(screen.width, screen.height)) {
+  const ipad = /iPad/.test(ua) || (/Macintosh/.test(ua) && tp > 1);      // an iPad calls itself a Mac
+  return !ipad || kurz < 768 ? 64 : kurz === 768 ? 58 : 52;              // 768 px: a large iPad (52) or an old mini (64), they cannot be told apart
+}
+const PX_PER_CM = pxPerCm(), GLASS = 1 / PX_PER_CM;
 const MID_GLASS = 40, MID_BLOW = 80, CURVE = 0.55, LOW_GLASS = 20;
 function strikeSpeed(px) {                    // speed of the blow (cm/s) for a finger moving at px/s on the glass
   const g = px * GLASS, shape = (x) => MID_BLOW * Math.pow(x / MID_GLASS, CURVE);
@@ -59,7 +65,7 @@ function saveSettings() { try { localStorage.setItem(SKEY, JSON.stringify(settin
 
 /* ---------- renderer ---------- */
 const gl = $('gl'), fx = $('fx'), fxc = fx.getContext('2d');
-let DPR = Math.min(window.devicePixelRatio || 1, 2);
+let DPR = Math.min(window.devicePixelRatio || 1, 2, Math.max(1.25, Math.sqrt(3.8e6 / (window.innerWidth * window.innerHeight))));      // a tablet has two to four times the area of a phone: no more than 3.8 million dots there; phones stay as they are
 let renderer = null;
 try {
   renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: false, powerPreference: 'high-performance' });
@@ -460,9 +466,15 @@ function fitView() {
       if (Y > tyMax) tyMax = Y;
     }
   }
-  const bandTop = portrait ? 70 : H < 600 ? H * 0.31 : 12,      // on a phone held sideways the board leaves room above it for the player opposite
+  const bandTop = portrait ? 70 : H * (H < 600 ? 0.31 : 0.27),      // held sideways the board leaves room above it for the player opposite
      bandBot = H - view.flick, bandH = Math.max(120, bandBot - bandTop);
   view.T = Math.max(tx / (0.985 * W / H), (tyMax - tyMin) * H / (2 * bandH));
+  /* On a wide upright screen (tablet, half a tablet, unfolded phone) the board could fill the picture up to the bar and
+     push the player opposite out of it. There the picture grows wider until a head fits in between. */
+  if (portrait && W / H > 0.6) {
+    const luft = (H - view.oben) * 0.2;
+    view.T = Math.max(view.T, (tyMax - tyMin) * H / (2 * (bandBot - view.oben - luft)));
+  }
   view.shift = bandBot - (H / 2 - (tyMin / view.T) * H / 2);
   cam.fov = 2 * Math.atan(view.T) * 180 / Math.PI;
   cam.setViewOffset(W, H, 0, -view.shift, W, H);
@@ -491,10 +503,11 @@ function placeCamera() {
 }
 function resetView() { cs.sxT = SX0; cs.elT = EL_HOME; cs.fwT = FW0; cs.fx = 0; cs.fz = 0; cs.pxT = 0; cs.pzT = 0; }
 function layout() {
-  view.W = window.innerWidth; view.H = window.innerHeight; view.oben = $('tools').getBoundingClientRect().bottom || 50; view.links = $('zPin').getBoundingClientRect().right; view.rechts = $('leiste').getBoundingClientRect().left;       // the bar at the top: how far down it reaches, and the gap in it when the phone lies on its side (sitz.js)
+  view.W = window.innerWidth; view.H = window.innerHeight; view.g = parseFloat(getComputedStyle($('app')).getPropertyValue('--g')) || 1;      // how much larger signs and buttons are here (index.html)
+  view.oben = $('tools').getBoundingClientRect().bottom || 50; view.links = $('zPin').getBoundingClientRect().right; view.rechts = $('leiste').getBoundingClientRect().left;       // the bar at the top: how far down it reaches, and the gap in it when the phone lies on its side (sitz.js)
   renderer.setSize(view.W, view.H, false);
   fx.width = Math.round(view.W * DPR); fx.height = Math.round(view.H * DPR);
-  view.flick = view.H >= view.W ? clamp(view.H * 0.24 - Math.max(0, 760 - view.H) * 0.28, 116, 260) : clamp(view.H * 0.18, 56, 140);
+  view.flick = view.H >= view.W ? clamp(view.H * 0.24 - Math.max(0, 760 - view.H) * 0.28, 116, 230) : clamp(view.H * 0.18, 56, 150);
   fitView();
   placeCamera();
 }
@@ -1131,9 +1144,9 @@ function showHist() {
   const tally = [0, 0, 0];
   for (const e of on) { const a = e.pts[e.me], b = e.pts[1 - e.me]; tally[a > b ? 0 : a < b ? 1 : 2]++; }
   const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
-  $('histSum').textContent = !hist.list.length ? 'Noch keine Partie zu Ende gespielt. Jede beendete Partie wird hier festgehalten, auf diesem Handy.'
-    : on.length ? 'Zwei Handys: ' + plural(tally[0], 'Sieg', 'Siege') + ' · ' + plural(tally[1], 'Niederlage', 'Niederlagen') + ' · ' + tally[2] + ' unentschieden'
-    : plural(hist.list.length, 'Partie', 'Partien') + ' an einem Handy';
+  $('histSum').textContent = !hist.list.length ? 'Noch keine Partie zu Ende gespielt. Jede beendete Partie wird hier festgehalten, auf diesem Gerät.'
+    : on.length ? 'Zwei Geräte: ' + plural(tally[0], 'Sieg', 'Siege') + ' · ' + plural(tally[1], 'Niederlage', 'Niederlagen') + ' · ' + tally[2] + ' unentschieden'
+    : plural(hist.list.length, 'Partie', 'Partien') + ' an einem Gerät';
   for (const e of hist.list) {
     const online = e.mode === 'online', a = online ? e.me : 0, b = 1 - a, pa = e.pts[a], pb = e.pts[b], d = new Date(e.t), two = (n) => String(n).padStart(2, '0');
     const res = online ? (pa > pb ? 'Sieg' : pa < pb ? 'Niederlage' : 'Unentschieden') : pa > pb ? 'Blau gewinnt' : pa < pb ? 'Rot gewinnt' : 'Unentschieden';
@@ -1150,7 +1163,7 @@ function showHist() {
       if (r) { twA += r[2 + a]; twB += r[2 + b]; }
       rounds.append(c);
     });
-    const who = el('div', 'hWho', Modi.MODI[e.modus || 'spiel'].name + ' · ' + (online ? 'Du : Gegner · zwei Handys' : 'Blau : Rot · ein Handy') + ' · '); who.append(el('i', 'ic-hole'), ' ' + twA + ' : ' + twB);
+    const who = el('div', 'hWho', Modi.MODI[e.modus || 'spiel'].name + ' · ' + (online ? 'Du : Gegner · zwei Geräte' : 'Blau : Rot · ein Gerät') + ' · '); who.append(el('i', 'ic-hole'), ' ' + twA + ' : ' + twB);
     row.append(top, who, rounds);
     box.append(row);
   }
@@ -1475,7 +1488,7 @@ function goRoom(code, gast, host) { if (code !== net.code) net.move(code, host);
 function linkLobby() {
   const t = $('lobbyText'), url = linkUrl(), up = !!net.room && net.room.connected(), fest = $('linkBox').classList.contains('fest');
   $('linkBox').hidden = false; $('webHint').hidden = true;       // this is the web page: the code is right here
-  $('lobbyHelp').textContent = fest ? 'Ihr seid schon verbunden. Sobald auf dem anderen Handy das Spiel offen ist, geht es los.' : 'Nur beim ersten Mal: Die andere Person scannt den Code, öffnet deinen Link oder tippt die sechs Zeichen ein. Danach merken sich beide Handys die Verbindung.';
+  $('lobbyHelp').textContent = fest ? 'Ihr seid schon verbunden. Sobald auf dem anderen Gerät das Spiel offen ist, geht es los.' : 'Nur beim ersten Mal: Die andere Person scannt den Code, öffnet deinen Link oder tippt die sechs Zeichen ein. Danach merken sich beide Geräte die Verbindung.';
   if (qrFor !== url && window.qrcode) {
     qrFor = url;
     try { const q = window.qrcode(0, 'M'); q.addData(url); q.make(); $('linkQr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 3, scalable: true }); } catch (e) { $('linkQr').textContent = ''; }
@@ -1486,13 +1499,13 @@ function linkLobby() {
   /* Two phones meet through public relay services. How many of them this phone reaches says at a glance whether a
      match can come about at all: with none, the other phone can scan the code but will never arrive here. */
   const rs = net.room && net.room.relays ? net.room.relays() : [], n = rs.filter(Boolean).length;
-  $('linkStat').textContent = rs.length ? 'Vermittler erreichbar: ' + n + ' von ' + rs.length + (n || waited < 12000 ? '' : '. Ohne Vermittler finden sich die Handys nicht; anderes Netz versuchen (WLAN statt Mobilfunk oder umgekehrt).') : '';
+  $('linkStat').textContent = rs.length ? 'Vermittler erreichbar: ' + n + ' von ' + rs.length + (n || waited < 12000 ? '' : '. Ohne Vermittler finden sich die Geräte nicht; anderes Netz versuchen (WLAN statt Mobilfunk oder umgekehrt).') : '';
   t.classList.add('wait');
 }
 function lobbyUi() {
   const sub = $('mOnlineSub'), n = net.peers.filter((p) => !p.sameTab && p.kind === 'viewer').length;
   $('mOnline').classList.toggle('pulse', net.waiting);
-  sub.textContent = net.waiting ? 'Mitspieler wartet schon: tippen, und es geht los' : net.link ? (n ? 'Dein Mitspieler hat das Spiel gerade offen' : rooms.list.length ? 'zwei Handys, mit deinem Mitspieler' : 'zwei Handys, einmal verbinden genügt') : net.status === 'none' ? 'In dieser Ansicht nicht verfügbar' : net.status === 'connecting' ? 'Verbindung wird aufgebaut …' : n ? (n === 1 ? 'Eine weitere Person hat die Seite gerade offen' : n + ' weitere Personen haben die Seite offen') : 'Live gegeneinander, jeder an seinem Gerät';
+  sub.textContent = net.waiting ? 'Mitspieler wartet schon: tippen, und es geht los' : net.link ? (n ? 'Dein Mitspieler hat das Spiel gerade offen' : rooms.list.length ? 'zwei Geräte, mit deinem Mitspieler' : 'zwei Geräte, einmal verbinden genügt') : net.status === 'none' ? 'In dieser Ansicht nicht verfügbar' : net.status === 'connecting' ? 'Verbindung wird aufgebaut …' : n ? (n === 1 ? 'Eine weitere Person hat die Seite gerade offen' : n + ' weitere Personen haben die Seite offen') : 'Live gegeneinander, jeder an seinem Gerät';
   if (!$('lobby').classList.contains('open')) return;
   $('lobbyModus').textContent = net.gast ? '' : 'Modus „' + Modi.MODI[settings.modus].name + '“. ' + Modi.MODI[settings.modus].kurz;
   if (net.link) return linkLobby();
@@ -1500,7 +1513,7 @@ function lobbyUi() {
   let msg, wait = true;
   if (net.status === 'none') {
     msg = 'Die Live-Verbindung steht in dieser Ansicht nicht zur Verfügung.'; wait = false;
-    help.textContent = 'Sie braucht zwei angemeldete Claude-Konten und eine Freigabe per Einladung über „Teilen“; ein öffentlicher Link reicht nicht. „Zu zweit · ein Handy“ geht immer.';
+    help.textContent = 'Sie braucht zwei angemeldete Claude-Konten und eine Freigabe per Einladung über „Teilen“; ein öffentlicher Link reicht nicht. „Ein Gerät“ geht immer.';
   } else if (net.status !== 'ready' || !net.room.connected()) msg = performance.now() - net.since > 9000 ? 'Verbinde noch. Das kann bis zu einer Minute dauern' : 'Verbinde';
   else if (net.others.length) msg = 'Mitspieler gefunden, das Brett wird aufgebaut';
   else msg = n ? 'Die andere Person ist da, aber noch im Menü. Warte' : 'Warte auf die zweite Person';
@@ -1868,7 +1881,7 @@ click('raumNeu', () => goRoom(net.newCode(), false, true));
 $('codeForm').addEventListener('submit', (e) => {
   e.preventDefault(); snd.resume(); snd.ui(); keepAwake();
   const c = codeFrom($('codeIn').value);
-  if (!c) { toast('Der Code hat sechs Zeichen und steht auf dem anderen Handy.', 3.4); return; }
+  if (!c) { toast('Der Code hat sechs Zeichen und steht auf dem anderen Gerät.', 3.4); return; }
   $('codeIn').blur(); goRoom(c, true);
 });
 /* A link opened while the game is already running (the installed app on Android gets it that way) changes only the end
@@ -1876,7 +1889,7 @@ $('codeForm').addEventListener('submit', (e) => {
 window.addEventListener('hashchange', () => { const m = /^#spiel-([a-z0-9]{6,12})$/.exec(location.hash); if (m && net.link && (m[1] !== net.code || !net.on)) goRoom(m[1], true); });
 /* Installing as an app. The browser does it from its own menu; some offer it to the page too, then one tap is enough. */
 let install = null;
-const UA = navigator.userAgent, geraet = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1) ? 'ios' : /SamsungBrowser/.test(UA) ? 'samsung' : /Android/.test(UA) ? 'android' : 'rechner';
+const UA = navigator.userAgent, tippt = navigator.maxTouchPoints > 1, geraet = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && tippt) ? 'ios' : /SamsungBrowser/.test(UA) ? 'samsung' : /Android/.test(UA) || (/Linux|CrOS/.test(UA) && tippt) ? 'android' : 'rechner';      // Android tablets often ask for the desktop page and then say Linux
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); install = e; $('appGo').hidden = false; });
 window.addEventListener('appinstalled', () => { install = null; $('mApp').hidden = true; if ($('appInfo').classList.contains('open')) openOv('menu'); });
 $('mApp').hidden = alsApp || !!window.claude;
@@ -2023,5 +2036,5 @@ window.__szene = { THREE, scene, cam, renderer, stube, nach, ofen, TABLE_Y, RAIL
   K, Modi, ansage: { banner, toast, cue }, net, toScreen, resetView, nameOf, seat: () => seat, hist: () => hist,
   kopf: () => headPose(cs.sx, cs.el, cs.fw, cs.fx, cs.fz, cs.px, cs.pz), heimKopf: () => headPose(SX0, EL_HOME, FW0, 0, 0),
   heim: (c) => { c.copy(cam, false); const p = headPose(SX0, EL_HOME, FW0, 0, 0); c.position.set(p[0], p[1], p[2]); c.lookAt(p[3], 0, p[4]); c.setViewOffset(view.W, view.H, 0, -view.shift, view.W, view.H); c.updateMatrixWorld(true); } };      // for the figure opposite
-if (TEST) window.__crok = { G, K, C, cs, view, settings, tick, render, toScreen, toBoard, discPx, ptr, setMode, world: () => world, launch, placeCamera, flickVector, snd, DISC_MAX, net, M: () => M, seat: () => seat, packState, validState, startLocal, startSolo, nextRound, startTutorial, T: () => T, addMesh, scoreHud, panBy, replay: () => replay, lastShot: () => lastShot, askReplay, strikeSpeed, hist: () => hist, showHist, finishRound, showRound };
+if (TEST) window.__crok = { G, K, C, cs, view, settings, tick, render, toScreen, toBoard, discPx, ptr, setMode, world: () => world, launch, placeCamera, flickVector, snd, DISC_MAX, net, M: () => M, seat: () => seat, packState, validState, startLocal, startSolo, nextRound, startTutorial, T: () => T, addMesh, scoreHud, panBy, replay: () => replay, lastShot: () => lastShot, askReplay, strikeSpeed, pxPerCm, PX_PER_CM, hist: () => hist, showHist, finishRound, showRound };
 click('btnSens', () => { $('sensPanel').hidden = !$('sensPanel').hidden; });

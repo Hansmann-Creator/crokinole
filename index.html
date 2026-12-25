@@ -562,6 +562,35 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
   #toast,#cue,#rpTag,#rpChip,#joinChip,#banner{width:min(236px,30vw)}#banner{font-size:min(38px,4.6vw)}
   #sensPanel{max-height:calc(100% - 72px)}
 }
+/* Tablet: entschieden wird nach der freien Fläche, nicht nach dem Gerät; im schmalen Teil eines geteilten Bildschirms gilt
+   also die Handy-Anordnung. --g sagt, um wie viel Schilder und Knöpfe größer sind. Was game.js ausmisst (die obere Reihe), wächst
+   mit scale, alles andere mit zoom. */
+#app{--g:1}
+@media (min-width:600px) and (min-height:600px) and (any-pointer:coarse){
+  #app{--g:1.2}
+  #pinRahmen{scale:var(--g);transform-origin:0 0}#leiste{scale:var(--g);transform-origin:100% 0}#tools{height:calc(42px*var(--g))}
+  #modeBtn{scale:var(--g);transform-origin:0 100%}
+  #btnReplay,#btnEmo,#bareBack{scale:var(--g);transform-origin:100% 0}
+  #btnEmo{top:calc(var(--st) + 6px + 50px*var(--g))}#btnReplay{top:calc(var(--st) + 6px + 98px*var(--g))}#bareBack{right:calc(var(--sr) + 10px + 41px*var(--g))}
+  #emoBar{scale:var(--g);transform-origin:100% 0;top:calc(var(--st) + 6px + 96px*var(--g))}
+  #emoOut{zoom:var(--g);top:60px}#emoIn,#zMarken b{font-size:calc(19px*var(--g))}#emoIn{font-size:56px}
+  #toast,#cue,#rpTag,#rpChip,#joinChip,#banner,#tut,#sensPanel,.card{zoom:var(--g)}
+  #sensPanel{max-height:calc(100% - 100px)}#helpText,#histList{max-height:calc(64vh/var(--g))}
+  .mWrap{max-width:none}.mUnten{zoom:var(--g);max-width:400px}
+  .mWrap h1 img{width:min(320px,24vh)}#nFigur{font-size:36px;line-height:40px}
+}
+@media (min-width:800px) and (min-height:760px) and (any-pointer:coarse){#app{--g:1.35}}
+/* Tablet quer: Startmenü und Rundenende wie beim quer gehaltenen Handy, links die Figur oder das Brett, rechts das Blatt */
+@media (orientation:landscape) and (min-height:600px) and (min-width:900px){
+  #menu{padding:calc(var(--st) + 16px) calc(var(--sr) + 40px) calc(var(--sb) + 12px) calc(var(--sl) + 40px);background:linear-gradient(90deg,rgba(40,14,5,0) 42%,rgba(40,14,5,.8) 62%,rgba(40,14,5,.92))}
+  .mWrap{max-width:none;display:grid;grid-template:auto 1fr/1fr 42%;column-gap:32px;justify-items:center}
+  #mBuehne{grid-area:1/1/3/2;height:100%}.mWrap h1{grid-area:1/2}.mWrap h1 img{width:min(300px,28vh)}
+  .mUnten{grid-area:2/2;align-self:center;max-width:100%}
+  #tut{top:auto;left:auto;right:calc(var(--sr) + 10px);bottom:calc(var(--sb) + 10px);width:300px;padding:7px 12px 3px;transform:rotate(-.5deg);pointer-events:none}#tutText{font-size:16px;line-height:1.15}#tutSkip{pointer-events:auto}
+  #lobby .card:has(#linkBox:not([hidden])){width:600px}
+  #linkBox:not([hidden]){display:grid;grid-template-columns:170px 1fr;column-gap:18px;align-items:center}#linkBox>*{grid-column:2}#linkBox #linkQr{grid-column:1;grid-row:1/4;width:170px;margin:0}#linkBox.fest:not(.alles){display:block}
+  #round{place-items:center end;padding-right:calc(var(--sr) + 24px);background:linear-gradient(90deg,transparent 45%,rgba(20,8,2,.5))}#round .card{width:min(350px,33vw)}
+}
 </style>
 <div id="cue" aria-hidden="true"><svg viewBox="0 0 132 40" width="132" height="40"><path class="tb" d="M4 33h124"/><g class="ln"><path d="M70 16h12M66 24h18"/></g><circle class="dk" cx="56" cy="22" r="9"/><g class="fg"><rect x="8" y="14" width="36" height="15" rx="7.5"/><path d="M33 17.5h7v6h-7z" class="nail"/></g></svg><span id="cueText"></span></div>
 <button id="rpChip" hidden></button>
@@ -584,7 +613,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
     <p id="mModusKurz" aria-live="polite"></p>
     <button class="mTaste haupt" id="mResume" hidden><b>Weiterspielen</b></button>
     <button class="mTaste haupt" id="mOnline"><b>Zu zweit spielen</b><small id="mOnlineSub">Live gegeneinander</small></button>
-    <div class="mZwei"><button class="mTaste" id="mLocal"><b>Ein Handy</b><small>abwechselnd</small></button><button class="mTaste" id="mSolo"><b>Üben</b><small>allein</small></button></div>
+    <div class="mZwei"><button class="mTaste" id="mLocal"><b>Ein Gerät</b><small>abwechselnd</small></button><button class="mTaste" id="mSolo"><b>Üben</b><small>allein</small></button></div>
     <div class="links"><button id="mTut">Tutorial</button><button id="mHelp">Regeln</button><button id="mHist">Verlauf</button><button id="mApp" hidden>Als App</button></div>
     <p id="mStand" hidden></p>
   </div>
@@ -608,25 +637,25 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
     <p>Wer mehr hat, gewinnt die Runde. Das Anspiel wechselt von Runde zu Runde.</p>
     <h3>Die drei Modi</h3>
     <ul><li><b>Ein Spiel:</b> 4 Runden. Ein Rundensieg bringt 2 Zähler, ein Gleichstand jedem 1. Steht es am Ende gleich, entscheidet eine Extrarunde.</li><li><b>Match:</b> Wer zuerst 2 solche Spiele gewinnt.</li><li><b>Bis 100:</b> Der Rundensieger bekommt den Punkteunterschied. Wer zuerst 100 hat, gewinnt.</li></ul>
-    <p>Du wählst den Modus im Menü. Auf zwei Handys gilt die Wahl der Person, die einlädt. Das kleine i am Stand oben erklärt den laufenden Modus.</p>
+    <p>Du wählst den Modus im Menü. Auf zwei Geräten gilt die Wahl der Person, die einlädt. Das kleine i am Stand oben erklärt den laufenden Modus.</p>
     <h3>Regeln</h3>
     <p>8 Steine je Runde, abwechselnd.</p>
     <p><b>Gegner auf dem Brett:</b> Du musst einen seiner Steine treffen, direkt oder über einen eigenen.<br><b>Kein Gegner auf dem Brett:</b> Dein Stein muss im 15er-Feld liegen bleiben oder dessen Linie berühren.</p>
     <p>Sonst ist der Schuss ungültig: Dein Stein und alle eigenen, die er bewegt hat, kommen vom Brett.</p>
     <p>Ein Stein, der die äußere Linie berührt, ist raus.</p>
     <h3>Anzeige</h3>
-    <ul class="legend"><li><b>Zählzettel:</b> liegt rechts vorn auf dem Tisch. Der Stand hängt außerdem immer oben in der Leiste: Punkte, darunter die Steine, die noch kommen, in der Mitte, wer dran ist, dazu Runde und Zähler, im Match (Sp.) auch die gewonnenen Spiele. Die Seite, die dran ist, leuchtet in ihrer Farbe.</li><li><b>Große Zahl:</b> der Stand, wenn die Runde jetzt endete. Was auf dem Brett liegt, kann noch weggeschossen werden.</li><li><b>Kringel:</b> wer gerade vorn liegt. <b>Gelb markiert:</b> wer dran ist.</li><li><b>Kleine Zahl neben dem Namen:</b> Zähler, bei „Bis 100“ die gesammelten Punkte. <b>Striche:</b> gewonnene Spiele im Match.</li><li><b>Punkte unter dem Namen:</b> Steine, die noch zu spielen sind.</li><li><b>Loch:</b> Steine im 20er-Loch, je 20 Punkte, sicher.</li><li><b>Doppelpfeil:</b> den letzten Schuss noch einmal ansehen, in halbem Tempo. Auf zwei Handys muss der andere innerhalb von 10 Sekunden zustimmen.</li><li><b>Gesicht</b> (auf zwei Handys): dem anderen eines von sechs Gesichtern zeigen. Wer nicht dran ist, kann außerdem aufs Brett tippen; der andere sieht den Tipp.</li><li><b>Auge:</b> blendet alles aus. Das Auge oben rechts bleibt stehen und holt alles zurück.</li></ul>
+    <ul class="legend"><li><b>Zählzettel:</b> liegt rechts vorn auf dem Tisch. Der Stand hängt außerdem immer oben in der Leiste: Punkte, darunter die Steine, die noch kommen, in der Mitte, wer dran ist, dazu Runde und Zähler, im Match (Sp.) auch die gewonnenen Spiele. Die Seite, die dran ist, leuchtet in ihrer Farbe.</li><li><b>Große Zahl:</b> der Stand, wenn die Runde jetzt endete. Was auf dem Brett liegt, kann noch weggeschossen werden.</li><li><b>Kringel:</b> wer gerade vorn liegt. <b>Gelb markiert:</b> wer dran ist.</li><li><b>Kleine Zahl neben dem Namen:</b> Zähler, bei „Bis 100“ die gesammelten Punkte. <b>Striche:</b> gewonnene Spiele im Match.</li><li><b>Punkte unter dem Namen:</b> Steine, die noch zu spielen sind.</li><li><b>Loch:</b> Steine im 20er-Loch, je 20 Punkte, sicher.</li><li><b>Doppelpfeil:</b> den letzten Schuss noch einmal ansehen, in halbem Tempo. Auf zwei Geräte muss der andere innerhalb von 10 Sekunden zustimmen.</li><li><b>Gesicht</b> (auf zwei Geräte): dem anderen eines von sechs Gesichtern zeigen. Wer nicht dran ist, kann außerdem aufs Brett tippen; der andere sieht den Tipp.</li><li><b>Auge:</b> blendet alles aus. Das Auge oben rechts bleibt stehen und holt alles zurück.</li></ul>
     <h3>Zu zweit</h3>
-    <p><b>Zwei Handys:</b> beim ersten Mal „Zu zweit spielen“ antippen und QR-Code, Link oder Code weitergeben. Danach merken sich beide Handys die Verbindung: Beide öffnen nur noch das Spiel, einer tippt auf „Zu zweit spielen“.<br><b>Ein Handy:</b> abwechselnd schnipsen und weiterreichen.</p>
-    <p>Beendete Partien stehen unter „Verlauf“, nur auf diesem Handy.</p>
+    <p><b>Zwei Geräte:</b> beim ersten Mal „Zu zweit spielen“ antippen und QR-Code, Link oder Code weitergeben. Danach merken sich beide Geräte die Verbindung: Beide öffnen nur noch das Spiel, einer tippt auf „Zu zweit spielen“.<br><b>Ein Gerät:</b> abwechselnd schnipsen und weiterreichen.</p>
+    <p>Beendete Partien stehen unter „Verlauf“, nur auf diesem Gerät.</p>
     <h3>Wenn etwas hakt</h3>
-    <p><b>Zu schwach, zu stark:</b> Regler-Knopf oben rechts, „Kraft“.<br><b>Kein Ton:</b> Regler-Knopf, „Ton“. Stummschalter am Handy prüfen.<br><b>„Gegner nicht verbunden“:</b> Das Spiel wartet. Seite wieder öffnen, die Partie geht weiter.</p>
+    <p><b>Zu schwach, zu stark:</b> Regler-Knopf oben rechts, „Kraft“.<br><b>Kein Ton:</b> Regler-Knopf, „Ton“. Stummschalter am Gerät prüfen.<br><b>„Gegner nicht verbunden“:</b> Das Spiel wartet. Seite wieder öffnen, die Partie geht weiter.</p>
     <p id="helpProbe" hidden><a href="verbindung.html">Verbindungstest öffnen</a></p>
   </div>
   <button class="big go" id="helpBack"><b>Zurück</b></button>
 </div></div>
 <div id="lobby" class="ov"><div class="card">
-  <h2>Zwei Handys</h2>
+  <h2>Zwei Geräte</h2>
   <p id="lobbyText" class="wait">Verbinde</p>
   <p id="lobbyModus"></p>
   <p class="mute" id="lobbyHelp">Lass diese Seite offen. Lade die andere Person oben über „Teilen“ ein. Sobald sie den Link öffnet (bei Claude angemeldet), beginnt die Partie von selbst.</p>
@@ -637,7 +666,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
     <button class="big go" id="linkShare"><b>Link schicken</b></button>
     <button class="big" id="linkAlles"><b>Anderer Mitspieler</b></button>
     <div id="linkMehr">
-      <form id="codeForm"><input id="codeIn" aria-label="Code vom anderen Handy" placeholder="Code eintippen" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go"><button type="submit">Verbinden</button></form>
+      <form id="codeForm"><input id="codeIn" aria-label="Code vom anderen Gerät" placeholder="Code eintippen" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go"><button type="submit">Verbinden</button></form>
       <div id="raumListe" hidden></div>
       <button class="big" id="raumNeu"><b>Neuer Mitspieler</b></button>
     </div>
@@ -646,13 +675,13 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
   <button class="big" id="lobbyBack"><b>Zurück</b></button>
 </div></div>
 <div id="appInfo" class="ov"><div class="card">
-  <h2>Als App aufs Handy</h2>
+  <h2>Als App installieren</h2>
   <p>Dann startet Crokinole wie jede andere App, ohne Browserleiste. Neue Versionen kommen von selbst.</p>
   <ol data-g="ios"><li>In Safari unten oder oben auf das <b>Teilen-Zeichen</b> tippen (Kästchen mit Pfeil nach oben).</li><li><b>„Zum Home-Bildschirm“</b> wählen.</li><li>„Als Web-App öffnen“ eingeschaltet lassen und <b>„Hinzufügen“</b> tippen.</li></ol>
-  <p class="mute" data-g="ios">Öffnet sich das Spiel in WhatsApp oder einer anderen App, dort erst „In Safari öffnen“ wählen. Kennt die App deinen Mitspieler noch nicht, gib einmal den Code vom anderen Handy ein.</p>
-  <ol data-g="samsung"><li>Unten rechts auf die <b>drei Striche</b> tippen.</li><li><b>„Seite hinzufügen zu“</b> wählen.</li><li><b>„Startbildschirm“</b> tippen und bestätigen.</li></ol>
+  <p class="mute" data-g="ios">Öffnet sich das Spiel in WhatsApp oder einer anderen App, dort erst „In Safari öffnen“ wählen. Kennt die App deinen Mitspieler noch nicht, gib einmal den Code vom anderen Gerät ein.</p>
+  <ol data-g="samsung"><li>Auf die <b>drei Striche</b> tippen (unten oder oben rechts).</li><li><b>„Seite hinzufügen zu“</b> wählen.</li><li><b>„Startbildschirm“</b> tippen und bestätigen.</li></ol>
   <ol data-g="android"><li>Oben rechts auf die <b>drei Punkte</b> tippen.</li><li><b>„Zum Startbildschirm hinzufügen“</b> oder „App installieren“ wählen.</li><li><b>„Installieren“</b> tippen.</li></ol>
-  <p data-g="rechner">Öffne diese Seite auf dem Handy. Dort steht hier, wie es geht.</p>
+  <p data-g="rechner">Öffne diese Seite auf dem Handy oder Tablet. Dort steht hier, wie es geht.</p>
   <button class="big go" id="appGo" hidden><b>Jetzt installieren</b></button>
   <button class="big" id="appBack"><b>Zurück</b></button>
 </div></div>
@@ -663,7 +692,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 </div></div>
 <div id="pass" class="ov"><div class="card">
   <h2 id="passTitle"></h2>
-  <p>Handy weiterreichen. Das Brett dreht sich zur anderen Seite.</p>
+  <p>Gerät weiterreichen. Das Brett dreht sich zur anderen Seite.</p>
   <button class="big go" id="passGo"><b>Ich bin bereit</b></button>
 </div></div>
 <div id="round" class="ov"><div class="card">
