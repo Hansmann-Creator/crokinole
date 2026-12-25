@@ -1,0 +1,7 @@
+from studio import *
+def buehne(rng, y0=-19.4):
+    # ---------- Tisch, Hintergrund, Licht ----------
+    hz = mat('holz', Roughness=.35, Coat_Weight=.35, Coat_Roughness=.2); t = hz.node_tree; co = knoten(hz, 'ShaderNodeTexCoord'); mp = knoten(hz, 'ShaderNodeMapping'); mp.inputs['Scale'].default_value = (.35, 5, 5); no = knoten(hz, 'ShaderNodeTexNoise', Scale=2.2); no.inputs['Detail'].default_value = 9; no.inputs['Distortion'].default_value = 1.2; cr = knoten(hz, 'ShaderNodeValToRGB'); cr.color_ramp.elements[0].position = .32; cr.color_ramp.elements[0].color = (*lin('#4a2410'), 1); cr.color_ramp.elements[1].position = .7; cr.color_ramp.elements[1].color = (*lin('#a5622c'), 1)
+    t.links.new(co.outputs['Object'], mp.inputs[0]); t.links.new(mp.outputs[0], no.inputs['Vector']); t.links.new(no.outputs[0], cr.inputs[0]); t.links.new(cr.outputs[0], t.nodes['Principled BSDF'].inputs['Base Color'])
+    objekt('tisch', np.array([[-60, y0, 30], [60, y0, 30], [60, y0, 7], [-60, y0, 7]]), [[0, 1, 2, 3]], hz)
+    flaechenlicht('kamin', (-60, 5, -40), (0, 0, 0), 5, 260, '#ff9548'); flaechenlicht('haupt', (-34, 34, 46), (0, -2, 2), 3.6, 520, '#ffe6c8'); flaechenlicht('fuell', (26, 6, 62), (0, -4, 2), 11, 860, '#f6ede6'); flaechenlicht('fuell', (8, -9, 46), (0, -17, 0), 7, 330, '#ffeeda'); flaechenlicht('kante', (30, 28, -34), (0, 0, 0), 2.4, 520, '#bcd4ff'); flaechenlicht('kante2', (-34, 20, -30), (0, 0, 0), 2, 300, '#ffb070'); welt('#4a3a3a', .8)

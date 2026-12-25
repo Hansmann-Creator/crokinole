@@ -160,7 +160,7 @@ export function nachbild(renderer, { RDISC, HDISC, HFOKUS }) {
     zeichne(scene, cam, dt, laeufer, haelften) {
       const seiten = haelften ? haelften.liste() : [null];
       const nur = (s, ...ziele) => { if (!haelften) return; const [x, y, b, h] = haelften.teil(s); for (const t of ziele) { t.scissorTest = true; const X = Math.round(x * t.width), Y = Math.round(y * t.height); t.scissor.set(X, Y, Math.round((x + b) * t.width) - X, Math.round((y + h) * t.height) - Y); } };
-      if (kaputt) { scene.traverse((o) => { if (o.material && o.material.userData && o.material.userData.fell) o.material.blendDstAlpha = THREE.OneFactor; }); renderer.setRenderTarget(null);      // straight to the screen fur must stay opaque
+      if (kaputt) { scene.traverse((o) => { const d = o.material && o.material.userData; if (d && d.fell) o.material.blendDstAlpha = THREE.OneFactor; if (d && d.film) d.film.value = 1; }); renderer.setRenderTarget(null);      // straight to the screen fur must stay opaque
         for (const s of seiten) { if (haelften) { const [x, y, b, h] = haelften.teil(s), g = renderer.getSize(gr); haelften.stell(s); renderer.setScissorTest(true); renderer.setScissor(x * g.x, y * g.y, b * g.x, h * g.y); } renderer.render(scene, cam); }
         renderer.setScissorTest(false); return; }
       groesse(); for (const t of [bild, ao, ao2, weich, ende]) t.scissorTest = false;

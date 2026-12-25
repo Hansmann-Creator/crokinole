@@ -63,6 +63,7 @@
 <link rel="modulepreload" href="reaktion.js">
 <link rel="modulepreload" href="figuren.js">
 <link rel="modulepreload" href="sammelfigur.js">
+<link rel="modulepreload" href="filmfigur.js">
 <link rel="modulepreload" href="bewegung.js">
 <link rel="modulepreload" href="wesen.js">
 <link rel="modulepreload" href="regung.js">
@@ -70,7 +71,7 @@
 <link rel="modulepreload" href="tisch.js">
 <script>
 /* Auch die eigene Figur schon jetzt; sie ist die größte Datei. */
-(function () { try { var f = (JSON.parse(localStorage.getItem('crokinole.settings.v5') || '{}').fig) || 'frida', l; if (!/^[a-z]{3,10}$/.test(f)) return; l = document.createElement('link'); l.rel = 'modulepreload'; l.href = 'modell-' + f + '.js'; document.head.appendChild(l); } catch (e) { /* kommt später */ } })();
+(function () { try { var f = (JSON.parse(localStorage.getItem('crokinole.settings.v5') || '{}').fig) || 'frida', l; if (!/^[a-z]{3,10}$/.test(f)) return; l = document.createElement('link'); l.rel = 'modulepreload'; l.href = (f === 'fuchs' || f === 'oskar' ? 'film-' : 'modell-') + f + '.js'; document.head.appendChild(l); } catch (e) { /* kommt später */ } })();
 </script>
 <style>
 /* Die beiden Schriften liegen beim Spiel (SIL Open Font License): kein fremder Server beim Start, und ohne ihn kein Warten. */
@@ -730,7 +731,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
   <div id="mBuehne"><div id="mRaum"></div>
     <button type="button" class="mPfeil" id="mVor" aria-label="Vorige Figur"><svg viewBox="0 0 30 38"><path class="r" d="M21 6 8 19l13 13"/><path class="v" d="M21 6 8 19l13 13"/></svg></button><button type="button" class="mPfeil" id="mNach" aria-label="Nächste Figur"><svg viewBox="0 0 30 38"><path class="r" d="M9 6l13 13L9 32"/><path class="v" d="M9 6l13 13L9 32"/></svg></button>
     <div id="mFigurZeile"><b id="nFigur" aria-live="polite"></b>
-    <div id="mFigur" role="group" aria-label="Figur"><button type="button" data-w="frida" aria-pressed="true"><img src="frida.jpg" alt="">Frida</button><button type="button" data-w="oskar" aria-pressed="false"><img src="oskar.jpg" alt="">Oskar</button><button type="button" data-w="santa" aria-pressed="false"><img src="santa.jpg" alt="">Weihnachtsmann</button><button type="button" data-w="fuchs" aria-pressed="false"><img src="fuchs.jpg" alt="">Fips</button><button type="button" data-w="baer" aria-pressed="false"><img src="baer.jpg" alt="">Bruno</button><button type="button" data-w="hase" aria-pressed="false"><img src="hase.jpg" alt="">Hanni</button><button type="button" data-w="katze" aria-pressed="false"><img src="katze.jpg" alt="">Minka</button><button type="button" data-w="rentier" aria-pressed="false"><img src="rentier.jpg" alt="">Rudi</button></div></div>
+    <div id="mFigur" role="group" aria-label="Figur"><button type="button" data-w="frida" aria-pressed="true"><img src="frida.jpg" alt="">Frida</button><button type="button" data-w="oskar" aria-pressed="false"><img src="oskar.jpg" alt="">Hannes</button><button type="button" data-w="santa" aria-pressed="false"><img src="santa.jpg" alt="">Weihnachtsmann</button><button type="button" data-w="fuchs" aria-pressed="false"><img src="fuchs.jpg" alt="">Fips</button><button type="button" data-w="baer" aria-pressed="false"><img src="baer.jpg" alt="">Bruno</button><button type="button" data-w="hase" aria-pressed="false"><img src="hase.jpg" alt="">Hanni</button><button type="button" data-w="katze" aria-pressed="false"><img src="katze.jpg" alt="">Minka</button><button type="button" data-w="rentier" aria-pressed="false"><img src="rentier.jpg" alt="">Rudi</button></div></div>
   </div>
   <div class="mUnten">
     <div id="mSteine"><i class="deko d-zweig2"></i><div id="mSets" role="group" aria-label="Steine, sie unterscheiden sich nur im Aussehen"></div><p><span id="nSteine" aria-live="polite"></span> · nur Optik</p></div>

@@ -27,7 +27,7 @@ export function spiegel(S, halter, { x, z, gross }) {
   function ebene(f, an) {
     f.group.traverse((o) => {
       o.layers.set(an ? EIGEN : 0); if (an && o.isMesh) { o.userData.empf = o.receiveShadow; o.receiveShadow = false; } else if (o.isMesh && o.userData.empf !== undefined) { o.receiveShadow = o.userData.empf; delete o.userData.empf; }
-      const m = o.material; if (!m || !m.userData || !m.userData.fell) return;
+      const m = o.material; if (m && m.userData && m.userData.film) m.userData.film.value = an ? 1 : 0; if (!m || !m.userData || !m.userData.fell) return;
       if (an && !m.userData.alt) { m.userData.alt = [m.blendEquationAlpha, m.blendSrcAlpha, m.blendDstAlpha]; m.blendEquationAlpha = THREE.MaxEquation; m.blendSrcAlpha = m.blendDstAlpha = THREE.OneFactor; }
       else if (!an && m.userData.alt) { [m.blendEquationAlpha, m.blendSrcAlpha, m.blendDstAlpha] = m.userData.alt; delete m.userData.alt; }
     });
