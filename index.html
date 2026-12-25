@@ -50,9 +50,33 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Crokinole zu zweit</title>
 <meta name="claude:search" content="Crokinole auf einem 3D-Holzbrett bei Kerzenlicht, mit echtem Schnipsen per Wisch. Zu zweit auf zwei Handys in Echtzeit (jeder sieht die Schüsse des anderen live), zu zweit an einem Handy oder Tablet, das flach zwischen beiden liegt oder weitergereicht wird, oder allein üben. Volle Regeln: 8 Steine je Runde, gültiger Schuss, 20er-Loch, Wertung über 4 Runden. Physik mit Reibung, Drall und Stößen, berechnete Holzklänge. Auch: Knipsbrett, Flick-Spiel, Mehrspieler, Brettspiel.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js":"./three.module.min.js"}}</script>
+<!-- Alle Teile auf einmal holen statt eines nach dem anderen. Die Zuordnung (importmap) muss davor stehen. -->
+<link rel="modulepreload" href="three.module.min.js">
+<link rel="modulepreload" href="game.js">
+<link rel="modulepreload" href="stube.js">
+<link rel="modulepreload" href="suedseite.js">
+<link rel="modulepreload" href="optik.js">
+<link rel="modulepreload" href="zettel.js">
+<link rel="modulepreload" href="sitz.js">
+<link rel="modulepreload" href="eigen.js">
+<link rel="modulepreload" href="reaktion.js">
+<link rel="modulepreload" href="figuren.js">
+<link rel="modulepreload" href="sammelfigur.js">
+<link rel="modulepreload" href="bewegung.js">
+<link rel="modulepreload" href="wesen.js">
+<link rel="modulepreload" href="regung.js">
+<link rel="modulepreload" href="modell.js">
+<link rel="modulepreload" href="tisch.js">
+<script>
+/* Auch die eigene Figur schon jetzt; sie ist die größte Datei. */
+(function () { try { var f = (JSON.parse(localStorage.getItem('crokinole.settings.v5') || '{}').fig) || 'frida', l; if (!/^[a-z]{3,10}$/.test(f)) return; l = document.createElement('link'); l.rel = 'modulepreload'; l.href = 'modell-' + f + '.js'; document.head.appendChild(l); } catch (e) { /* kommt später */ } })();
+</script>
+<style>
+/* Die beiden Schriften liegen beim Spiel (SIL Open Font License): kein fremder Server beim Start, und ohne ihn kein Warten. */
+@font-face{font-family:"Fredoka";font-weight:500 700;font-display:swap;src:url(ui/schrift/fredoka.woff2) format("woff2")}
+@font-face{font-family:"Patrick Hand";font-weight:400;font-display:swap;src:url(ui/schrift/patrickhand.woff2) format("woff2")}
+</style>
 <style>
 :root{
   /* Nur das Brett: dunkles Holz, Kerzenlicht, Gold für Treffer, Blau für den eigenen Stein. Oben eine schmale Zählleiste, sonst gehört der ganze Bildschirm den Fingern. */
@@ -799,13 +823,12 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 <div id="ovErr"><p>Dieses Gerät oder dieser Browser stellt kein WebGL bereit. Öffne die Seite in einem aktuellen Browser.</p></div>
 
 </div>
-<script type="importmap">{"imports":{"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js":"./three.module.min.js"}}</script>
-<script src="mqtt.min.js"></script>
-<script src="qrcode.js"></script>
-<script src="link.js"></script>
-<script src="physics.js"></script>
-<script src="modi.js"></script>
-<script src="sound.js"></script>
+<script defer src="mqtt.min.js"></script>
+<script defer src="qrcode.js"></script>
+<script defer src="link.js"></script>
+<script defer src="physics.js"></script>
+<script defer src="modi.js"></script>
+<script defer src="sound.js"></script>
 <script type="module" src="game.js"></script>
 <script type="module" src="zettel.js"></script>
 <script type="module" src="sitz.js"></script>

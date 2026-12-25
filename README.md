@@ -23,6 +23,9 @@ und danach mit denselben Dateien in Claude, nie nur an eine der beiden Stellen.
 - Wer ein Emote auslöst, sieht kurz die eigene Figur am eigenen Bildrand: `eigen.js` zeichnet dieselbe Figur auf einer eigenen Ebene in ein kleines Bild mit durchsichtigem Grund. Neue Modelle kommen von selbst mit; ihre Höhe steht in `HOCH` in `sitz.js`.
 - Reaktionen: `ergebnis()` und `antworte()` in `sitz.js`. Fliegt ein Stein raus oder ist ein Schuss ungültig, freut sich keine Figur
 - `link.js`, `mqtt.min.js`, `qrcode.js`, `verbindung.html` Verbindung und QR-Code auf der Webseite. Gespielte Räume merkt sich `rooms` in `game.js`, der letzte wird beim Öffnen von selbst betreten
+- Bildtakt: `frame()` in `game.js` ruft Spiel, Figur (`sitz.js`) und Zeichnen nacheinander auf, höchstens gut 60- bis 90-mal je Sekunde, nach 45 Sekunden Ruhe 30-mal. Schatten werden nur neu gezeichnet, wenn sich etwas bewegt (`shadowFrames`, `figurRegt`)
+- Eine Partie an einem Gerät steht in `lokal` (`game.js`, localStorage) und lässt sich nach dem Neuladen mit „Weiterspielen“ fortsetzen
+- Neue Moduldatei: auch oben in `index.html` bei `modulepreload` eintragen, sonst lädt das Spiel langsamer · Schriften liegen in `ui/schrift/`
 - `manifest.json`, `ui/app-*.png` App-Name und Symbole
 
 ## Werkstatt

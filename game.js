@@ -54,6 +54,7 @@ try {
   const st = JSON.parse(localStorage.getItem(SKEY) || '{}');
   Object.assign(settings, st);
   if (!Modi.gibt(settings.modus)) settings.modus = 'spiel';
+  for (const [k, a, b, sonst] of [['sens', 10, 300, 100], ['mu', 1, 95, 10], ['e', 1, 100, 80], ['off', 0, 100, 0], ['set', 0, 4, 0]]) if (!(Number.isFinite(settings[k]) && settings[k] >= a && settings[k] <= b)) settings[k] = sonst;      // one spoilt value must not keep the game from starting
   /* Up to version 5 a stroke that passed a little beside the middle of the disc sent it off to the side. On a phone the
      disc is some 6 mm across and lies under the fingertip: nobody can steer by which side of it the finger passes, so
      that only made shots wander. It is off unless switched on by hand, also for those who had the old default stored. */
@@ -79,7 +80,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 /* Almost everything on the table stands still almost all the time. The shadows are drawn again only for a few frames
    after something moved; redrawing them is close to half the work of a frame. */
 renderer.shadowMap.autoUpdate = false;
-let shadowFrames = 30;
+let shadowFrames = 30, figurSoll = 0, seitSchatten = 0;     // figurSoll: only the figure moved, its shadow is due every so many frames (0: not at all)
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.1;
 
@@ -374,8 +375,9 @@ function syncMeshes(dt) {
   for (const d of world.discs) {
     const m = meshes.get(d.id);
     if (!m) continue;
-    const a = d.anim, sh = m.userData.sh;
+    const a = d.anim, sh = m.userData.sh, vor = m.position, vx = vor.x, vy = vor.y, vz = vor.z;
     if (a) {
+      shadowFrames = 20;
       sh.visible = false;
       a.t += dt;
       if (a.t < 0) continue;
@@ -391,6 +393,7 @@ function syncMeshes(dt) {
     if (y > ty + 1e-4) { d.yv = (d.yv || 0) - 700 * dt; y += d.yv * dt; if (y <= ty) { y = ty; d.yv = 0; } }
     else { y = ty; d.yv = 0; }
     m.position.set(d.x * sgn, y, d.z * sgn);
+    if (Math.abs(vx - vor.x) + Math.abs(vy - y) + Math.abs(vz - vor.z) > 1e-4) shadowFrames = 20;
     sh.visible = y - ty < 1.2; sh.position.set(d.x * sgn, ty - C.H_DISC / 2 + 0.02, d.z * sgn);
     qYaw.setFromAxisAngle(UP, -d.a);
     if (d.st === DITCH && y > ty + 0.02) {     // tipping over the edge of the playing surface
@@ -624,10 +627,12 @@ const snd = {
     src.connect(bp); bp.connect(this.slideG); this.slideG.connect(this.out); src.start();
   },
   resume() {
-    if (!this.ctx) this.init();
-    if (this.ctx && this.ctx.state === 'suspended') { const p = this.ctx.resume(); if (p && p.catch) p.catch(() => {}); }
+    if (!settings.sound || document.hidden) return;
+    if (!this.ctx) this.init();                 // the state is 'suspended', or on the iPhone 'interrupted' after a call
+    if (this.ctx && this.ctx.state !== 'running') { const p = this.ctx.resume(); if (p && p.catch) p.catch(() => {}); }
   },
-  setOn(on) { if (this.out) this.out.gain.setTargetAtTime(on ? 1 : 0, this.ctx.currentTime, 0.02); },
+  pause() { if (this.ctx && this.ctx.state === 'running') { const p = this.ctx.suspend(); if (p && p.catch) p.catch(() => {}); } },      // nobody listens: the sound hardware may sleep
+  setOn(on) { if (on) this.resume(); if (this.out) this.out.gain.setTargetAtTime(on ? 1 : 0, this.ctx.currentTime, 0.02); if (!on) setTimeout(() => { if (!settings.sound) this.pause(); }, 200); },
   /* one recorded-like sound: name, strength layer, loudness, pitch, position left/right, delay */
   play(name, o = {}) {
     const ctx = this.ctx, g = o.gain === undefined ? 1 : o.gain;
@@ -687,7 +692,7 @@ const snd = {
   },
   ambient(dt) {                         // the candle crackles now and then
     const ctx = this.ctx;
-    if (!ctx || !settings.sound) return;
+    if (!ctx || !settings.sound || ctx.state !== 'running') return;
     this.amb -= dt;
     if (this.amb > 0) return;
     this.amb = 0.2 + rand() * 1.2;
@@ -757,7 +762,12 @@ function limitMarks(dt) {
     fxc.strokeStyle = 'rgba(74,35,12,' + (0.34 * limA * near).toFixed(3) + ')'; fxc.lineWidth = 1.5; fxc.stroke();
   }
 }
+let fxLeer = false;
 function drawFx(dt) {
+  /* Most of the time there is nothing to draw: then the canvas is not touched at all and not laid over the picture either. */
+  const leer = !parts.length && !fxRings.length && !ping && flashA <= 0.01 && limA < 0.02 && ptr.mode !== 'grab';
+  if (leer && fxLeer) return;
+  if (leer !== fxLeer) { fxLeer = leer; fx.style.visibility = leer ? 'hidden' : ''; }
   fxc.setTransform(DPR, 0, 0, DPR, 0, 0);
   fxc.clearRect(0, 0, view.W, view.H);
   const now = performance.now();
@@ -852,6 +862,7 @@ function setPhi(d, phi) {
 const phiAt = (b, owner) => { let a = Math.atan2(b.x, b.z) - (owner ? Math.PI : 0); while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
 function launch(d, vx, vz, w = 0, fromNet = false) {
   const sp = Math.hypot(vx, vz);
+  endReplay();                                  // the other phone may be done watching a moment earlier and shoot: the real discs must be seen
   d.vx = vx; d.vz = vz; d.w = w;
   if (tisch) TI.blick[d.owner] = [cs.sxT, cs.elT];
   if (M && M.mode === 'online' && !fromNet) net.sendShot(d);
@@ -1049,6 +1060,7 @@ function leaveMatch() {
   tutEnd(false);
   if (G.mode !== 'flick') setMode('flick');
   if (M && M.mode === 'online') net.leave();
+  if (M && M.mode === 'local') lokal.weg();
   M = null; seat = 0; emoWart[0] = emoWart[1] = null; tischPruefe();
   $('app').classList.remove('match'); $('count').hidden = false; $('score').hidden = true; $('turn').hidden = true; $('btnClear').parentNode.hidden = false;
   applyPhysics(); lockSliders(false);
@@ -1138,7 +1150,7 @@ function conclude(sum, st) {
   M.left[sum.s] = Math.max(0, M.left[sum.s] - 1); M.turn = 1 - sum.s; M.sum = sum; M.v++;
   if (M.left[0] + M.left[1] === 0) finishRound();
   if (st) Object.assign(M, { v: st.v, round: st.round, starter: st.starter, turn: st.turn, left: st.left.slice(), tw: st.tw.slice(), pts: st.pts.slice(), phase: st.phase, res: st.res }, modusOf(st));
-  if (M.mode === 'online') net.publish();
+  if (M.mode === 'online') net.publish(); else lokal.merke();
   scoreHud();
   if (M.phase === 'play') after(delay, beginTurn); else after(delay + 0.5, showRound);
 }
@@ -1196,7 +1208,7 @@ function nextRound() {
   else Modi.weiter(M);
   Object.assign(M, { turn: M.starter, left: [DISCS, DISCS], tw: [0, 0], phase: 'play', sum: null, res: null, v: M.v + 1 });
   closeOv(); scoreHud();
-  if (M.mode === 'online') net.publish();
+  if (M.mode === 'online') net.publish(); else lokal.merke();
   after(0.3, beginTurn);
 }
 /* ---------- past matches ----------
@@ -1349,6 +1361,23 @@ function validState(s) {                      // what another phone sends is che
   if (s.won !== undefined && !(Array.isArray(s.won) && s.won.length <= 60 && s.won.every((v) => int(v, 0, 2)))) return false;
   return true;
 }
+/* A match on one device is noted after every shot. Should the phone end the page in the background, or a new version be
+   fetched, the menu offers to go on with it. The latest one only, for half a day. */
+const LSAVE = 'crokinole.lokal.v1', LSEATS = ['seite0', 'seite1'];
+const lokal = {
+  merke() { try { localStorage.setItem(LSAVE, JSON.stringify({ ...packState(), seats: LSEATS, tisch: !!M.tisch })); } catch (e) { /* no storage */ } },
+  weg() { try { localStorage.removeItem(LSAVE); } catch (e) { /* no storage */ } },
+  da() { try { const s = JSON.parse(localStorage.getItem(LSAVE) || 'null'); return validState(s) && s.seats[0] === LSEATS[0] && Date.now() - s.t < 12 * 3600000 ? s : null; } catch (e) { return null; } },
+  weiter(st) {
+    net.fresh = false; leaveMatch(); wipeBoard(); resetView();
+    newMatch('local', { id: st.id, v: st.v, round: st.round, first: st.first, starter: st.starter, turn: st.turn, left: st.left, tw: st.tw, pts: st.pts, phase: st.phase, res: st.res, phys: st.phys, won: Array.isArray(st.won) ? st.won : [], set: st.set || 0, ...modusOf(st), ...(st.tisch === true ? { tisch: true } : null) });
+    seat = M.turn; enterMatch();
+    for (const [u, o, x, z] of st.discs) { const d = K.addDisc(world, o, x, z); d.uid = u; addMesh(d); }
+    lokal.merke(); scoreHud();
+    if (M.phase === 'play') after(0.3, beginTurn); else showRound();
+  }
+};
+const resumeUi = () => { $('mResume').hidden = !M && !lokal.da(); };
 function loadState(st) {
   wipeBoard();
   M = { mode: 'online', id: st.id, v: st.v, round: st.round, first: st.first, starter: st.starter, turn: st.turn, left: st.left.slice(), tw: st.tw.slice(), pts: st.pts.slice(),
@@ -1434,7 +1463,7 @@ const net = {
   newCode() { return Array.from({ length: 6 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join(''); },
   move(code, host) {                                // go to the room with this code; it also stands in the address, so that a reload finds it again
     if (this.room) { if (this.on) this.leave(); this.room.leave(); }
-    this.oppName = ''; this.host = !!host; try { if (host) sessionStorage.setItem('crokinole.host', code); } catch (e) { /* no storage */ }
+    this.oppName = ''; tapSeen = emoSeen = null; this.host = !!host; try { if (host) sessionStorage.setItem('crokinole.host', code); } catch (e) { /* no storage */ }
     this.room = null; this.status = 'off'; this.peers = []; this.others = []; this.waiting = false; this.invited = false; this.code = code;
     try { history.replaceState(null, '', location.href.split('#')[0] + '#spiel-' + code); } catch (e) { location.hash = 'spiel-' + code; }
     this.connect();
@@ -1887,6 +1916,7 @@ function sendTap(sx, sy) {
 const emoWart = [null, null];
 let emoWeg = 0;
 function showEmo(i) {                          // from the other phone
+  regung = performance.now();
   if (window.__sitz && window.__sitz.emo(i)) return;                    // the figure opposite plays it
   const el = $('emoIn');
   el.textContent = EMO[i]; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
@@ -1914,21 +1944,32 @@ function emoOffen(auf) { $('emoBar').hidden = !auf; $('btnEmo').setAttribute('ar
 function heardExtras(pr) {                     // each new tap and each new face of the other phone, once
   if (window.__sitz) window.__sitz.hoert(pr);  // which figure the other one has picked
   const t = pr.tap, m = pr.emo, num = (v) => typeof v === 'number' && Number.isFinite(v);
-  if (Array.isArray(t) && t.length === 3 && t.every(num)) { const k = String(t[2]); if (tapSeen !== null && k !== tapSeen && Math.hypot(t[0], t[1]) <= 70) fingerTap(t[0], t[1], 1 - seat, false); tapSeen = k; } else if (tapSeen === null) tapSeen = '';
-  if (Array.isArray(m) && m.length === 2 && m.every(num)) { const k = String(m[1]); if (emoSeen !== null && k !== emoSeen && EMO[m[0]]) showEmo(m[0]); emoSeen = k; } else if (emoSeen === null) emoSeen = '';
+  if (Array.isArray(t) && t.length === 3 && t.every(num)) { const k = String(t[2]); if (tapSeen !== null && k !== tapSeen && Math.hypot(t[0], t[1]) <= 70) fingerTap(t[0], t[1], 1 - seat, false); tapSeen = k; } else tapSeen = '';
+  if (Array.isArray(m) && m.length === 2 && m.every(num)) { const k = String(m[1]); if (emoSeen !== null && k !== emoSeen && EMO[m[0]]) showEmo(m[0]); emoSeen = k; } else emoSeen = '';        // none: a page opened anew counts from one again
 }
 
 /* ---------- buttons ---------- */
 /* A match is mostly waiting for the other player: keep the screen from dimming and locking meanwhile. The browser only
    grants this after a tap and takes it back whenever the page is hidden, so it is asked for again on every tap and on return. */
-let awake = null;
+/* But not for ever: a phone put aside with the game open would run its battery down. After a while without a touch, and
+   without the other player doing anything, it may go dark again. */
+let awake = null, wachFragt = false, regung = performance.now(), regungV = -1, wachAcc = 0;
+const WACH_PARTIE = 600000, WACH_SONST = 180000, RUHIG = 45000;       // ms without a touch: screen may dim during a match, otherwise; fewer pictures a second are enough
+document.addEventListener('pointerdown', () => { regung = performance.now(); keepAwake(); }, { capture: true, passive: true });
+function wachTakt(dt) {
+  if ((wachAcc += dt) < 2) return;
+  wachAcc = 0;
+  const v = M ? M.v : -1; if (v !== regungV) { regungV = v; regung = performance.now(); }
+  if (awake && !awake.released && performance.now() - regung > (M && M.phase === 'play' ? WACH_PARTIE : WACH_SONST)) { const w = awake; awake = null; w.release().catch(() => {}); }
+}
 function keepAwake() {
   try {
-    if (!navigator.wakeLock || document.hidden || (awake && !awake.released)) return;
-    navigator.wakeLock.request('screen').then((w) => { awake = w; }, () => {});
+    if (!navigator.wakeLock || document.hidden || wachFragt || (awake && !awake.released)) return;
+    wachFragt = true;
+    navigator.wakeLock.request('screen').then((w) => { awake = w; wachFragt = false; }, () => { wachFragt = false; });
   } catch (e) { /* not available here */ }
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) keepAwake(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) snd.pause(); else { regung = performance.now(); keepAwake(); if (snd.ctx) snd.resume(); } });
 function click(id, fn) { $(id).addEventListener('click', () => { snd.resume(); snd.ui(); keepAwake(); fn(); }); }
 function setSoundIcon() {
   $('icoSound').setAttribute('d', settings.sound
@@ -1963,15 +2004,15 @@ $('btnFull').parentNode.hidden = randlos || !kannVoll;      // nothing to switch
 click('btnFull', () => { settings.voll = !isFull(); saveSettings(); toggleFull(); });
 click('btnSound', () => { settings.sound = !settings.sound; saveSettings(); snd.setOn(settings.sound); setSoundIcon(); if (settings.sound) snd.ui(); });
 click('btnClear', () => { G.tw = 0; G.shots = 0; G.streak = 0; hud(); clearBoard(); });
-click('btnMenu', () => { net.fresh = false; $('joinChip').hidden = true; $('mResume').hidden = !M; $('sensPanel').hidden = true; openOv('menu'); lobbyUi(); });
-click('mResume', () => { if (M && M.phase !== 'play') showRound(); else closeOv(); });
+click('btnMenu', () => { net.fresh = false; $('joinChip').hidden = true; resumeUi(); $('sensPanel').hidden = true; openOv('menu'); lobbyUi(); });
+click('mResume', () => { const st = M ? null : lokal.da(); if (st) lokal.weiter(st); else if (M && M.phase !== 'play') showRound(); else closeOv(); });
 click('mSolo', startSolo);
 click('mTut', startTutorial);
 click('tutSkip', () => tutEnd(false));
 click('mHelp', () => { $('helpProbe').hidden = !net.link; $('helpText').scrollTop = 0; openOv('help'); });
 click('helpBack', () => { openOv('menu'); lobbyUi(); });
 click('mHist', showHist);
-for (const [id, fn] of [['menu', () => { net.fresh = false; if (M && M.phase !== 'play') showRound(); else closeOv(); }], ['help', () => { openOv('menu'); lobbyUi(); }], ['hist', () => { openOv('menu'); lobbyUi(); }], ['info', () => infoZu()], ['appInfo', () => { openOv('menu'); lobbyUi(); }], ['nameKarte', nameFertig], ['pass', () => $('passGo').click()]])
+for (const [id, fn] of [['menu', () => { if (!M && !world.discs.length && !timers.length) return; net.fresh = false; if (M && M.phase !== 'play') showRound(); else closeOv(); }], ['help', () => { openOv('menu'); lobbyUi(); }], ['hist', () => { openOv('menu'); lobbyUi(); }], ['info', () => infoZu()], ['appInfo', () => { openOv('menu'); lobbyUi(); }], ['nameKarte', nameFertig], ['pass', () => $('passGo').click()]])
   $(id).addEventListener('click', (e) => { if (e.target === $(id)) { snd.resume(); fn(); } });
 click('histBack', () => { openOv('menu'); lobbyUi(); });
 click('histClear', () => {                     // asks once more before it throws the list away
@@ -2040,10 +2081,10 @@ for (const e of document.querySelectorAll('#appInfo [data-g]')) e.hidden = !e.da
 click('mApp', () => openOv('appInfo'));
 click('appBack', () => { openOv('menu'); lobbyUi(); });
 click('appGo', () => { if (install) { install.prompt(); install = null; $('appGo').hidden = true; } });
-click('lobbyBack', () => { net.leave(); $('mResume').hidden = true; openOv('menu'); lobbyUi(); });
+click('lobbyBack', () => { net.leave(); resumeUi(); openOv('menu'); lobbyUi(); });
 click('passGo', () => { if (!M) return; seat = M.turn; resetView(); cs.sx = cs.sxT; cs.el = cs.elT; cs.fw = cs.fwT; closeOv(); beginTurn(); emoDrueben(); });
 click('roundGo', nextRound);
-click('roundMenu', () => { leaveMatch(); wipeBoard(); $('mResume').hidden = true; openOv('menu'); lobbyUi(); });
+click('roundMenu', () => { leaveMatch(); wipeBoard(); resumeUi(); openOv('menu'); lobbyUi(); });
 click('btnView', resetView);
 click('modeBtn', () => setMode(G.mode === 'view' ? 'flick' : 'view'));
 for (let i = 0; i < EMO.length; i++) { const b = document.createElement('button'); b.type = 'button'; b.textContent = EMO[i]; b.setAttribute('aria-label', EMO_NAME[i]); b.addEventListener('click', () => { snd.resume(); sendEmo(i); }); $('emoBar').appendChild(b); }
@@ -2090,17 +2131,16 @@ function drainEvents(dtSim, w = world, again = false) {
   snd.knocks(knocks);
 }
 function tick(dt) {
-  tischPruefe(); if (tisch) tischTakt();
+  wachTakt(dt); tischPruefe(); if (tisch) tischTakt();
   const k = 1 - Math.exp(-dt * 12);
   cs.sx += (cs.sxT - cs.sx) * k; cs.el += (cs.elT - cs.el) * k; cs.fw += (cs.fwT - cs.fw) * k;
   { const kp = 1 - Math.exp(-dt * 26), m = Math.hypot(cs.pxT, cs.pzT), lim = panMax(cs.fwT * cs.fwT * (3 - 2 * cs.fwT)) + 4;
     if (m > lim) { cs.pxT *= lim / m; cs.pzT *= lim / m; }       // sitting back up brings a far look back with it
     cs.px += (cs.pxT - cs.px) * kp; cs.pz += (cs.pzT - cs.pz) * kp; }      // the shift follows the fingers closely
   const now = performance.now();
-  for (let i = timers.length - 1; i >= 0; i--) {
-    const t = timers[i];
+  for (const t of timers.slice()) {              // a copy: what a timer starts may clear the list or add to it
     t.t -= dt;
-    if (t.t <= 0) { timers.splice(timers.indexOf(t), 1); t.fn(); }
+    if (t.t <= 0 && timers.includes(t)) { timers.splice(timers.indexOf(t), 1); t.fn(); }
   }
   { const want = M ? M.set || 0 : settings.set; if (want !== curSet) applySet(want); }
   if (replay) stepReplay(dt);
@@ -2136,8 +2176,9 @@ function tick(dt) {
 }
 let frameDt = 0.016, lastT = 0;
 function render() {
-  if (G.phase !== 'aim' || replay || ptr.mode === 'grab') shadowFrames = 20;
-  if (shadowFrames > 0) { shadowFrames--; renderer.shadowMap.needsUpdate = true; }
+  if (replay) shadowFrames = 20;
+  seitSchatten++;
+  if (shadowFrames > 0 || (figurSoll && seitSchatten >= figurSoll)) { if (shadowFrames > 0) shadowFrames--; figurSoll = seitSchatten = 0; renderer.shadowMap.needsUpdate = true; }
   seite();
   for (let i = 0; i < 3; i++) ofen.schritt();
   stube.pxH.value = renderer.domElement.height / 2 * cam.projectionMatrix.elements[5];
@@ -2145,7 +2186,7 @@ function render() {
 }
 /* A phone that cannot draw sixty pictures a second gets a slightly coarser picture instead of a stuttering one, step by
    step: fewer pixels, then without lens and ambient occlusion, then the bare picture. Judged on two seconds at a time. */
-const pace = { n: 0, sum: 0, skip: 90, last: 0, back: null };
+const pace = { n: 0, sum: 0, skip: 90, last: 0, back: null, egal: 0 };
 function setDpr(v) { DPR = v; renderer.setPixelRatio(v); layout(); }
 function watchPace(raw) {
   if (raw > 0.25 || (window.__sitz && window.__sitz.eigen.laeuft())) return;      // the page was in the background, or for two seconds there is a second figure to draw
@@ -2153,22 +2194,48 @@ function watchPace(raw) {
   pace.n++; pace.sum += raw;
   if (pace.n < 120) return;
   const avg = pace.sum / pace.n; pace.n = 0; pace.sum = 0;
-  if (pace.back && avg > pace.last * 0.93) { pace.back(); pace.back = null; pace.skip = Infinity; return; }      // it did not help: the phone itself holds the pace (saving power), so the good picture stays
+  if (pace.back && avg > pace.last * 0.93) { pace.back(); pace.back = null; pace.egal = avg; return; }      // it did not help: the phone itself holds the pace (saving power), so the good picture stays
   pace.back = null;
-  if (avg <= 0.0235) return;
+  if (avg <= Math.max(0.0235, pace.egal * 1.3)) return;      // egal: a pace at which a coarser picture gained nothing; tried again only if it gets clearly worse, as when the phone runs hot
   const d = DPR, q = nach.stufe; pace.last = avg; pace.skip = 10;
   if (d > 1.7) setDpr(1.625); else if (q > 0) nach.stufe = q - 1; else if (d > 1.3) setDpr(1.25); else { pace.skip = Infinity; return; }
   pace.back = () => { nach.stufe = q; setDpr(d); };
 }
+/* A step that fails is reported and left out; the next picture comes all the same. (One error used to stop the game for good.) */
+let fehler = 0;
+function sicher(fn, a) { try { fn(a); } catch (e) { if (fehler++ < 20) console.error(e); } }
+const figurSchritt = (now) => { if (window.__sitz) window.__sitz.schritt(now); };
+/* Screens with 120 or 144 pictures a second would make the phone draw everything twice for no visible gain, warm and
+   thirsty: there every second one is left out (90 stays 90). Untouched for a while with all discs at rest, 30 will do. */
+const BILD_MIN = 10.5, BILD_RUHE = 30;
+const ruht = (now) => now - regung > RUHIG && G.phase !== 'moving' && !replay && shadowFrames === 0;
 function frame(now) {
-  const raw = (now - lastT) / 1000 || 0.016, dt = Math.min(0.05, raw);
-  lastT = now; frameDt = dt; watchPace(raw);
-  tick(dt); render();
   requestAnimationFrame(frame);
+  const ruhe = ruht(now);
+  if (now - lastT < (ruhe ? BILD_RUHE : BILD_MIN)) return;
+  const raw = (now - lastT) / 1000 || 0.016, dt = Math.min(0.05, raw);
+  lastT = now; frameDt = dt; if (!ruhe) watchPace(raw);
+  sicher(tick, dt); sicher(figurSchritt, now);
+  if (!glWeg) sicher(render);
 }
+/* The phone may take the graphics memory away from a page in the background. The library sets itself up again afterwards;
+   what was drawn once and kept (light on the table, mirror pictures) has to be worked out anew here. If nothing comes
+   back, the page starts afresh; the match is noted and goes on. */
+let glWeg = false, glT = 0;
+gl.addEventListener('webglcontextlost', () => { glWeg = true; glWarte(); });
+gl.addEventListener('webglcontextrestored', () => { glWeg = false; clearTimeout(glT); setTimeout(() => { nach.neu(); lichtNeu(); shadowFrames = 30; pace.skip = 90; }, 0); });
+function glWarte() {
+  clearTimeout(glT);
+  glT = setTimeout(() => {
+    if (!glWeg || document.hidden) return;
+    try { if (Date.now() - (+sessionStorage.getItem('crokinole.neu') || 0) < 60000) return; sessionStorage.setItem('crokinole.neu', Date.now()); } catch (e) { return; }
+    location.reload();
+  }, 4000);
+}
+document.addEventListener('visibilitychange', () => { if (glWeg && !document.hidden) glWarte(); });
 function start() {
   layout(); setSoundIcon(); setFullIcon(); hud(); setMode('flick');
-  rooms.load(); net.connect();
+  rooms.load(); net.connect(); resumeUi();
   if (TEST && !window.__CROK_MENU) startSolo();           // tests of the flick itself skip the menu
   setTimeout(() => snd.prepare(), 400);            // compute the sounds before the first touch needs them
   if (!TEST) requestAnimationFrame((t) => { lastT = t; frame(t); });
@@ -2176,7 +2243,7 @@ function start() {
 const hot = window.claude && window.claude.hot;
 if (hot && hot.ready) hot.ready(start); else start();
 
-window.__szene = { THREE, scene, cam, renderer, stube, nach, ofen, TABLE_Y, RAIL_TOP, R_OUT, discGeo, discMat, shadowGeo, shadowMat, G, cs, view, M: () => M, world: () => world, dirty: () => { shadowFrames = 20; },
+window.__szene = { THREE, scene, cam, renderer, stube, nach, ofen, TABLE_Y, RAIL_TOP, R_OUT, discGeo, discMat, shadowGeo, shadowMat, G, cs, view, M: () => M, world: () => world, dirty: () => { shadowFrames = 20; }, figurRegt: (n) => { figurSoll = figurSoll ? Math.min(figurSoll, n) : n; },
   sg, C, settings, saveSettings, farben: () => SETS[curSet < 0 ? 0 : curSet].hud, replay: () => replay,
   tisch: () => tisch, tischHoch, platz, drehung, TI, setMode, ptr, askReplay, canReplay, nextRound, lobbyUi, EMO, EMO_PAUSE, snd, keepAwake,
   K, Modi, ansage: { banner, toast, cue }, net, toScreen, resetView, nameOf, seat: () => seat, hist: () => hist,

@@ -45,7 +45,7 @@ per Software (SwiftShader) und sind deshalb langsam.
 
 ```sh
 cd werkstatt
-npm install --prefix vendor three@0.170.0 aedes ws      # einmalig; three nur, falls ein Test die CDN-Adresse umleitet
+npm install --prefix vendor three@0.170.0 aedes@0.51 ws      # einmalig; three nur, falls ein Test die CDN-Adresse umleitet
 node test/serve.js .. 8766 &             # serve.js nimmt den Ordner relativ zu werkstatt/: `..` ist die Wurzel des Zweigs, also das Spiel
 node test/phys.test.js && node test/sound.test.js       # lesen physics.js und sound.js aus der Wurzel des Zweigs
 node test/run19.js                       # usw., siehe Liste
@@ -77,6 +77,7 @@ Nachrichten), `serve.js`, `browser2.js`.
 | `run24` | Kraftkurve, Verlauf |
 | `run25` | Wische mit echtem Tempoverlauf (nur Ausgabe, keine Prüfung) |
 | `run26` | Auge (alles ausblenden), Tippen neben Karten schließt |
+| `robust` | Neuladen mitten in der Partie, verlorener Grafikspeicher, Fehler im Bildtakt, kaputte Einstellungen, tote Leitung, sparsame Schatten |
 | `run31` | installierte App im Vollbild, Ränder für Kamera und Gestenleiste |
 | `run30` | Spielername: Frage beim ersten Mal, Säuberung, Ändern im Menü |
 | `run29` | Webseite: fester Mitspieler ohne QR-Code, Code eintippen, App-Anleitung (gebaute Seite) |

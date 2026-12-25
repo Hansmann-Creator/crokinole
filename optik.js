@@ -153,6 +153,7 @@ export function nachbild(renderer, { RDISC, HDISC, HFOKUS }) {
   return {
     stufe: 2,                                    // 2 everything, 1 without ambient occlusion and lens, 0 only the bare picture
     ok: () => !kaputt,
+    neu() { alt.set(0, 0); geprueft = 0; kaputt = false; },      // after the graphics memory was lost
     /* laeufer: discs that move, as [mesh]; each remembers where it was one frame ago. */
     zeichne(scene, cam, dt, laeufer) {
       if (kaputt) { scene.traverse((o) => { if (o.material && o.material.userData && o.material.userData.fell) o.material.blendDstAlpha = THREE.OneFactor; }); renderer.setRenderTarget(null);      // straight to the screen fur must stay opaque

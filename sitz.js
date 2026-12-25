@@ -199,7 +199,7 @@ function schritt(now) {
   if (bis && now > bis) { bis = 0; akt.setMood('ruhig'); }
   /* Am Tisch: von ganz oben ist sie nicht im Bild, erst wenn sich jemand umsieht. */
   const um = S.tisch() && S.platz() === 1, da = !S.tisch() || S.cs.el < 1.4; if (eigen.laeuft(akt)) { if (!da) return; eigen.ende(akt); } if (akt.group.visible !== da) { akt.group.visible = da; S.dirty(); } halter.rotation.y = um ? Math.PI : 0; if (um) { blick.x *= -1; blick.z *= -1; } if (!da) return;
-  if (akt.update((now - t0) / 1000, blick)) S.dirty();
+  if (akt.update((now - t0) / 1000, blick)) S.figurRegt(akt.mood === 'ruhig' && !stein ? 4 : 2);      // ihr weicher Schatten braucht nicht jedes Bild, beim Atmen noch weniger
   schild();
 }
 
@@ -239,5 +239,4 @@ window.__sitz = {
   protokoll(an) { return an === undefined ? protokoll : (protokoll = an ? [] : null); },
   schritt, aktuell: () => akt, zeige, wahl, andere
 };
-knoepfe(); besetze();
-if (!window.__CROK_TEST) requestAnimationFrame(function lauf(now) { schritt(now); requestAnimationFrame(lauf); });
+knoepfe(); besetze();      // schritt() ruft game.js einmal je Bild
