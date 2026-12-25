@@ -29,7 +29,7 @@ export function gelenke(THREE, finger, s, FING, GLIED, HK) {
   return { form, spitze };
 }
 
-const LID = { ruhig: [-0.62, 0.62], zielt: [-0.32, 0.4], jubelt: [-0.54, -0.56], autsch: [-1.0, 0.95], winkt: [-0.7, 0.6], klatscht: [-0.54, -0.56], staunt: [-1.05, 0.95], verlegen: [-0.54, -0.56], weint: [0.3, 0.28], schade: [-0.44, 0.56] };
+const LID = { ruhig: [-0.62, 0.62], zielt: [-0.32, 0.4], jubelt: [-0.16, -0.18], autsch: [-1.0, 0.95], winkt: [-0.7, 0.6], klatscht: [-0.16, -0.18], staunt: [-1.05, 0.95], verlegen: [-0.16, -0.18], weint: [0.3, 0.28], schade: [-0.44, 0.56] };
 export function belebe(THREE, o) {
   const V = (x, y, z) => new THREE.Vector3(x, y, z), UPY = V(0, 1, 0), M4 = () => new THREE.Matrix4(), { group, wurzel, knochen, orte, kopf, arme, augen, ketten, stimm, tropfen, HK, L1, L2, gesicht, flaeche, wesen: W } = o;
   const wirbel = knochen.slice(0, o.wirbel), hals = knochen.slice(o.wirbel), brust = wirbel[wirbel.length - 1], bo = orte[o.wirbel - 1], G = W.griff, HAND = {}; for (const k in HALTUNG) HAND[k] = (W.haltung && W.haltung[k]) || HALTUNG[k];
@@ -116,7 +116,7 @@ export function belebe(THREE, o) {
     const L = lidTafel[mood], [bt, bl] = W.blinzelt || [4.3, 0.16], bz = (t + o.blinzel) % bt, zu = L[1] < 0.3 ? 0 : bz < bl ? Math.sin(bz / bl * Math.PI) : 0;
     for (const a of augen) {
       const wink = mood === 'zielt' && a.s === (W.zielauge ?? 1), ob = wink ? 0.16 : L[0], u = wink ? 0.14 : L[1]; a.o += (ob - a.o) * k; a.u += (u - a.u) * k;
-      a.oben.rotation.x = a.o + (a.u + 0.03 - a.o) * zu; a.unten.rotation.x = a.u; a.gl.visible = a.u - a.oben.rotation.x > 0.55;
+      a.oben.rotation.x = a.o + (a.u + 0.03 - a.o) * zu; a.unten.rotation.x = a.u; a.gl.visible = a.u - a.oben.rotation.x > 0.55; a.oben.zu.visible = a.u - a.oben.rotation.x < 0.12; // geschlossen: kräftiger Lidstrich, sonst wirkt das Auge leer
       a.ball.rotation.set(-gy * 0.65, gx * 0.55, 0);
     }
     if (o.mimik) o.mimik(k, mood, GES[mood] || mood, t, T);
