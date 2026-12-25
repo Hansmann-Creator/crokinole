@@ -315,7 +315,7 @@ function lichtNeu() {                            // the decoration comes or goes
 }
 function applyXmas() {
   stube.fest.visible = stube.raumFest.visible = !!settings.xmas; candleLight.visible = !!settings.xmas; lichtNeu();
-  const b = $('xmasBtn'); if (b) b.setAttribute('aria-pressed', String(!!settings.xmas));
+  $('app').classList.toggle('weihnacht', !!settings.xmas); const b = $('xmasBtn'); if (b) b.setAttribute('aria-pressed', String(!!settings.xmas));
 }
 
 /* ---------- discs: turned and stained wood, the face slightly dished inside a raised rim ---------- */
@@ -491,7 +491,7 @@ function placeCamera() {
 }
 function resetView() { cs.sxT = SX0; cs.elT = EL_HOME; cs.fwT = FW0; cs.fx = 0; cs.fz = 0; cs.pxT = 0; cs.pzT = 0; }
 function layout() {
-  view.W = window.innerWidth; view.H = window.innerHeight; view.oben = $('tools').getBoundingClientRect().bottom || 50; view.links = $('zPin').getBoundingClientRect().right; view.rechts = $('btnBare').getBoundingClientRect().left;       // the bar at the top: how far down it reaches, and the gap in it when the phone lies on its side (sitz.js)
+  view.W = window.innerWidth; view.H = window.innerHeight; view.oben = $('tools').getBoundingClientRect().bottom || 50; view.links = $('zPin').getBoundingClientRect().right; view.rechts = $('leiste').getBoundingClientRect().left;       // the bar at the top: how far down it reaches, and the gap in it when the phone lies on its side (sitz.js)
   renderer.setSize(view.W, view.H, false);
   fx.width = Math.round(view.W * DPR); fx.height = Math.round(view.H * DPR);
   view.flick = view.H >= view.W ? clamp(view.H * 0.24 - Math.max(0, 760 - view.H) * 0.28, 116, 260) : clamp(view.H * 0.18, 56, 140);
@@ -833,8 +833,9 @@ function endReplay() {
   replay = null; $('rpTag').hidden = true;
 }
 function replayUi(now) {                       // once a frame: what of all this is on screen
-  const btn = $('btnReplay'), chip = $('rpChip'), can = canReplay(), emo = !!M && M.mode === 'online' && M.phase === 'play';
-  if ($('btnEmo').hidden === emo) { $('btnEmo').hidden = !emo; if (!emo) $('emoBar').hidden = true; }
+  const btn = $('btnReplay'), chip = $('rpChip'), can = canReplay(), emo = !replay && !$('app').classList.contains('tutor') && (!M || M.phase === 'play');
+  if ($('btnEmo').hidden === emo) { $('btnEmo').hidden = !emo; if (!emo) emoOffen(false); }
+  const satt = now - emoAt < EMO_PAUSE; if ($('btnEmo').disabled !== satt) $('btnEmo').disabled = satt;
   if (btn.hidden === can) btn.hidden = !can;
   if (rpOut && now - rpOut.at > RP_WINDOW) { rpOut = null; toast('Keine Zustimmung zur Wiederholung.', 2.2); }
   if (rpIn && (now - rpIn.at > RP_WINDOW || !can)) rpIn = null;
@@ -1664,7 +1665,7 @@ const myTurn = () => !M || (M.phase === 'play' && (M.mode === 'local' || M.turn 
 gl.addEventListener('pointerdown', (e) => {
   snd.resume();
   if (!$('sensPanel').hidden) { $('sensPanel').hidden = true; return; }       // a tap on the board closes the settings and does nothing else
-  if (!$('emoBar').hidden) { $('emoBar').hidden = true; return; }
+  if (!$('emoBar').hidden) { emoOffen(false); return; }
   if (replay) return;                                                       // watching: no flick, no look-around
   if (e.isPrimary) { touches.clear(); pinch = null; }        // a first finger means no other is down, whatever was left over
   touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -1752,8 +1753,8 @@ function setMode(m) {
 /* ---------- a little company while waiting: a tap the other one sees, and six faces ----------
    Both travel in what each phone tells the other anyway, as a small tag with a running number. A tap is shown where it
    was made on the board; a face appears small at the top, away from the board, so that it never covers a shot. */
-const EMO = ['👋', '👏', '😮', '😅', '😭', '🔥'];
-let tapN = 0, emoN = 0, tapAt = 0, emoAt = 0, tapSeen = null, emoSeen = null;
+const EMO = ['👋', '👏', '😮', '😅', '😭', '🔥'], EMO_NAME = ['Winken', 'Klatschen', 'Staunen', 'Verlegen', 'Weinen', 'Jubeln'], EMO_PAUSE = 2500;
+let tapN = 0, emoN = 0, tapAt = 0, emoAt = -1e4, tapSeen = null, emoSeen = null;
 function fingerTap(x, z, owner, own) {
   const p = toScreen(x, 0, z), el = document.createElement('i');
   el.className = 'ping c' + owner + (own ? ' own' : ''); el.style.left = p.x + 'px'; el.style.top = p.y + 'px';
@@ -1772,10 +1773,13 @@ function showEmo(i, own) {
 }
 function sendEmo(i) {
   const now = performance.now();
-  $('emoBar').hidden = true;
-  if (!M || M.mode !== 'online' || now - emoAt < 2500) return;
-  emoAt = now; net.set({ emo: [i, ++emoN] }); showEmo(i, true);
+  emoOffen(false);
+  if (now - emoAt < EMO_PAUSE) return;
+  emoAt = now;
+  if (M && M.mode === 'online') { net.set({ emo: [i, ++emoN] }); showEmo(i, true); }
+  else showEmo(i, false);                      // one phone, or practising: the figure opposite plays it right here
 }
+function emoOffen(auf) { $('emoBar').hidden = !auf; $('btnEmo').setAttribute('aria-expanded', String(auf)); }
 function heardExtras(pr) {                     // each new tap and each new face of the other phone, once
   if (window.__sitz) window.__sitz.hoert(pr);  // which figure the other one has picked
   const t = pr.tap, m = pr.emo, num = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -1886,14 +1890,14 @@ click('roundGo', nextRound);
 click('roundMenu', () => { leaveMatch(); wipeBoard(); $('mResume').hidden = true; openOv('menu'); lobbyUi(); });
 click('btnView', resetView);
 click('modeBtn', () => setMode(G.mode === 'view' ? 'flick' : 'view'));
-for (let i = 0; i < EMO.length; i++) { const b = document.createElement('button'); b.type = 'button'; b.textContent = EMO[i]; b.addEventListener('click', () => { snd.resume(); sendEmo(i); }); $('emoBar').appendChild(b); }
-click('btnEmo', () => { $('emoBar').hidden = !$('emoBar').hidden; $('sensPanel').hidden = true; });      // flicking is the normal state; looking around and sliding the disc is switched on here
+for (let i = 0; i < EMO.length; i++) { const b = document.createElement('button'); b.type = 'button'; b.textContent = EMO[i]; b.setAttribute('aria-label', EMO_NAME[i]); b.addEventListener('click', () => { snd.resume(); sendEmo(i); }); $('emoBar').appendChild(b); }
+click('btnEmo', () => { emoOffen($('emoBar').hidden); $('sensPanel').hidden = true; });      // flicking is the normal state; looking around and sliding the disc is switched on here
 const SLIDERS = [['sens', 'sens', (v) => v + ' %'], ['mu', 'mu', (v) => (v / 100).toFixed(2).replace('.', ',')], ['rest', 'e', (v) => v + ' %'], ['off', 'off', (v) => v + ' %']];
 function showSliders() { for (const [id, key, fmt] of SLIDERS) { $(id).value = settings[key]; $(id + 'Out').textContent = fmt(settings[key]); } }
 for (const [id, key] of SLIDERS) $(id).addEventListener('input', () => { settings[key] = +$(id).value; showSliders(); applyPhysics(); saveSettings(); });
 click('btnDefaults', () => { Object.assign(settings, { sens: 100, mu: 10, e: 80, off: 0, run: false }); applyRun(); showSliders(); applyPhysics(); saveSettings(); });
 showSliders();
-function setBare(on) { $('app').classList.toggle('bare', on); $('bareBack').hidden = !on; if (on) { $('sensPanel').hidden = true; $('emoBar').hidden = true; if (G.mode !== 'flick') setMode('flick'); } }      // with the mode button gone, flicking is what a finger does
+function setBare(on) { $('app').classList.toggle('bare', on); $('bareBack').hidden = !on; if (on) { $('sensPanel').hidden = true; emoOffen(false); if (G.mode !== 'flick') setMode('flick'); } }      // with the mode button gone, flicking is what a finger does
 SETS.forEach((S, i) => {
   const b = document.createElement('button'), sw = document.createElement('img'); b.type = 'button'; b.dataset.set = i; sw.src = 'ui/pair' + i + '.webp'; sw.alt = '';
   b.append(sw, S.art + ', ' + S.who.join(' gegen ')); b.addEventListener('click', () => { snd.resume(); settings.set = i; saveSettings(); if (!M) applySet(i); else for (const x of $('mSets').children) x.setAttribute('aria-pressed', String(+x.dataset.set === i)); });
