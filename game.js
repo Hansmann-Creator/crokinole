@@ -1,8 +1,9 @@
-/* Crokinole: the board, the flick, the look-around camera, the match for two (on one phone or on two) and solo practice.
+/* Crokinole: the board, the flick, the look-around camera, the match for two (on one phone or on two) or against the computer, and solo practice.
    Disc physics and the rules for a shot live in physics.js, the sounds in sound.js. */
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
 import { baueStube, TISCH } from './stube.js';
 import { backofen, nachbild, WIRFT } from './optik.js';
+import { denke, streue, STAERKEN } from './computer.js';
 
 const K = window.CrokCore, C = K.C;
 const { BOARD, HOLE, DITCH, GONE } = K;
@@ -910,7 +911,7 @@ function spawnAim(owner, at) {
   d.phi = phi; G.aimDisc = d;
   const m = addMesh(d, 2.6);
   G.phase = 'aim';
-  if (!(M && M.mode === 'online' && owner !== seat && window.__sitz && window.__sitz.legtAuf(d, m, () => snd.place()))) snd.place();      // the figure opposite lays its disc down by hand
+  if (!(gegenueber() && owner !== seat && window.__sitz && window.__sitz.legtAuf(d, m, () => snd.place()))) snd.place();      // the figure opposite lays its disc down by hand
   return d;
 }
 function nextDisc() { if (M) return; if (T && T.setup) { const f = T.setup; T.setup = null; f(); } spawnAim(0, G.phi); if (T) T.phi0 = G.aimDisc.phi; if (!G.cued) { G.cued = true; cue('Schnipsen', 0); } }
@@ -1096,7 +1097,11 @@ const farbe = (s) => (SETS[M && M.set] || SETS[0]).who[s];
 /* On one device the first player is the one the phone belongs to, the second may be given a name on the same card. Without a
    name, or with the same one twice, it is the colour of the discs that says who is meant. */
 const lokalName = (s) => { const n = nameRein(s ? settings.name2 : settings.name); return s && n.toLowerCase() === nameRein(settings.name).toLowerCase() ? '' : n; };
-const nameOf = (s) => (M.mode === 'online' ? (s === seat ? 'Du' : gegner()) : lokalName(s) || farbe(s));
+/* Someone else plays the other side, on another phone or the computer (M.ki, its strength): this device then has one seat only,
+   and the figure opposite does the other one's moves by hand. */
+const kiGibt = (s) => typeof s === 'string' && Object.hasOwn(STAERKEN, s);
+const gegenueber = () => !!M && (M.mode === 'online' || !!M.ki);
+const nameOf = (s) => (gegenueber() ? (s === seat ? 'Du' : M.ki ? 'Computer' : gegner()) : lokalName(s) || farbe(s));
 function applySet(i) {                         // the discs on the table change their dress, and the colours on screen follow
   curSet = i;
   const S = SETS[i], root = document.documentElement.style;
@@ -1160,24 +1165,24 @@ function scoreHud() {
     r.classList.toggle('ahead', tot[s] > tot[1 - s]);
   }
   const d = tot[0] - tot[1], w = d > 0 ? 0 : 1, lead = $('scLead'), gone = M.mode === 'online' && !net.opp;
-  lead.textContent = gone ? gegner() + ' nicht verbunden' : d === 0 ? 'Gleichstand' : nameOf(w) + (M.mode === 'online' && w === seat ? ' führst' : ' führt') + ' mit ' + Math.abs(d);
+  lead.textContent = gone ? gegner() + ' nicht verbunden' : d === 0 ? 'Gleichstand' : nameOf(w) + (gegenueber() && w === seat ? ' führst' : ' führt') + ' mit ' + Math.abs(d);
   lead.className = gone ? 'warn' : '';
   /* Whose turn: the marked row says it, and the cue at the start of an own turn. A line of its own only while waiting
      for the other phone. */
-  const t = $('turn'), mine = M.mode === 'local' || M.turn === seat;
+  const t = $('turn'), mine = !gegenueber() || M.turn === seat;
   t.hidden = !play || mine;
-  t.textContent = gegner() + (net.opp ? ' ist dran' : ' nicht verbunden');
+  t.textContent = nameOf(1 - seat) + (M.ki || net.opp ? ' ist dran' : ' nicht verbunden');
   t.classList.toggle('me', false);
 }
 function beginTurn() {
   if (!M || M.phase !== 'play' || G.phase === 'moving' || G.aimDisc) return;
   if (M.tisch) seat = M.turn;
-  if (M.mode === 'local' && seat !== M.turn) { const t = $('passTitle'); t.textContent = nameOf(M.turn) + ' ist dran'; t.style.fontSize = t.textContent.length > 16 ? '24px' : ''; openOv('pass'); scoreHud(); return; }
-  const own = M.mode === 'local' || M.turn === seat;
-  const d = spawnAim(M.turn, own ? G.phis[M.turn] : net.oppAim);
+  if (!gegenueber() && seat !== M.turn) { const t = $('passTitle'); t.textContent = nameOf(M.turn) + ' ist dran'; t.style.fontSize = t.textContent.length > 16 ? '24px' : ''; openOv('pass'); scoreHud(); return; }
+  const own = !gegenueber() || M.turn === seat;
+  const d = spawnAim(M.turn, own || M.ki ? G.phis[M.turn] : net.oppAim);
   d.uid = (M.round - 1) * 2 * DISCS + (2 * DISCS - M.left[0] - M.left[1]) + 1;
   scoreHud();
-  if (own) { if (G.mode !== 'flick') setMode('flick'); cue(M.mode === 'local' ? nameOf(M.turn) + ' ist dran' : 'Du bist dran', M.turn); }
+  if (own) { if (G.mode !== 'flick') setMode('flick'); cue(gegenueber() ? 'Du bist dran' : nameOf(M.turn) + ' ist dran', M.turn); }
   if (M.mode === 'online') { if (own) net.set({ aim: d.phi }, true); else net.process(); }
 }
 function matchSettle() {
@@ -1242,7 +1247,7 @@ function showRound() {
   if (!M || M.phase === 'play' || !M.res) return;
   histRound();
   const r = M.res, end = M.phase === 'matchEnd', w = r.add[0] === r.add[1] ? -1 : r.add[0] > r.add[1] ? 0 : 1, gw = r.gw >= 0 ? r.gw : -1;
-  const verb = (s) => (M.mode === 'online' && s === seat ? 'gewinnst' : 'gewinnt');
+  const verb = (s) => (gegenueber() && s === seat ? 'gewinnst' : 'gewinnt');
   let title = 'Runde ' + M.round + ': ' + (w < 0 ? 'unentschieden' : nameOf(w) + ' ' + verb(w));
   if (gw >= 0) title = nameOf(gw) + ' ' + verb(gw) + ' das ' + Modi.spielNr(M) + '. Spiel';
   if (end) { const mw = Modi.sieger(M); title = nameOf(mw) + ' ' + verb(mw) + (M.modus === 'match' ? ' das Match' : ' die Partie'); }
@@ -1297,7 +1302,7 @@ const HKEY = 'crokinole.history.v1', HMAX = 60;
 let hist = { live: null, list: [] };
 try { const h = JSON.parse(localStorage.getItem(HKEY) || 'null'); if (h && Array.isArray(h.list)) hist = { live: h.live && typeof h.live === 'object' ? h.live : null, list: h.list.filter(okEntry).slice(0, HMAX) }; } catch (e) { /* storage unavailable: the list lasts until the page is closed */ }
 function okEntry(e) {                          // entries from before there were modes carry none: four rounds, counted the same way
-  return e && typeof e === 'object' && Number.isFinite(e.t) && (e.mode === 'online' || e.mode === 'local') && int(e.me, -1, 1) && pair(e.pts, 0, 999) && (e.modus === undefined || Modi.gibt(e.modus)) &&
+  return e && typeof e === 'object' && Number.isFinite(e.t) && (e.mode === 'online' || e.mode === 'local') && int(e.me, e.mode === 'online' || e.ki !== undefined ? 0 : -1, 1) && (e.ki === undefined || kiGibt(e.ki)) && pair(e.pts, 0, 999) && (e.modus === undefined || Modi.gibt(e.modus)) &&
     Array.isArray(e.rounds) && e.rounds.length >= 1 && e.rounds.length <= 99 && e.rounds.every((r) => r === null || (Array.isArray(r) && (r.length === 4 || r.length === 5) && r.every((v) => int(v, 0, 800))));
 }
 function saveHist() { try { localStorage.setItem(HKEY, JSON.stringify(hist)); } catch (e) { /* ignore */ } }
@@ -1309,23 +1314,22 @@ function histRound() {                         // may be called again for the sa
   L.rounds[M.nr - 1] = [r.tot[0], r.tot[1], r.tw[0], r.tw[1], Modi.spielNr(M)]; L.sig = sig;
   if (M.phase === 'matchEnd') {
     L.done = true;
-    const e = { t: Date.now(), mode: M.mode === 'online' ? 'online' : 'local', me: M.mode === 'online' ? seat : -1, opp: M.mode === 'online' ? net.oppName : '', wer: M.mode === 'online' ? undefined : [nameOf(0), nameOf(1)], modus: M.modus, pts: Modi.endstand(M), rounds: Array.from({ length: M.nr }, (_, k) => L.rounds[k] || null) };
+    const e = { t: Date.now(), mode: M.mode === 'online' ? 'online' : 'local', me: gegenueber() ? seat : -1, ki: M.ki, opp: M.mode === 'online' ? net.oppName : '', wer: gegenueber() ? undefined : [nameOf(0), nameOf(1)], modus: M.modus, pts: Modi.endstand(M), rounds: Array.from({ length: M.nr }, (_, k) => L.rounds[k] || null) };
     if (okEntry(e)) { hist.list.unshift(e); hist.list.length = Math.min(hist.list.length, HMAX); }
   }
   saveHist();
 }
 function showHist() {
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
-  const box = $('histList'), on = hist.list.filter((e) => e.mode === 'online');
+  const box = $('histList'), on = hist.list.filter((e) => e.mode === 'online'), gegenKi = hist.list.filter((e) => e.ki);
   box.textContent = '';
-  const tally = [0, 0, 0];
-  for (const e of on) { const a = e.pts[e.me], b = e.pts[1 - e.me]; tally[a > b ? 0 : a < b ? 1 : 2]++; }
+  const bilanz = (l) => { const t = [0, 0, 0]; for (const e of l) { const a = e.pts[e.me], b = e.pts[1 - e.me]; t[a > b ? 0 : a < b ? 1 : 2]++; } return plural(t[0], 'Sieg', 'Siege') + ' · ' + plural(t[1], 'Niederlage', 'Niederlagen') + (t[2] ? ' · ' + t[2] + ' unentschieden' : ''); };
   const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
   $('histSum').textContent = !hist.list.length ? 'Noch keine Partie zu Ende gespielt. Jede beendete Partie wird hier festgehalten, auf diesem Gerät.'
-    : on.length ? 'Zwei Geräte: ' + plural(tally[0], 'Sieg', 'Siege') + ' · ' + plural(tally[1], 'Niederlage', 'Niederlagen') + ' · ' + tally[2] + ' unentschieden'
+    : on.length || gegenKi.length ? [on.length ? 'Zwei Geräte: ' + bilanz(on) : '', gegenKi.length ? 'Computer: ' + bilanz(gegenKi) : ''].filter(Boolean).join(' | ')
     : plural(hist.list.length, 'Partie', 'Partien') + ' an einem Gerät';
   for (const e of hist.list) {
-    const online = e.mode === 'online', wer = [0, 1].map((s) => (Array.isArray(e.wer) && nameRein(e.wer[s])) || SETS[0].who[s]), a = online ? e.me : 0, b = 1 - a, pa = e.pts[a], pb = e.pts[b], d = new Date(e.t), two = (n) => String(n).padStart(2, '0');
+    const online = e.mode === 'online' || !!e.ki, wer = [0, 1].map((s) => (Array.isArray(e.wer) && nameRein(e.wer[s])) || SETS[0].who[s]), a = online ? e.me : 0, b = 1 - a, pa = e.pts[a], pb = e.pts[b], d = new Date(e.t), two = (n) => String(n).padStart(2, '0');
     const res = online ? (pa > pb ? 'Sieg' : pa < pb ? 'Niederlage' : 'Unentschieden') : pa !== pb ? wer[pa > pb ? 0 : 1] + ' gewinnt' : 'Unentschieden';
     const row = el('div', 'hEntry ' + (online ? (pa > pb ? 'win' : pa < pb ? 'loss' : 'draw') : 'draw'));
     const top = el('div', 'hTop'); top.append(el('b', '', res + ' ' + pa + ' : ' + pb), el('span', '', two(d.getDate()) + '.' + two(d.getMonth() + 1) + '. ' + two(d.getHours()) + ':' + two(d.getMinutes())));
@@ -1340,7 +1344,7 @@ function showHist() {
       if (r) { twA += r[2 + a]; twB += r[2 + b]; }
       rounds.append(c);
     });
-    const who = el('div', 'hWho', Modi.MODI[e.modus || 'spiel'].name + ' · ' + (online ? 'Du : ' + (nameRein(e.opp) || 'Gegner') + ' · zwei Geräte' : wer.join(' : ') + ' · ein Gerät') + ' · '); who.append(el('i', 'ic-hole'), ' ' + twA + ' : ' + twB);
+    const who = el('div', 'hWho', Modi.MODI[e.modus || 'spiel'].name + ' · ' + (e.ki ? 'Du : Computer' : online ? 'Du : ' + (nameRein(e.opp) || 'Gegner') + ' · zwei Geräte' : wer.join(' : ') + ' · ein Gerät') + ' · '); who.append(el('i', 'ic-hole'), ' ' + twA + ' : ' + twB);
     row.append(top, who, rounds);
     box.append(row);
   }
@@ -1410,6 +1414,39 @@ function startLocal(amTisch, teil) {
   else toast(nameOf(0) + ' beginnt. ' + Modi.MODI[M.modus].kurz, 4);
   after(0.3, beginTurn);
 }
+function startKi() {
+  net.fresh = false; leaveMatch(); wipeBoard(); resetView();
+  newMatch('local', { ki: 'mittel' }); seat = 0; enterMatch();
+  toast('Du beginnst, deine Steine: ' + farbe(0) + '. ' + Modi.MODI[M.modus].kurz, 4);
+  after(0.3, beginTurn);
+}
+/* ---------- the computer as the other player ----------
+   Which shot: computer.js. Here is only the course of its turn, along the same way as a move from another phone: the figure
+   opposite lays the disc down, slides it to its place (phiT, net.tick), lies in wait, draws back (holtAus) and flicks.
+   The search runs a few milliseconds per picture while the disc is being laid down. It waits while a window is open or a
+   replay runs, so nobody misses its shot. */
+const KI_MS = 4, KI_LANG = 3;                  // milliseconds of search per picture; after so many seconds the best so far will do
+const ki = {
+  d: null, sucht: null, plan: null, t: 0, ruhe: 0, holt: null,
+  takt(dt) {
+    const d = G.aimDisc;
+    if (!M || !M.ki || M.phase !== 'play' || G.phase !== 'aim' || !d || d.owner === seat) { this.d = this.sucht = this.plan = this.holt = null; return; }
+    if (this.holt) { if ((this.holt.t -= dt) <= 0) { const s = this.holt.s; this.holt = null; d.anim = null; launch(d, s.ux * s.v, s.uz * s.v, 0, true); } return; }
+    if (replay || document.querySelector('.ov.open')) return;
+    const st = STAERKEN[M.ki];
+    if (d !== this.d) { this.d = d; this.t = 0; this.plan = null; this.sucht = denke(K, world, d, st, DISC_MAX); this.ruhe = 0.7 + rand() * 0.9; }
+    this.t += dt; regung = performance.now();      // the picture must not slow down while it is at play
+    if (this.sucht) {
+      const bis = performance.now() + KI_MS; let e;
+      do e = this.sucht.next(); while (!e.done && performance.now() < bis);
+      if (!e.done && this.t < KI_LANG) return;
+      this.sucht = null; this.plan = e.value; d.phiT = e.value.phi;
+    }
+    if (d.anim || d.phiT !== undefined || (this.ruhe -= dt) > 0) return;
+    const s = streue(this.plan, st, DISC_MAX, rand), wait = window.__sitz ? window.__sitz.holtAus(d, { vx: s.ux * s.v, vz: s.uz * s.v }) : 0;
+    this.holt = { s, t: wait };
+  }
+};
 
 /* ---------- two phones ----------
    Each phone keeps one small object up to date that the platform shows to everyone who has the page open ("presence"):
@@ -1443,13 +1480,13 @@ function validState(s) {                      // what another phone sends is che
    fetched, the menu offers to go on with it. The latest one only, for half a day. */
 const LSAVE = 'crokinole.lokal.v1', LSEATS = ['seite0', 'seite1'];
 const lokal = {
-  merke() { try { localStorage.setItem(LSAVE, JSON.stringify({ ...packState(), seats: LSEATS, tisch: !!M.tisch, geteilt: !!M.geteilt })); } catch (e) { /* no storage */ } },
+  merke() { try { localStorage.setItem(LSAVE, JSON.stringify({ ...packState(), seats: LSEATS, tisch: !!M.tisch, geteilt: !!M.geteilt, ki: M.ki })); } catch (e) { /* no storage */ } },
   weg() { try { localStorage.removeItem(LSAVE); } catch (e) { /* no storage */ } },
   da() { try { const s = JSON.parse(localStorage.getItem(LSAVE) || 'null'); return validState(s) && s.seats[0] === LSEATS[0] && Date.now() - s.t < 12 * 3600000 ? s : null; } catch (e) { return null; } },
   weiter(st) {
     net.fresh = false; leaveMatch(); wipeBoard(); resetView();
-    newMatch('local', { id: st.id, v: st.v, round: st.round, first: st.first, starter: st.starter, turn: st.turn, left: st.left, tw: st.tw, pts: st.pts, phase: st.phase, res: st.res, phys: st.phys, won: Array.isArray(st.won) ? st.won : [], set: st.set || 0, ...modusOf(st), ...(st.tisch === true ? { tisch: true, geteilt: st.geteilt === true } : null) });
-    seat = M.turn; enterMatch();
+    newMatch('local', { id: st.id, v: st.v, round: st.round, first: st.first, starter: st.starter, turn: st.turn, left: st.left, tw: st.tw, pts: st.pts, phase: st.phase, res: st.res, phys: st.phys, won: Array.isArray(st.won) ? st.won : [], set: st.set || 0, ...modusOf(st), ...(st.tisch === true ? { tisch: true, geteilt: st.geteilt === true } : kiGibt(st.ki) ? { ki: st.ki } : null) });
+    seat = M.ki ? 0 : M.turn; enterMatch();
     for (const [u, o, x, z] of st.discs) { const d = K.addDisc(world, o, x, z); d.uid = u; addMesh(d); }
     lokal.merke(); scoreHud();
     if (M.phase === 'play') after(0.3, beginTurn); else showRound();
@@ -1457,7 +1494,7 @@ const lokal = {
 };
 const resumeUi = () => {                       // which match goes on: after a reload that may be an older one on this device alone, not the last one with the other phone
   const st = M ? null : lokal.da(), an = M ? M.mode === 'online' : false; $('mResume').hidden = !M && !st;
-  if (M || st) $('mResumeSub').textContent = an ? 'auf zwei Geräten' : (M || st).geteilt ? 'Geteilt, an diesem Gerät' : (M || st).tisch ? 'Am Tisch, an diesem Gerät' : 'Im Wechsel, an diesem Gerät';
+  if (M || st) $('mResumeSub').textContent = an ? 'auf zwei Geräten' : (M || st).ki ? 'gegen den Computer' : (M || st).geteilt ? 'Geteilt, an diesem Gerät' : (M || st).tisch ? 'Am Tisch, an diesem Gerät' : 'Im Wechsel, an diesem Gerät';
 };
 function loadState(st) {
   wipeBoard();
@@ -1903,7 +1940,7 @@ function zoomFrom(f0, el0, d) {
   const q = f0 + d;
   cs.fwT = clamp(q, 0, 1); cs.elT = clamp(el0 + Math.max(0, -q) * (elMax() - elMin()), elMin(), elMax());
 }
-const myTurn = () => !M || (M.phase === 'play' && (M.mode === 'local' || M.turn === seat));
+const myTurn = () => !M || (M.phase === 'play' && (!gegenueber() || M.turn === seat));
 gl.addEventListener('pointerdown', (e) => {
   snd.resume();
   if (!$('sensPanel').hidden) { $('sensPanel').hidden = true; return; }       // a tap on the board closes the settings and does nothing else
@@ -2043,7 +2080,7 @@ function sendEmo(i) {
   if (now - emoAt < EMO_PAUSE) return;
   emoAt = now;
   if (M && M.mode === 'online') net.set({ emo: [i, ++emoN] }, true);
-  else if (M) emoWart[seat] = i;
+  else if (M && !M.ki) emoWart[seat] = i;
   ownEmo(i);                                   // practising: nobody else there to see it
 }
 function emoOffen(auf) { $('emoBar').hidden = !auf; $('btnEmo').setAttribute('aria-expanded', String(auf)); }
@@ -2130,6 +2167,7 @@ click('histClear', () => {                     // asks once more before it throw
 const lokalLos = (amTisch, teil) => { if (!settings.name2Gefragt && (!TEST || window.__CROK_NAME)) frageName(() => startLocal(amTisch, teil), true); else startLocal(amTisch, teil); };
 click('mLocal', () => lokalLos(false));
 click('mTisch', () => lokalLos(true));
+if ($('mKi')) click('mKi', startKi);
 click('mTeil', () => lokalLos(true, true));
 click('mOnline', () => net.enter(net.waiting || (net.invited && !net.host)));
 click('joinChip', () => net.enter(true));
@@ -2288,7 +2326,7 @@ function tick(dt, echt = dt) {                  // echt: what the clock says has
   }
   if (ptr.mode === 'stroke' && ptr.pass && performance.now() - ptr.pass.wall > PEAK_WAIT + 30) strike();      // the finger stopped dead after the disc
   if (T) tutPoll();
-  net.tick(dt);
+  net.tick(dt); ki.takt(dt);
   snd.ambient(dt);
   const fl = 0.86 + 0.1 * Math.sin(now / 90) + 0.07 * Math.sin(now / 37) + 0.05 * Math.sin(now / 13);
   candleLight.intensity = 900 * fl;
@@ -2379,5 +2417,5 @@ window.__szene = { THREE, scene, cam, renderer, stube, nach, ofen, TABLE_Y, RAIL
   K, Modi, ansage: { banner, toast, cue }, net, toScreen, resetView, nameOf, lokalName, seat: () => seat, hist: () => hist,
   kopf: () => headPose(cs.sx, cs.el, cs.fw, cs.fx, cs.fz, cs.px, cs.pz), heimKopf: () => headPose(SX0, EL_HOME, FW0, 0, 0),
   heim: (c) => { c.copy(cam, false); const p = headPose(SX0, EL_HOME, FW0, 0, 0); c.position.set(p[0], p[1], p[2]); c.lookAt(p[3], 0, p[4]); c.setViewOffset(view.W, view.H, 0, -view.shift, view.W, view.H); c.updateMatrixWorld(true); } };      // for the figure opposite
-if (TEST) window.__crok = { TI, G, K, C, cs, view, settings, tick, render, toScreen, toBoard, discPx, ptr, setMode, world: () => world, launch, placeCamera, flickVector, snd, DISC_MAX, net, M: () => M, seat: () => seat, packState, validState, startLocal, startSolo, nextRound, startTutorial, T: () => T, addMesh, scoreHud, panBy, replay: () => replay, lastShot: () => lastShot, askReplay, strikeSpeed, pxPerCm, PX_PER_CM, hist: () => hist, showHist, finishRound, showRound };
+if (TEST) window.__crok = { TI, G, K, C, cs, view, settings, tick, render, toScreen, toBoard, discPx, ptr, setMode, world: () => world, launch, placeCamera, flickVector, snd, DISC_MAX, net, M: () => M, seat: () => seat, packState, validState, startLocal, startKi, ki, startSolo, nextRound, startTutorial, T: () => T, addMesh, scoreHud, panBy, replay: () => replay, lastShot: () => lastShot, askReplay, strikeSpeed, pxPerCm, PX_PER_CM, hist: () => hist, showHist, finishRound, showRound };
 click('btnSens', () => { $('sensPanel').hidden = !$('sensPanel').hidden; });
