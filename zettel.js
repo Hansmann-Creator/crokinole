@@ -109,8 +109,9 @@ function pinne(z, u) {
 }
 
 /* ---------- das Titelbild: die gewählte Figur füllt die Bühne zwischen Logo und Namen ---------- */
-const buehne = S.view.buehne = { m: 0, px: 4, py: S.TABLE_Y + 17, pz: -60, x: 0, y: 0, z: 1 };
-let imMenue = null;
+const D = document, buehne = S.view.buehne = { m: 0, px: 4, py: S.TABLE_Y + 17, pz: -60, x: 0, y: 0, z: 1 };
+const RAND = 0.33, BREIT = 0.78;                  // bei diesem Teil ihrer Höhe endet das Bild unten, etwa an der Brust; so breit ist sie im Verhältnis zur Höhe, Arme ausgenommen
+let imMenue = null, bz = false;
 function titelbild(dt, an) {
   if (an !== imMenue) {
     const erst = imMenue === null; imMenue = an;
@@ -118,13 +119,17 @@ function titelbild(dt, an) {
     if (an && erst) { S.cs.sx = 0; S.cs.fw = 0.42; buehne.m = 1; }
   }
   const ziel = an ? 1 : 0; buehne.m = Math.abs(ziel - buehne.m) < 0.004 ? ziel : buehne.m + (ziel - buehne.m) * (1 - Math.exp(-dt * 6));
-  if (!an) return;
-  const r = $('mRaum').getBoundingClientRect(), { W, H: Hs } = S.view; if (!r.height) return;
+  if (!an) { bz = false; return; }
+  let { left, right, top, bottom } = $('mRaum').getBoundingClientRect(); const { W, H: Hs } = S.view; if (bottom <= top) return;
+  /* Kopf und Brust füllen den Platz zwischen Logo und Namen. Liegt hochkant ein Blatt davor, rückt sie darüber. */
+  const blatt = D.querySelector('.mBlatt:not([hidden])'); const ganz = window.__sitz ? window.__sitz.scheitel() : 62; let unten = ganz * RAND, eng = false;
+  if (blatt && W < Hs) { const k = blatt.getBoundingClientRect().top + 6; if (k < bottom) { bottom = k; if (bottom - top < 260) { eng = true; top = Math.min(top, $('menu').getBoundingClientRect().top + 14); unten = ganz * 0.4; }  } }
+  if (blatt && W >= Hs) { right = Math.min(right, blatt.getBoundingClientRect().left); bottom += 34; }      // quer liegt das Blatt rechts daneben
+  $('menu').classList.toggle('eng', eng);
   auge.copy(S.cam, false); auge.setViewOffset(W, Hs, 0, -S.view.shift, W, Hs); auge.updateMatrixWorld(true);
-  const hoch = (y) => (1 - v.set(buehne.px, y, buehne.pz).project(auge).y) / 2 * Hs, f = window.__sitz && window.__sitz.aktuell(),
-    kopf = Hs >= W && W / Hs > 0.6 && f ? Math.max(40, 6 + 75 * f.group.scale.x) : 74,                                      // auf dem breiten Hochformat (Tablet) sitzt die Figur kleiner am Tisch, im Titelbild soll sie trotzdem groß sein
-    h = hoch(buehne.py) - hoch(S.TABLE_Y + kopf);
-  buehne.z = Math.max(0.8, Math.min(r.height / h, r.width / (h * 0.74))); buehne.x = r.left + r.width / 2; buehne.y = r.bottom - 0.5 * Math.max(0, r.height - h * buehne.z);      // bleibt über ihr viel Platz, rückt sie zur Mitte
+  const hoch = (y) => (1 - v.set(buehne.px, y, buehne.pz).project(auge).y) / 2 * Hs, h = hoch(S.TABLE_Y + unten) - hoch(S.TABLE_Y + ganz + 2);      // die wirkliche Größe dieser Figur: jede ist anders hoch, und je nach Bildschirm sitzt sie kleiner am Tisch
+  const z = Math.max(0.5, Math.min((bottom - top) / h, (right - left) / (h * BREIT))), y = bottom - 0.4 * Math.max(0, bottom - top - h * z), x = (left + right) / 2, e = bz && buehne.m > 0.98 ? 1 - Math.exp(-dt * 11) : 1; bz = true;
+  buehne.py = S.TABLE_Y + unten; for (const [n, w] of [['z', z], ['x', x], ['y', y]]) buehne[n] = Math.abs(w - buehne[n]) < 0.003 ? w : buehne[n] + (w - buehne[n]) * e;
 }
 function blaettern(um) { const L = [...$('mFigur').querySelectorAll('[data-w]')].filter((b) => !b.hidden), i = L.findIndex((b) => b.getAttribute('aria-pressed') === 'true'); L[(i + um + L.length) % L.length].click(); }
 $('mVor').addEventListener('click', () => blaettern(-1)); $('mNach').addEventListener('click', () => blaettern(1));
@@ -182,7 +187,7 @@ function maleUeben(z) {
 }
 
 /* ---------- die Werte an den Steinen ---------- */
-const marken = $('zMarken'), D = document;
+const marken = $('zMarken');
 function markenBauen(mal = 1) {                 // mal 2: jede Hälfte des geteilten Bildschirms bekommt ihre eigenen
   marken.textContent = ''; const L = [];
   for (const d of S.world().discs) { if (d.st !== S.K.BOARD || d === S.G.aimDisc) continue; const w = S.K.zoneValue(d); if (!w) continue; for (let s = 0; s < mal; s++) { const e = D.createElement('b'); e.className = 'i' + d.owner; e.textContent = w; e.style.setProperty('--r', ((d.x * 7) % 9) + 'deg'); marken.append(e); L.push([e, d, s]); } }

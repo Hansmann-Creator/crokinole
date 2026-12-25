@@ -299,6 +299,6 @@ window.__sitz = {
   eigenes, eigen, fuerBlick, emoVon,
   protokoll(an) { return an === undefined ? protokoll : (protokoll = an ? [] : null); },
   nebenDa: () => !!neben && !!akt && akt !== neben, moods: () => { const a = [akt, neben].map((f) => f && f.mood); return S.platz() ? a : a.reverse(); },
-  schritt, aktuell: () => akt, zeige, wahl, andere
+  schritt, aktuell: () => akt, scheitel: () => akt ? hoehe() * akt.group.scale.x : 62, zeige, wahl, andere
 };
 knoepfe(); besetze();      // schritt() ruft game.js einmal je Bild

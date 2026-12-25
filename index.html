@@ -547,25 +547,28 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 /* Startmenü: ein Titelbild. Oben das Logo, in der Mitte sitzt die gewählte Figur groß am Tisch (Pfeile oder Wischen wechseln
    sie), unten höchstens zwei Knöpfe und zwei leise. Alles, was man wählt, liegt in Blättern (.mBlatt), die von unten kommen. Gold, dunkler Rand und dicke Kante der Knöpfe kommen vom Logo. */
 #menu{display:none;padding:calc(var(--st) + 10px) calc(var(--sr) + 18px) calc(var(--sb) + 8px) calc(var(--sl) + 18px);overflow:hidden;
-  background:linear-gradient(rgba(52,18,7,.92),rgba(52,18,7,.6) 14%,rgba(52,18,7,0) 31%),linear-gradient(rgba(40,14,5,0) 52%,rgba(40,14,5,.74) 70%,rgba(40,14,5,.9))}
+  background:linear-gradient(rgba(52,18,7,.85),rgba(52,18,7,.45) 11%,rgba(52,18,7,0) 22%)}
 #menu.open{display:block}
 .mWrap{width:100%;height:100%;max-width:400px;margin:0 auto;display:flex;flex-direction:column;align-items:center}
 .mWrap h1{flex:none;margin:0;line-height:0}.mWrap h1 img{width:min(236px,26vh);height:auto;filter:drop-shadow(0 5px 10px rgba(20,8,2,.55))}
 #menu button{font-family:"Fredoka","Arial Rounded MT Bold",system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #mBuehne{position:relative;flex:1;min-height:0;width:100%;touch-action:none}
-#mRaum{position:absolute;inset:2px 0 66px}
-.mPfeil{position:absolute;top:calc(50% - 50px);width:48px;height:64px;padding:0;border:0;background:none;display:grid;place-items:center}
-.mPfeil svg{width:30px;height:38px;overflow:visible;fill:none;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 3px rgba(20,8,2,.5))}
+#mRaum{position:absolute;inset:-4px 0 66px}
+.mPfeil{position:absolute;z-index:2;bottom:12px;width:52px;height:52px;padding:0;border:0;background:none;display:grid;place-items:center}
+.mPfeil svg{width:24px;height:31px;overflow:visible;fill:none;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 3px rgba(20,8,2,.5))}
 .mPfeil .r{stroke:#3a1705;stroke-width:12}.mPfeil .v{stroke:#ffd257;stroke-width:6}
-.mPfeil:active{transform:scale(.88)}#mVor{left:-10px}#mNach{right:-10px}
-#mFigurZeile{position:absolute;left:0;right:0;bottom:4px;text-align:center}
+.mPfeil:active{transform:scale(.88)}#mVor{left:0}#mNach{right:0}
+#mFigurZeile{position:absolute;z-index:1;left:0;right:0;bottom:2px;text-align:center}
 #nFigur{display:block;font:700 30px/36px "Fredoka","Arial Rounded MT Bold",system-ui,sans-serif;color:#ffe9b0;-webkit-text-stroke:6px #3a1705;paint-order:stroke fill;text-shadow:0 3px 0 #3a1705}
 #mFigur{display:flex;justify-content:center}
 #mFigur button{position:relative;width:20px;height:24px;padding:0;border:0;background:none;font-size:0}
 #mFigur img{display:none}
 #mFigur button::after{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:rgba(255,240,212,.5);box-shadow:0 0 0 1.5px rgba(58,23,5,.75);transition:transform .2s}
 #mFigur button[aria-pressed=true]::after{background:#ffc93f;transform:scale(1.5)}
-.mUnten{flex:none;width:100%;display:flex;flex-direction:column;gap:10px}
+.mUnten{position:relative;z-index:0;flex:none;width:100%;display:flex;flex-direction:column;gap:10px}
+/* dunkel wird es erst unter der Figur, ab dem Namen */
+.mUnten::before{content:"";position:absolute;z-index:-1;inset:-74px -100vw -60px;pointer-events:none;background:linear-gradient(rgba(40,14,5,0),rgba(40,14,5,.86) 26px,rgba(40,14,5,.96) 70px)}
+.mWrap h1,.d-stroh{transition:opacity .2s}#menu:has(.mBlatt:not([hidden])) :is(#mFigurZeile,.mPfeil){opacity:0}#menu.eng :is(.mWrap h1,.d-stroh,.d-lang){opacity:0}
 /* die Steine liegen in einer Leiste aus Ahorn, die Wahl in einer Mulde */
 #mSteine{margin-top:8px;padding:5px;border:3px solid #2e1104;border-radius:20px;background:url(ui/mapleBig.webp) center/110% 170% #dcb57c;box-shadow:inset 0 2px 0 rgba(255,246,222,.75),0 4px 10px rgba(10,3,0,.45)}
 #mSets{display:grid;grid-template-columns:repeat(5,1fr);gap:0}
@@ -595,7 +598,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 #menu .mLeise button{flex:1;height:48px;padding:0;display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:16px;background:rgba(40,14,5,.55);color:#ffe9c4;font-weight:500;font-size:17px}
 #menu .mLeise img{width:42px;height:31px}#menu .mLeise svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 /* die Blätter: dunkles Holz, unten am Rand; daneben tippen schließt sie, die Figur bleibt darüber zu sehen */
-#mBlaetter{position:absolute;z-index:4;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:calc(var(--st) + 10px) calc(var(--sr) + 10px) calc(var(--sb) + 10px) calc(var(--sl) + 10px);background:rgba(25,8,2,.3)}
+#mBlaetter{position:absolute;z-index:4;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:calc(var(--st) + 10px) calc(var(--sr) + 10px) calc(var(--sb) + 10px) calc(var(--sl) + 10px);background:linear-gradient(rgba(25,8,2,0) 20%,rgba(25,8,2,.45))}
 .mBlatt{position:relative;width:100%;max-width:420px;max-height:100%;overflow-y:auto;touch-action:pan-y;display:flex;flex-direction:column;gap:10px;padding:14px 16px 16px;border:3px solid #2e1104;border-radius:26px;background:linear-gradient(#5d2812,#431a0a);box-shadow:inset 0 2px 0 rgba(255,205,160,.3),0 10px 34px rgba(10,3,0,.6);animation:mBlatt .22s ease-out}
 @keyframes mBlatt{from{transform:translateY(26px);opacity:0}}
 .mBlatt h2{margin:0 44px;text-align:center;font:600 23px/1.2 "Fredoka","Arial Rounded MT Bold",system-ui,sans-serif;color:#ffe9b0}
@@ -610,7 +613,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 .mSatz{margin:0;text-align:center;font:500 14.5px/1.35 "Fredoka","Arial Rounded MT Bold",system-ui,sans-serif;color:#eac9a0}.mSatz b{font-weight:600;font-size:17px;color:#ffeccb}
 #menu .links{display:flex;flex-direction:column;gap:8px}
 @media (max-height:760px) and (orientation:portrait){
-  .mWrap h1 img{width:min(150px,22vh)}#mRaum{bottom:58px}#nFigur{font-size:26px;line-height:30px}
+  .mWrap h1 img{width:min(150px,22vh)}#mRaum{bottom:56px}#nFigur{font-size:26px;line-height:30px}.mPfeil{bottom:6px}
   .mUnten{gap:8px}#menu .mTaste{min-height:52px;padding:4px 10px 8px}#menu .mTaste.haupt{min-height:62px}#menu .mTaste.haupt b{font-size:21px}
   .mBlatt{gap:8px;padding:10px 14px 13px}#menu .mZeile{min-height:44px}
 }
@@ -646,8 +649,9 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
   /* Startmenü quer: links die Figur, rechts Logo und Knöpfe */
   #menu{padding:calc(var(--st) + 8px) calc(var(--sr) + 20px) calc(var(--sb) + 4px) calc(var(--sl) + 20px);background:linear-gradient(90deg,rgba(40,14,5,0) 40%,rgba(40,14,5,.8) 62%,rgba(40,14,5,.92))}
   .mWrap{max-width:none;display:grid;grid-template:auto 1fr/1fr min(340px,44%);column-gap:28px;justify-items:center}
-  #mBuehne{grid-area:1/1/3/2;height:100%}.mWrap h1{grid-area:1/2}.mWrap h1 img{width:min(150px,27vh)}
+  #mBuehne{z-index:0;grid-area:1/1/3/2;height:100%}.mWrap h1{grid-area:1/2}.mWrap h1 img{width:min(150px,27vh)}
   .mUnten{grid-area:2/2;align-self:center;gap:7px}
+  .d-lang{top:calc(var(--st) - 34px)}.mUnten::before{display:none}#mFigurZeile::before{content:"";position:absolute;z-index:-1;inset:-12px -60vw -40px;background:linear-gradient(rgba(40,14,5,0),rgba(40,14,5,.86) 30px,rgba(40,14,5,.95))}#mFigurZeile{z-index:0}
   #menu .mTaste{min-height:48px;padding:3px 10px 7px;border-radius:17px}#menu .mTaste.haupt{min-height:58px;border-radius:20px}
   #menu .mTaste b{font-size:17px}#menu .mTaste small{font-size:12px}#menu .mTaste.haupt b{font-size:20px}#menu .mTaste.haupt small{font-size:12.5px}
   #mBlaetter{align-items:center;justify-content:flex-end;padding:calc(var(--st) + 6px) calc(var(--sr) + 14px) calc(var(--sb) + 6px)}
@@ -728,8 +732,9 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 @media (orientation:landscape) and (min-height:600px) and (min-width:900px){
   #menu{padding:calc(var(--st) + 16px) calc(var(--sr) + 40px) calc(var(--sb) + 12px) calc(var(--sl) + 40px);background:linear-gradient(90deg,rgba(40,14,5,0) 42%,rgba(40,14,5,.8) 62%,rgba(40,14,5,.92))}
   .mWrap{max-width:none;display:grid;grid-template:auto 1fr/1fr 42%;column-gap:32px;justify-items:center}
-  #mBuehne{grid-area:1/1/3/2;height:100%}.mWrap h1{grid-area:1/2}.mWrap h1 img{width:min(300px,28vh)}
+  #mBuehne{z-index:0;grid-area:1/1/3/2;height:100%}.mWrap h1{grid-area:1/2}.mWrap h1 img{width:min(300px,28vh)}
   .mUnten{grid-area:2/2;align-self:center;max-width:100%}
+  .d-lang{top:calc(var(--st) - 34px)}.mUnten::before{display:none}#mFigurZeile::before{content:"";position:absolute;z-index:-1;inset:-12px -60vw -40px;background:linear-gradient(rgba(40,14,5,0),rgba(40,14,5,.86) 30px,rgba(40,14,5,.95))}#mFigurZeile{z-index:0}
   #mBlaetter{align-items:center;justify-content:flex-end;padding-right:calc(var(--sr) + 40px)}
   #tut{top:auto;left:auto;right:calc(var(--sr) + 10px);bottom:calc(var(--sb) + 10px);width:300px;padding:7px 12px 3px;transform:rotate(-.5deg);pointer-events:none}#tutText{font-size:16px;line-height:1.15}#tutSkip{pointer-events:auto}
   #lobby .card:has(#linkBox:not([hidden])){width:600px}
