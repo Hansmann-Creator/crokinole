@@ -963,7 +963,7 @@ function leaveMatch() {
   tutEnd(false);
   if (G.mode !== 'flick') setMode('flick');
   if (M && M.mode === 'online') net.leave();
-  M = null; seat = 0;
+  M = null; seat = 0; emoWart[0] = emoWart[1] = null;
   $('app').classList.remove('match'); $('count').hidden = false; $('score').hidden = true; $('turn').hidden = true; $('btnClear').parentNode.hidden = false;
   applyPhysics(); lockSliders(false);
 }
@@ -1766,7 +1766,7 @@ function setMode(m) {
 /* ---------- a little company while waiting: a tap the other one sees, and six faces ----------
    Both travel in what each phone tells the other anyway, as a small tag with a running number. A tap is shown where it
    was made on the board; a face appears small at the top, away from the board, so that it never covers a shot. */
-const EMO = ['👋', '👏', '😮', '😅', '😭', '🔥'], EMO_NAME = ['Winken', 'Klatschen', 'Staunen', 'Verlegen', 'Weinen', 'Jubeln'], EMO_PAUSE = 2500;
+const EMO = ['👋', '👏', '😮', '😅', '😭', '🔥'], EMO_NAME = ['Winken', 'Klatschen', 'Staunen', 'Verlegen', 'Weinen', 'Jubeln'], EMO_TUT = ['winkt', 'klatscht', 'staunt', 'ist verlegen', 'weint', 'jubelt'], EMO_PAUSE = 2500;
 let tapN = 0, emoN = 0, tapAt = 0, emoAt = -1e4, tapSeen = null, emoSeen = null;
 function fingerTap(x, z, owner, own) {
   const p = toScreen(x, 0, z), el = document.createElement('i');
@@ -1779,25 +1779,41 @@ function sendTap(sx, sy) {
   tapAt = now; net.set({ tap: [Math.round(b.x * 10) / 10, Math.round(b.z * 10) / 10, ++tapN] });
   fingerTap(b.x, b.z, seat, true);
 }
-function showEmo(i, own) {
-  if (!own && window.__sitz && window.__sitz.emo(i)) return;            // the figure opposite plays the face itself
-  const el = $(own ? 'emoOut' : 'emoIn');
+/* An emote always belongs to one's own figure. That one sits on this side of the table, where only the other player sees
+   it: on the other phone it plays at once; with one phone for both it plays as soon as the phone has been handed over
+   (emoWart, one place per player). Whoever chose it sees the emoji itself come alive at the own edge of the table. */
+const emoWart = [null, null];
+let emoWeg = 0;
+function showEmo(i) {                          // from the other phone
+  if (window.__sitz && window.__sitz.emo(i)) return;                    // the figure opposite plays it
+  const el = $('emoIn');
   el.textContent = EMO[i]; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
+}
+function ownEmo(i, satz) {
+  const el = $('emoOut'), b = el.firstElementChild;
+  b.textContent = EMO[i]; el.lastElementChild.textContent = satz; el.lastElementChild.hidden = !satz;
+  el.className = ''; void el.offsetWidth; el.className = 'go e' + i;
+  clearTimeout(emoWeg); emoWeg = setTimeout(() => { el.className = ''; }, 2600);
+}
+function emoDrueben() {                        // one phone, just handed over: the player now sitting opposite had chosen an emote
+  const i = emoWart[1 - seat]; emoWart[1 - seat] = null;
+  if (i !== null) after(0.7, () => showEmo(i));
 }
 function sendEmo(i) {
   const now = performance.now();
   emoOffen(false);
   if (now - emoAt < EMO_PAUSE) return;
   emoAt = now;
-  if (M && M.mode === 'online') { net.set({ emo: [i, ++emoN] }); showEmo(i, true); }
-  else showEmo(i, false);                      // one phone, or practising: the figure opposite plays it right here
+  if (!M) ownEmo(i, '');                       // practising: nobody there to see it
+  else if (M.mode === 'online') { net.set({ emo: [i, ++emoN] }); ownEmo(i, 'Deine Figur ' + EMO_TUT[i]); }
+  else { emoWart[seat] = i; ownEmo(i, 'Zeigt deine Figur nach dem Weitergeben'); }
 }
 function emoOffen(auf) { $('emoBar').hidden = !auf; $('btnEmo').setAttribute('aria-expanded', String(auf)); }
 function heardExtras(pr) {                     // each new tap and each new face of the other phone, once
   if (window.__sitz) window.__sitz.hoert(pr);  // which figure the other one has picked
   const t = pr.tap, m = pr.emo, num = (v) => typeof v === 'number' && Number.isFinite(v);
   if (Array.isArray(t) && t.length === 3 && t.every(num)) { const k = String(t[2]); if (tapSeen !== null && k !== tapSeen && Math.hypot(t[0], t[1]) <= 70) fingerTap(t[0], t[1], 1 - seat, false); tapSeen = k; } else if (tapSeen === null) tapSeen = '';
-  if (Array.isArray(m) && m.length === 2 && m.every(num)) { const k = String(m[1]); if (emoSeen !== null && k !== emoSeen && EMO[m[0]]) showEmo(m[0], false); emoSeen = k; } else if (emoSeen === null) emoSeen = '';
+  if (Array.isArray(m) && m.length === 2 && m.every(num)) { const k = String(m[1]); if (emoSeen !== null && k !== emoSeen && EMO[m[0]]) showEmo(m[0]); emoSeen = k; } else if (emoSeen === null) emoSeen = '';
 }
 
 /* ---------- buttons ---------- */
@@ -1898,7 +1914,7 @@ click('mApp', () => openOv('appInfo'));
 click('appBack', () => { openOv('menu'); lobbyUi(); });
 click('appGo', () => { if (install) { install.prompt(); install = null; $('appGo').hidden = true; } });
 click('lobbyBack', () => { net.leave(); $('mResume').hidden = true; openOv('menu'); lobbyUi(); });
-click('passGo', () => { if (!M) return; seat = M.turn; resetView(); cs.sx = cs.sxT; cs.el = cs.elT; cs.fw = cs.fwT; closeOv(); beginTurn(); });
+click('passGo', () => { if (!M) return; seat = M.turn; resetView(); cs.sx = cs.sxT; cs.el = cs.elT; cs.fw = cs.fwT; closeOv(); beginTurn(); emoDrueben(); });
 click('roundGo', nextRound);
 click('roundMenu', () => { leaveMatch(); wipeBoard(); $('mResume').hidden = true; openOv('menu'); lobbyUi(); });
 click('btnView', resetView);
