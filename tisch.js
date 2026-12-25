@@ -10,6 +10,7 @@ const ZCH = {
   blick: '<svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M9.5 5.5L12 3l2.5 2.5M9.5 18.5L12 21l2.5-2.5M5.5 9.5L3 12l2.5 2.5M18.5 9.5L21 12l-2.5 2.5"/></svg>',
   emo: document.querySelector('#btnEmo svg').outerHTML,      // dasselbe bunte Gesicht wie in den anderen Spielarten
   zu: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  teil: '<svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M6 12h12"/></svg>',
   menu: '<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'
 };
 const EMO_NAME = ['Winken', 'Klatschen', 'Staunen', 'Verlegen', 'Weinen', 'Jubeln'];
@@ -41,8 +42,9 @@ $('gl').addEventListener('pointerdown', () => { for (const p of seiten) if (p.of
 const figur = (s) => { const w = window.__sitz ? window.__sitz.wahl() : 'frida'; return s === 0 || !window.__sitz ? w : window.__sitz.andere(w); };
 function emote(p, i) {
   const jetzt = performance.now(); p.offen = ''; p.key = ''; if (jetzt - p.emoAt < S.EMO_PAUSE) return; p.emoAt = jetzt;
-  if (S.platz() === 1 - p.s && S.cs.el < 1.35 && window.__sitz && window.__sitz.emo(i)) return;      // der andere sieht sich gerade um: Dann sitzt die Figur ihm wirklich gegenüber und spielt es selbst
-  if (window.__sitz && window.__sitz.eigenes(i, p.s)) return;                                        // sonst erscheint sie am Rand der Person, die getippt hat, für sie aufrecht
+  if (S.geteilt() && window.__sitz && window.__sitz.emoVon(p.s, i)) return;                          // geteilter Bildschirm: Die Figur sitzt dem anderen immer gegenüber
+  if (!S.geteilt() && S.platz() === 1 - p.s && S.cs.el < 1.35 && window.__sitz && window.__sitz.emo(i)) return;      // der andere sieht sich gerade um: Dann sitzt die Figur ihm wirklich gegenüber und spielt es selbst
+  if (!S.geteilt() && window.__sitz && window.__sitz.eigenes(i, p.s)) return;                                        // sonst erscheint sie am Rand der Person, die getippt hat, für sie aufrecht
   const f = p.q('.tFig'); f.firstElementChild.src = figur(p.s) + '.jpg'; f.lastElementChild.textContent = S.EMO[i];
   f.className = 'tFig'; void f.offsetWidth; f.className = 'tFig go e' + i; clearTimeout(p.figT); p.figT = setTimeout(() => { f.className = 'tFig'; }, 2500);
 }
@@ -76,13 +78,14 @@ function ergebnis(p, M) {
 function gedreht(M, ich) { if (!ich) return M; const k = (a) => [a[1], a[0]]; return { ...M, pts: k(M.pts), games: k(M.games), res: { ...M.res, add: k(M.res.add), tot: k(M.res.tot), gw: M.res.gw >= 0 ? 1 - M.res.gw : -1 } }; }
 function pause(p) {
   const wahl = teil('div', 'tWahl'), zu = () => { p.offen = ''; p.key = ''; }, nochmal = knopf('Letzter Schuss', () => { zu(); S.askReplay(); }); nochmal.disabled = !S.canReplay();
-  wahl.append(nochmal, knopf('Einstellungen', () => { zu(); $('sensPanel').style.setProperty('--tDreh', S.drehung(p.s) + 'deg'); $('sensPanel').hidden = false; }), knopf('Zum Menü', () => { zu(); $('btnMenu').click(); }), knopf('Weiterspielen', zu, 'haupt'));
+  const teilen = teil('button', 'tTeil'); teilen.type = 'button'; teilen.innerHTML = ZCH.teil; teilen.append(S.geteilt() ? 'Ein gemeinsames Bild' : 'Bildschirm teilen'); teilen.disabled = S.G.phase === 'moving' || !!S.replay(); druck(teilen, () => { zu(); S.teile(!S.geteilt()); });
+  wahl.append(teilen, nochmal, knopf('Einstellungen', () => { zu(); $('sensPanel').style.setProperty('--tDreh', S.drehung(p.s) + 'deg'); $('sensPanel').hidden = false; }), knopf('Zum Menü', () => { zu(); $('btnMenu').click(); }), knopf('Weiterspielen', zu, 'haupt'));
   return [teil('h3', '', 'Pause'), wahl];
 }
 function male(p, M, brett) {
   const { q } = p, ich = p.s, er = 1 - ich, play = M.phase === 'play', dran = play && M.turn === ich, ende = S.TI.ende && !!M.res, blatt = p.offen === 'pause' ? 'pause' : ende ? 'ende' : '', frei = !S.replay();
   const jetzt = [0, 1].map((s) => (play || !M.res ? brett[s] + 20 * M.tw[s] : M.res.tot[s])), satt = performance.now() - p.emoAt < S.EMO_PAUSE;
-  const an = S.Modi.anzeige(gedrehtStand(M, ich)), klein = an.zeile, k = JSON.stringify([jetzt, M.left, M.turn, M.phase, M.v, klein, p.offen, blatt, frei, S.G.mode, satt, S.canReplay(), figur(0), ende, S.nameOf(0), S.nameOf(1)]);
+  const an = S.Modi.anzeige(gedrehtStand(M, ich)), klein = an.zeile, k = JSON.stringify([jetzt, M.left, M.turn, M.phase, M.v, klein, p.offen, blatt, frei, S.G.mode, satt, S.canReplay(), S.geteilt(), S.G.phase === 'moving', figur(0), ende, S.nameOf(0), S.nameOf(1)]);
   if (k === p.key) return; const erst = p.key === ''; p.key = k;
   if (dran && !p.el.classList.contains('dran') && !erst) { p.el.classList.remove('wechsel'); void p.el.offsetWidth; p.el.classList.add('wechsel'); }
   p.el.classList.toggle('dran', dran);
@@ -100,10 +103,12 @@ const gedrehtStand = (M, ich) => (ich ? { ...M, pts: [M.pts[1], M.pts[0]], games
 
 /* ---------- wo es liegt ---------- */
 const probe = D.createElement('div'); probe.style.cssText = 'position:absolute;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; wurzel.append(probe);
+const strich = D.createElement('div'); strich.className = 'tStrich'; wurzel.prepend(strich);
 let lage = '', n = 0;
 function legen() {
   const { W, H, g } = S.view, k = [W, H, g, S.TI.dreh].join(); if (k === lage) return; lage = k;
   const c = getComputedStyle(probe), rand = { 0: c.paddingBottom, 90: c.paddingLeft, 180: c.paddingTop, 270: c.paddingRight }, breit = Math.min(W, H) / g, hoch = Math.max(W, H) / 2 / g;
+  strich.style.cssText = W > H ? 'left:50%;top:0;bottom:0;width:6px;translate:-50% 0;--ri:90deg' : 'top:50%;left:0;right:0;height:6px;translate:0 -50%;--ri:180deg';
   for (const p of seiten) { const d = S.drehung(p.s); p.el.style.cssText = `left:${W / 2 - breit / 2}px;top:${H / 2}px;width:${breit}px;height:${hoch}px;transform:rotate(${d}deg) scale(${g});--rand:${(parseFloat(rand[d]) || 0) / g}px`; }
 }
 let da = false;

@@ -13,7 +13,24 @@ const eigen = spiegel(S, halter, { x: SEITE, z: KANTE, gross: GROSS });
 const cache = {}, zweit = {}; let gruss = ''; let akt = null, wer = '', farbe = '', mass = GROSS, gegner = null, bis = 0;
 let vorrang = 0, plan = [], zuletzt = [];                                // bis wann ein selbst gewähltes Emote läuft; was noch kommt; was zuletzt zu sehen war
 const kennt = (w) => typeof w === 'string' && Object.hasOwn(NAMEN, w), wahl = () => (kennt(S.settings.fig) ? S.settings.fig : 'frida'), andere = (w) => (w === 'santa' ? 'rentier' : w === 'oskar' ? 'frida' : w === 'frida' ? 'oskar' : 'santa');
+/* Geteilter Bildschirm: Jeder sieht sein Gegenüber, also sitzen beide Figuren am Tisch, jede nur für die andere Hälfte sichtbar
+   (fuerBlick, je Bild zweimal). akt ist wie immer die Figur der Person, die wartet; neben ist die der Person am Zug. Wechselt der
+   Zug, tauschen nur die Rollen, keine setzt sich um. */
+let neben = null, nebenWer = '', nebenFarbe = '', nebenBis = 0, nebenEmo = 0, nebenMass = '';
+function setzeNeben(w, f) {
+  if (w !== nebenWer) {
+    if (!bereit(w)) { lade(w).then(() => S.dirty(), () => {}); return; }
+    raeumeNeben(); if (cache[w]) eigen.ende(cache[w]);
+    neben = cache[w] || (cache[w] = figur(THREE, w, f)); nebenWer = w; nebenFarbe = nebenMass = ''; neben.group.position.set(SEITE, S.TABLE_Y, KANTE); halter.add(neben.group); neben.setMood('ruhig'); neben.setGreif(null); neben.setUmsehen(0, 0, 0); S.dirty();
+  }
+  if (f !== nebenFarbe) { neben.setFarbe(f); nebenFarbe = f; }
+  const k = w + S.view.W + 'x' + S.view.H; if (k !== nebenMass) { nebenMass = k; neben.group.scale.setScalar(tischMass(w, 1 - S.platz())); S.dirty(); }
+}
+function raeumeNeben() { if (!neben) return; neben.group.visible = true; if (neben !== akt) halter.remove(neben.group); neben = null; nebenWer = ''; nebenBis = nebenEmo = 0; S.dirty(); }
+function tauscheNeben() { [akt, neben, wer, nebenWer, farbe, nebenFarbe, bis, nebenBis, vorrang, nebenEmo] = [neben, akt, nebenWer, wer, nebenFarbe, farbe, nebenBis, bis, nebenEmo, vorrang]; fuer = nebenMass = ''; plan = []; zuletzt = []; }
+function zeigeNeben(m, sek, stark = 1) { if (!neben) return false; if (neben.mood === m) neben.setMood('ruhig'); neben.setMood(m, stark); nebenBis = performance.now() + sek * 1000; return true; }
 function setze(w, f) {
+  if (neben && w === nebenWer) tauscheNeben();
   if (w !== wer) {
     // Modellierte Figuren kommen erst bei Bedarf übers Netz; bis dahin bleibt sitzen, wer schon da ist
     if (!bereit(w)) { lade(w).then(() => S.dirty(), () => {}); return akt; }
@@ -25,12 +42,13 @@ function setze(w, f) {
   return akt;
 }
 function besetze() {
-  if (S.tisch() && S.cs.el >= 1.4 && eigen.laeuft()) return;            // von oben sieht niemand, wer dort sitzt: erst das Emote zu Ende
+  if (S.tisch() && !S.geteilt() && S.cs.el >= 1.4 && eigen.laeuft()) return;            // von oben sieht niemand, wer dort sitzt: erst das Emote zu Ende
   const m = S.M(), s = S.platz(), f = S.farben(), menue = $('menu') && $('menu').classList.contains('open');
   if (menue && (!m || m.mode !== 'online')) setze(wahl(), f[0]);
   else if (!m) setze(andere(wahl()), f[1]);
   else if (m.mode === 'online') setze(gegner || andere(wahl()), f[1 - s]);
   else setze(s === 0 ? andere(wahl()) : wahl(), f[1 - s]);
+  if (S.geteilt()) setzeNeben(s === 0 ? wahl() : andere(wahl()), f[s]); else raeumeNeben();
 }
 /* Das Emote der Person s an ihrem eigenen Rand: ihre Figur, wie der andere sie sieht. Meist gibt es sie schon, aus dem Menü oder weil sie
    abwechselnd gegenüber sitzt. Nur wenn sie gerade selbst dort zu sehen ist (beide haben dieselbe gewählt), braucht es eine zweite. */
@@ -53,9 +71,12 @@ const BREIT = 25;                         // halbe Breite samt Ohren und Schulte
 const P3 = new THREE.Vector3(), sicht = new THREE.PerspectiveCamera(); let fuer = '';
 const HOCH = { frida: 61, oskar: 74.5, santa: 72.5, fuchs: 69, baer: 61, hase: 67, katze: 58, rentier: 74.5 }, hoehe = () => HOCH[wer];      // Scheitel über dem Tisch bei Größe 1, in Ruhe, gemessen
 const bild = (x, y) => { P3.set(SEITE + x, S.TABLE_Y + y, KANTE - 4).project(sicht); return { x: (P3.x + 1) / 2 * S.view.W, y: (1 - P3.y) / 2 * S.view.H }; };
+/* Am Tisch bleibt der Scheitel unter dem Zettel gegenüber; mit geteiltem Bildschirm liegt dort keiner, nur die Trennlinie. */
+const HINTER = 16;                       // von der anderen Seite gesehen ist der Tisch so viel länger (stube.js, TISCH)
+function tischMass(w, s) { const teil = S.geteilt(), rand = (teil ? 6 : 78) * S.view.g; let m = teil ? 0.62 : 0.8; while (m > (teil ? 0.32 : 0.42) && S.tischLuft(S.TABLE_Y + HOCH[w] * LUFT * m, KANTE - 4 - (s ? HINTER : 0), teil && !S.TI.fig ? 0.36 : undefined) < rand) m -= 0.01; return m; }
 function passe() {
-  const k = wer + S.view.W + 'x' + S.view.H + S.tisch(); if (k === fuer) return;
-  fuer = k; if (S.tisch()) { const frei = Math.max(S.view.W, S.view.H) / 2 - 78 * S.view.g; for (mass = 0.8; mass > 0.42 && S.tischHoch(S.TABLE_Y + hoehe() * LUFT * mass, KANTE - 4) > frei;) mass -= 0.01; akt.group.scale.setScalar(mass); S.dirty(); return; } S.heim(sicht); const h = hoehe() * LUFT;
+  const k = wer + S.view.W + 'x' + S.view.H + S.tisch() + S.geteilt() + (S.tisch() ? S.platz() : ''); if (k === fuer) return;
+  fuer = k; if (S.tisch()) { mass = tischMass(wer, S.platz()); akt.group.scale.setScalar(mass); S.dirty(); return; } S.heim(sicht); const h = hoehe() * LUFT;
   for (mass = GROSS; mass > KLEIN; mass -= 0.01) { if (bild(0, h * mass).y > (bild(-24 * mass, h * mass).x > S.view.links && bild(24 * mass, h * mass).x < S.view.rechts ? 4 : S.view.oben + 3)) break; }
   akt.group.scale.setScalar(mass); S.dirty();
 }
@@ -162,6 +183,10 @@ function ergebnis(sum) {
   const eigen = weg.filter((q) => q[1] === sum.s).length, z = serie[sum.s], patzer = !sum.valid || eigen > 0 || zahl[1 - sum.s] > 0;
   z.patzer = patzer ? z.patzer + 1 : 0; z.zwanzig = zahl[sum.s] && !patzer ? z.zwanzig + 1 : 0;
   const lage = { ich: sum.s === f, gueltig: sum.valid, vor, nach, eigen, fremd: weg.length - eigen, loch: [zahl[f], zahl[1 - f]], knapp: !zahl[sum.s] && sum.valid && !!d && (nahe < 2.3 || (da.has(d.uid) && Math.hypot(d.x, d.z) < 5.5)), rest: Math.max(0, m.left[0] + m.left[1] - 1), wichtig: wichtig(vor), serie: { ...z } };
+  if (neben && now_() > nebenEmo) {                                    // wer geschossen hat, sitzt der wartenden Person ebenfalls gegenüber und antwortet auf seine Weise
+    const um = ([a, b]) => [b, a], v = R.beurteile({ ...lage, ich: !lage.ich, vor: um(vor), nach: um(nach), loch: um(lage.loch) });
+    if (v && Math.random() <= v.oft) { const g = R.waehle(v.liste, nebenWer), k = Math.min(1.4, v.stark * R.laut(nebenWer)); zeigeNeben(g, R.dauer(g, k), k); }
+  }
   const u = R.beurteile(lage); if (protokoll) protokoll.push({ lage, fall: u && u.fall });
   if (!u) { if (now_() > vorrang && bis && akt.mood !== 'ruhig') bis = Math.min(bis, now_() + 900); return; }
   if (Math.random() > u.oft * (!patzer && !zahl[0] && !zahl[1] && Math.abs(u.plus) <= R.traut(wer) ? 0.5 : 1)) return;      // Kleinigkeiten lässt sie oft auf sich beruhen
@@ -209,10 +234,34 @@ function schritt(now) {
   if (sucht && !holt && G.phase !== 'moving') blick.set(-schau[3], 0, -schau[4]);
   else if (($('menu') && $('menu').classList.contains('open')) || (akt.mood !== 'ruhig' && akt.mood !== 'zielt') || (!stein && G.phase !== 'moving' && Math.floor(now / 2600) % 3 === 0)) blick.copy(S.cam.position);      // zwischendurch ein Blick zum Mitspieler
   if (bis && now > bis) { bis = 0; akt.setMood('ruhig'); }
+  if (S.geteilt() && neben) return beide(now);
   /* Am Tisch: von ganz oben ist sie nicht im Bild, erst wenn sich jemand umsieht. */
-  const um = S.tisch() && S.platz() === 1, da = !S.tisch() || S.cs.el < 1.4; if (eigen.laeuft(akt)) { if (!da) return; eigen.ende(akt); } if (akt.group.visible !== da) { akt.group.visible = da; S.dirty(); } halter.rotation.y = um ? Math.PI : 0; if (um) { blick.x *= -1; blick.z *= -1; } if (!da) return;
+  const um = S.tisch() && S.platz() === 1, da = !S.tisch() || S.cs.el < 1.4; if (eigen.laeuft(akt)) { if (!da) return; eigen.ende(akt); } if (akt.group.visible !== da) { akt.group.visible = da; S.dirty(); } halter.rotation.y = um ? Math.PI : 0; halter.position.z = um ? HINTER : 0; if (um) { blick.x *= -1; blick.z *= -1; } if (!da) return;
   if (akt.update((now - t0) / 1000, blick)) S.figurRegt(akt.mood === 'ruhig' && !stein ? 4 : 2);      // ihr weicher Schatten braucht nicht jedes Bild, beim Atmen noch weniger
   schild();
+}
+
+/* blick steht in Weltkoordinaten; jede Figur rechnet, als säße sie bei -z. Die eigene Hälfte des anderen ist immer bei +z. */
+const blickN = new THREE.Vector3(), AUGE = [0, 70, 90];
+function beide(now) {
+  const um = S.platz() === 1 ? -1 : 1, z = Math.floor(now / 2600) % 3 === 0, t = (now - t0) / 1000;
+  if (nebenBis && now > nebenBis) { nebenBis = 0; neben.setMood('ruhig'); }
+  if (blick.y > 1) blick.set(...AUGE); else blick.set(blick.x * um, 0, blick.z * um);
+  if (neben.mood !== 'ruhig' || (!z && S.G.phase !== 'moving' && Math.floor(now / 2600) % 5 === 1)) blickN.set(...AUGE); else { const d = S.G.aimDisc; if (S.G.phase !== 'moving') blickN.set(d ? -d.x * um : 0, 0, d ? -d.z * um : 0); else blickN.set(-blick.x, blick.y > 1 ? 0 : blick.y, blick.y > 1 ? 0 : -blick.z); }
+  akt.group.visible = neben.group.visible = true;
+  const a = akt.update(t, blick), b = neben.update(t, blickN); if (a || b) S.figurRegt(4);
+}
+/* Bevor die Hälfte der Person s gezeichnet wird: Nur ihr Gegenüber ist da, und das Licht darauf kommt von der richtigen Seite. */
+function fuerBlick(s) {
+  halter.rotation.y = s === 1 ? Math.PI : 0; halter.position.z = s === 1 ? HINTER : 0; if (!neben || !akt) return;
+  const dran = s === S.platz(), el = dran ? S.cs.el : S.TI.ander.el, f = dran ? akt : neben, da = el < 1.4 && (S.TI.fig || S.tischLuft(S.TABLE_Y + HOCH[dran ? wer : nebenWer] * f.group.scale.x, KANTE - (s ? HINTER : 0), el) > -8);      // auf kurzen Handys ist im normalen Blick kein Platz für sie: lieber gar nicht als ohne Kopf
+  akt.group.visible = dran && da; neben.group.visible = !dran && da;
+}
+/* Ein Emote der Person s: Ihre Figur sitzt der anderen gegenüber und spielt es sofort. */
+function emoVon(s, i) {
+  besetze(); if (!EMO[i] || (s === S.platz() ? S.TI.ander : S.cs).elT > (S.TI.fig ? 0.62 : 0.42)) return false;      // die andere Person schaut gerade steil aufs Brett und sieht sie nicht
+  if (s !== S.platz()) return window.__sitz.emo(i);
+  if (!zeigeNeben(EMO[i], DAUER[i])) return false; nebenEmo = nebenBis; return true;
 }
 
 /* ---------- der Name des anderen: klein neben der Figur, auf Schulterhöhe ----------
@@ -247,8 +296,9 @@ window.__sitz = {
   legtAuf, holtAus, holtVor, ergebnis,
   /* Ein selbst gewähltes Emote: löst ab, was gerade läuft, und bis es fertig ist, kommt keine eigene Regung dazwischen */
   emo(i) { besetze(); if (!akt || !EMO[i]) return false; zeige(EMO[i], DAUER[i]); vorrang = bis; return true; },
-  eigenes, eigen,
+  eigenes, eigen, fuerBlick, emoVon,
   protokoll(an) { return an === undefined ? protokoll : (protokoll = an ? [] : null); },
+  nebenDa: () => !!neben && !!akt && akt !== neben, moods: () => { const a = [akt, neben].map((f) => f && f.mood); return S.platz() ? a : a.reverse(); },
   schritt, aktuell: () => akt, zeige, wahl, andere
 };
 knoepfe(); besetze();      // schritt() ruft game.js einmal je Bild

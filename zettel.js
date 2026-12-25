@@ -183,9 +183,9 @@ function maleUeben(z) {
 
 /* ---------- die Werte an den Steinen ---------- */
 const marken = $('zMarken'), D = document;
-function markenBauen() {
+function markenBauen(mal = 1) {                 // mal 2: jede Hälfte des geteilten Bildschirms bekommt ihre eigenen
   marken.textContent = ''; const L = [];
-  for (const d of S.world().discs) { if (d.st !== S.K.BOARD || d === S.G.aimDisc) continue; const w = S.K.zoneValue(d); if (!w) continue; const e = D.createElement('b'); e.className = 'i' + d.owner; e.textContent = w; e.style.setProperty('--r', ((d.x * 7) % 9) + 'deg'); marken.append(e); L.push([e, d]); }
+  for (const d of S.world().discs) { if (d.st !== S.K.BOARD || d === S.G.aimDisc) continue; const w = S.K.zoneValue(d); if (!w) continue; for (let s = 0; s < mal; s++) { const e = D.createElement('b'); e.className = 'i' + d.owner; e.textContent = w; e.style.setProperty('--r', ((d.x * 7) % 9) + 'deg'); marken.append(e); L.push([e, d, s]); } }
   return L;
 }
 
@@ -203,17 +203,17 @@ function takt(dt) {
   const tisch = S.tisch(); if (!tisch && messen()) key = '';
   const M = S.M(), z = stand(), menu = $('menu').classList.contains('open') || $('lobby').classList.contains('open') || $('help').classList.contains('open') || $('hist').classList.contains('open') || $('info').classList.contains('open');
   const rund = !!z && !z.play && ($('round').classList.contains('open') || (tisch && S.TI.ende)), bar = $('app').classList.contains('bare'), da = !tisch && !bar && !rund && (M ? true : !menu);
-  const rk = rund ? fuer + (tisch ? 'T' + S.TI.dreh : '') : '';                   // auch neu, wenn das Handy dabei gedreht wird
+  const rk = rund ? fuer + (tisch ? 'T' + S.TI.dreh + S.geteilt() : '') : '';                   // auch neu, wenn das Handy dabei gedreht wird
   if (rk !== ende) {                          // Rundenende: aufstehen und von oben schauen; danach wieder hinsetzen
     ende = rk;
-    if (rund && tisch) { S.resetView(); liste = markenBauen(); for (const [e, d] of liste) e.style.setProperty('--r', S.drehung(d.owner) + ((d.x * 7) % 9) + 'deg'); }      // jeder liest die Werte seiner Steine aufrecht
+    if (rund && tisch) { S.resetView(); liste = markenBauen(S.geteilt() ? 2 : 1); for (const [e, d, s] of liste) e.style.setProperty('--r', S.drehung(S.geteilt() ? s : d.owner) + ((d.x * 7) % 9) + 'deg'); }      // jeder liest die Werte seiner Steine aufrecht
     else if (rund) { Object.assign(S.cs, { sxT: 0, elT: 1.2, fwT: S.view.W > S.view.H ? 0.36 : 0, fx: 0, fz: 0, pxT: 0, pzT: S.view.W > S.view.H ? 0 : 20 }); liste = markenBauen(); }
     else { liste = []; marken.textContent = ''; S.resetView(); }
   }
   /* Quer liegt das Rundenblatt rechts: Brett und Figur rücken so lange nach links. */
   { const ziel = S.view.W > S.view.H && (S.view.H < 600 || S.view.W >= 900) && rund && !tisch ? S.view.W * 0.23 : 0, v0 = S.view.seit || 0; S.view.seit = Math.abs(ziel - v0) < 0.5 ? ziel : v0 + (ziel - v0) * (1 - Math.exp(-dt * 9)); }
   titelbild(dt, $('menu').classList.contains('open'));
-  if (ende) for (const [e, d] of liste) { const p = S.toScreen(d.x, 1, d.z); e.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-50%) rotate(var(--r))`; }
+  if (ende) for (const [e, d, s] of liste) { const p = tisch && S.geteilt() ? S.vonSeite(s, () => S.toScreen(d.x, 1, d.z)) : S.toScreen(d.x, 1, d.z); e.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-50%) rotate(var(--r))`; }
   if (blatt.visible !== da) { blatt.visible = da; S.dirty(); } if (pult.visible !== (da && pultDa)) pult.visible = da && pultDa;
   const u = [S.G.tw, S.G.shots, S.G.streak], k = z ? JSON.stringify(z) : 'u' + u;
   if (da && k !== key) { key = k; if (z) malePartie(z); else maleUeben(u); pinne(z, u); tex.needsUpdate = true; }

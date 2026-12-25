@@ -155,27 +155,38 @@ export function nachbild(renderer, { RDISC, HDISC, HFOKUS }) {
     ok: () => !kaputt,
     neu() { alt.set(0, 0); geprueft = 0; kaputt = false; },      // after the graphics memory was lost
     /* laeufer: discs that move, as [mesh]; each remembers where it was one frame ago. */
-    zeichne(scene, cam, dt, laeufer) {
+    /* haelften: for a split screen (game.js). Its halves are drawn into the same picture one after the other, each step only
+       within its own half; so there are twice as many corners to work out, but not one pixel more. */
+    zeichne(scene, cam, dt, laeufer, haelften) {
+      const seiten = haelften ? haelften.liste() : [null];
+      const nur = (s, ...ziele) => { if (!haelften) return; const [x, y, b, h] = haelften.teil(s); for (const t of ziele) { t.scissorTest = true; const X = Math.round(x * t.width), Y = Math.round(y * t.height); t.scissor.set(X, Y, Math.round((x + b) * t.width) - X, Math.round((y + h) * t.height) - Y); } };
       if (kaputt) { scene.traverse((o) => { if (o.material && o.material.userData && o.material.userData.fell) o.material.blendDstAlpha = THREE.OneFactor; }); renderer.setRenderTarget(null);      // straight to the screen fur must stay opaque
-        renderer.render(scene, cam); return; }
-      groesse(); renderer.setRenderTarget(bild); renderer.render(scene, cam);
-      uP.value.copy(cam.projectionMatrix); uPI.value.copy(cam.projectionMatrixInverse); uVP.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); uVPI.value.copy(uVP.value).invert();
+        for (const s of seiten) { if (haelften) { const [x, y, b, h] = haelften.teil(s), g = renderer.getSize(gr); haelften.stell(s); renderer.setScissorTest(true); renderer.setScissor(x * g.x, y * g.y, b * g.x, h * g.y); } renderer.render(scene, cam); }
+        renderer.setScissorTest(false); return; }
+      groesse(); for (const t of [bild, ao, ao2, weich, ende]) t.scissorTest = false;
+      for (const s of seiten) { if (haelften) { haelften.stell(s); nur(s, bild); } renderer.setRenderTarget(bild); renderer.render(scene, cam); }
       let n = 0; const schnell = [];
       for (const m of laeufer) { const p = m.userData.vorher; if (p && m.visible) { let x = m.position.x - p.x, z = m.position.z - p.z, l = Math.hypot(x, z); if (l > 0.12 && l < 14 && Math.abs(m.position.y - p.y) < 0.4) { const k = 0.85 * Math.min(1, 5 / l); schnell.push([l, m.position, x * k, z * k]); } p.copy(m.position); } else m.userData.vorher = m.position.clone(); }
       schnell.sort((a, b) => b[0] - a[0]); for (const s of schnell.slice(0, 4)) { uC.value[n].copy(s[1]); uW.value[n].set(s[2], s[3]); n++; } uN.value = n; uStufe.value = this.stufe; mKante.uniforms.uZ.value = (ka = (ka + 1) % 8) * 5.588;
       const auto = renderer.autoClear; renderer.autoClear = false;
-      if (this.stufe > 1) {
-        zeichne(renderer, mAO, ao); zeichne(renderer, mAO2, ao2);
-        const f = sw.set(0, 0, -HFOKUS).distanceTo(cam.position); uFok.value.set(f + 25, f + 330, gr.y * 0.0021); zeichne(renderer, mWeich, weich);
-      }
       if (this.stufe > 0) {
         const r = (q, z, s) => { uQ.value = q.texture; uQp.value.set(1 / q.width, 1 / q.height); uSchw.value = s; zeichne(renderer, mRunter, z); }, h = (q, z) => { uQ.value = q.texture; uQp.value.set(1 / q.width, 1 / q.height); zeichne(renderer, mHoch, z); };
         r(bild, g1, 1.7); r(g1, g2, 0); r(g2, g3, 0); r(g3, g4, 0); h(g4, g3); h(g3, g2); h(g2, g1);
       }
-      mEnde.uniforms.toneMappingExposure.value = renderer.toneMappingExposure; zeichne(renderer, mEnde, ende); zeichne(renderer, mKante, null); renderer.autoClear = auto;
+      mEnde.uniforms.toneMappingExposure.value = renderer.toneMappingExposure;
+      for (const s of seiten) {
+        if (haelften) { haelften.stell(s); nur(s, ao, ao2, weich, ende); }
+        uP.value.copy(cam.projectionMatrix); uPI.value.copy(cam.projectionMatrixInverse); uVP.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); uVPI.value.copy(uVP.value).invert();
+        if (this.stufe > 1) {
+          zeichne(renderer, mAO, ao); zeichne(renderer, mAO2, ao2);
+          const f = sw.set(0, 0, cam.position.z < 0 ? HFOKUS : -HFOKUS).distanceTo(cam.position); uFok.value.set(f + 25, f + 330, gr.y * 0.0021); zeichne(renderer, mWeich, weich);
+        }
+        zeichne(renderer, mEnde, ende);
+      }
+      zeichne(renderer, mKante, null); renderer.autoClear = auto;
       if (geprueft < 2) {                        // a graphics chip that cannot do this shows black: then draw the plain way
         geprueft++; const gl = renderer.getContext(), b = new Uint8Array(4 * 9); gl.readPixels((gr.x / 2) | 0, (gr.y / 2) | 0, 3, 3, gl.RGBA, gl.UNSIGNED_BYTE, b);
-        let sum = 0; for (let i = 0; i < 36; i++) if (i % 4 < 3) sum += b[i]; if (sum === 0) { kaputt = true; this.zeichne(scene, cam, dt, laeufer); }
+        let sum = 0; for (let i = 0; i < 36; i++) if (i % 4 < 3) sum += b[i]; if (sum === 0) { kaputt = true; this.zeichne(scene, cam, dt, laeufer, haelften); }
       }
     }
   };
