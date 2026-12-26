@@ -76,7 +76,9 @@ function saveSettings() { try { localStorage.setItem(SKEY, JSON.stringify(settin
 
 /* ---------- renderer ---------- */
 const gl = $('gl'), fx = $('fx'), fxc = fx.getContext('2d');
-let DPR = Math.min(window.devicePixelRatio || 1, 2, Math.max(1.25, Math.sqrt(3.8e6 / (window.innerWidth * window.innerHeight))));      // a tablet has two to four times the area of a phone: no more than 3.8 million dots there; phones stay as they are
+let DPR = Math.min(window.devicePixelRatio || 1, 2, Math.max(1.25, Math.sqrt(3.8e6 / (window.innerWidth * window.innerHeight))));      // dots per point the picture is worked out with; a tablet has two to four times the area of a phone: no more than 3.8 million dots there
+/* The canvas itself has as many dots as the screen (within that same bound), whatever the picture is worked out with: optik.js stretches it, crisply. */
+const SCHIRM = Math.max(DPR, Math.min(window.devicePixelRatio || 1, 3, Math.sqrt(3.8e6 / (window.innerWidth * window.innerHeight)))), FX = DPR;
 let renderer = null;
 try {
   renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: false, powerPreference: 'high-performance' });
@@ -84,7 +86,7 @@ try {
   $('ovErr').classList.add('open');
   throw e;
 }
-renderer.setPixelRatio(DPR);
+renderer.setPixelRatio(SCHIRM);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 /* Almost everything on the table stands still almost all the time. The shadows are drawn again only for a few frames
@@ -634,7 +636,7 @@ function layout() {
   view.W = window.innerWidth; view.H = window.innerHeight; view.g = parseFloat(getComputedStyle($('app')).getPropertyValue('--g')) || 1;      // how much larger signs and buttons are here (index.html)
   view.oben = $('tools').getBoundingClientRect().bottom || 50; view.links = $('zPin').getBoundingClientRect().right; view.rechts = view.W;       // the bar at the top: how far down it reaches, and the gap in it when the phone lies on its side (sitz.js)
   renderer.setSize(view.W, view.H, false);
-  fx.width = Math.round(view.W * DPR); fx.height = Math.round(view.H * DPR);
+  fx.width = Math.round(view.W * FX); fx.height = Math.round(view.H * FX);
   view.flick = view.H >= view.W ? clamp(view.H * 0.24 - Math.max(0, 760 - view.H) * 0.28, 116, 230) : clamp(view.H * 0.18, 56, 150);
   fitView();
   placeCamera();
@@ -824,7 +826,7 @@ function drawFx(dt) {
   const leer = !parts.length && !fxRings.length && !ping && flashA <= 0.01 && limA < 0.02 && ptr.mode !== 'grab';
   if (leer && fxLeer) return;
   if (leer !== fxLeer) { fxLeer = leer; fx.style.visibility = leer ? 'hidden' : ''; }
-  fxc.setTransform(DPR, 0, 0, DPR, 0, 0);
+  fxc.setTransform(FX, 0, 0, FX, 0, 0);
   fxc.clearRect(0, 0, view.W, view.H);
   const now = performance.now();
   limitMarks(dt);
@@ -2669,16 +2671,16 @@ function render() {
   if (shadowFrames > 0 || (figurSoll && seitSchatten >= figurSoll)) { if (shadowFrames > 0) shadowFrames--; figurSoll = seitSchatten = 0; if (geteilt) schattenAlt.fill(true); else renderer.shadowMap.needsUpdate = true; }
   seite();
   for (let i = 0; i < (window.__laden ? 8 : 3); i++) ofen.schritt();      // behind the loading screen (index.html) nobody sees it stutter
-  stube.pxH.value = renderer.domElement.height / 2 * cam.projectionMatrix.elements[5];
+  stube.pxH.value = view.H * DPR / 2 * cam.projectionMatrix.elements[5];
   if (!window.__auftritt || !window.__auftritt.voll()) nach.zeichne(scene, cam, frameDt, replay ? replay.ms.map((q) => q[1]) : meshes.values(), geteilt ? haelften : null); if (window.__sitz) window.__sitz.eigen.zeichne(); drawFx(frameDt);
 }
-/* Steps for phones that are too slow, best first: [dots per point, effects, four samples per pixel] (tempo and stufe in optik.js). The lens stays longest, it makes the
-   picture; ambient occlusion costs more and is missed less. */
-function setDpr(v) { if (v === DPR) return; DPR = v; renderer.setPixelRatio(v); layout(); }
-const LEITER = [[2, 3, 1], [1.625, 3, 1], [1.625, 2, 1], [1.25, 2, 1], [1.25, 1, 1], [1.25, 0, 0], [1, 0, 0]].map(([d, q, g]) => [Math.min(d, DPR), q, g]).filter(([d, q, g], i, l) => !i || d !== l[i - 1][0] || q !== l[i - 1][1] || g !== l[i - 1][2]);
+/* Steps for phones that are too slow, best first: [dots per point, effects, four samples per pixel] (tempo and stufe in optik.js). Ambient occlusion goes
+   first, it costs much and is missed least; a soft picture is what people notice. Every step must save a good deal, or tempo takes it for useless. */
+function setDpr(v) { DPR = nach.dicht = v; }
+const LEITER = [[2, 3, 1], [1.75, 2, 1], [1.5, 2, 1], [1.25, 1, 1], [1.25, 0, 0], [1, 0, 0]].map(([d, q, g]) => [Math.min(d, DPR), q, g]).filter(([d, q, g], i, l) => !i || d !== l[i - 1][0] || q !== l[i - 1][1] || g !== l[i - 1][2]);
 /* The rung this phone settled on, kept for the next start: otherwise every game would begin with half a minute of stuttering. Another
    window size (tablet, turned) or another set of rungs is looked at afresh. */
-const STUFE = 'crokinole.bildstufe', stufeKey = () => LEITER.length + ':' + Math.max(innerWidth, innerHeight) + 'x' + Math.min(innerWidth, innerHeight);
+const STUFE = 'crokinole.bildstufe', stufeKey = () => 'b' + LEITER.length + ':' + Math.max(innerWidth, innerHeight) + 'x' + Math.min(innerWidth, innerHeight);
 const stufeAlt = (() => { try { const [k, i] = JSON.parse(localStorage.getItem(STUFE)); return k === stufeKey() && Number.isInteger(i) && i >= 0 && i < LEITER.length ? i : -1; } catch (e) { return -1; } })(); let stufeDa = stufeAlt;
 const pace = tempo(LEITER, ([d, q, g]) => { nach.stufe = q; nach.glatt = !!g; setDpr(d); }, () => G.phase !== 'moving' && !replay, stufeAlt, (i) => { if (i === stufeDa || settings.grafik !== 'auto') return; stufeDa = i; try { localStorage.setItem(STUFE, JSON.stringify([stufeKey(), i])); } catch (e) { /* found again next time */ } });
 function watchPace(raw) {
@@ -2705,7 +2707,7 @@ click('mGrafik', () => { grafikUi(); menuBlatt('grafik'); });
 /* One quiet line under „Grafik“: what this phone shows, so that two phones can be compared. */
 function bildZeile() {
   const t = pace.stand(), z = nach.zustand(), q = nach.ok() ? nach.stufe : -1;
-  $('mBild').textContent = `Grafik: Stufe ${t.von - t.i} von ${t.von}${settings.spar ? ', 30 Bilder/s' : t.bilder ? ', ' + t.bilder + ' Bilder/s' : ''}, Unschärfe ${q > 1 && nach.linse && z.tiefe ? 'an' : 'aus'} (${[q, z.tiefe, z.glatt ? 4 : 0, DPR.toFixed(2)].join('/')})`;
+  $('mBild').textContent = `Grafik: Stufe ${t.von - t.i} von ${t.von}${settings.spar ? ', 30 Bilder/s' : t.bilder ? ', ' + t.bilder + ' Bilder/s' : ''}, Unschärfe ${q > 1 && nach.linse && z.tiefe ? 'an' : 'aus'} (${[q, z.tiefe, z.glatt ? 4 : 0, DPR.toFixed(2), SCHIRM.toFixed(2)].join('/')})`;
 }
 /* A step that fails is reported and left out; the next picture comes all the same. (One error used to stop the game for good.) */
 let fehler = 0;

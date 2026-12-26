@@ -128,7 +128,7 @@ export function spiegel(S, halter, { x, z, gross }) {
     /* Nach dem fertigen Bild des Spiels */
     zeichne() {
       if (!zeigt.length) return;
-      const now = performance.now(), { W, H } = S.view, voll = Math.min(renderer.getPixelRatio(), 2), auto = renderer.autoClear, schatten = renderer.shadowMap.needsUpdate;
+      const now = performance.now(), { W, H } = S.view, voll = S.nach.dicht, auto = renderer.autoClear, schatten = renderer.shadowMap.needsUpdate;
       for (const q of zeigt) {
         if (q.o && q.o.vorher) q.o.vorher();
         const orte = q.o ? q.o.orte() : [q.arm ? { x: W / 2, y: H, h: H, w: 0 } : lage(q.seite)], l = orte[0], BREIT = q.arm ? W / H : q.o ? q.o.breit : KLEIN, dpr = q.arm ? Math.min(voll, 1.5) : voll, b = Math.round(l.h * BREIT * dpr), h = Math.round(l.h * dpr), k = sanft(eng(q.a));

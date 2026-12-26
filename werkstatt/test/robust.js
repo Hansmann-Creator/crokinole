@@ -48,7 +48,7 @@ const teile = {
   /* Die Auswahl unter „Mehr“, „Grafik“: wirkt sofort, hält die Bildstufen in ihren Grenzen und ist nach dem Neuladen noch da. */
   async optionen(b) {
     const c = await kontext(b); let p = await seite(c); const zu = async () => { await p.click('#mMehr'); await p.click('#mGrafik'); };
-    const st = () => p.evaluate(() => { const S = window.__szene; S.pace.neu(); return { st: S.nach.stufe, l: S.nach.linse, g: S.nach.glanz, i: S.pace.stand().i, px: S.renderer.getPixelRatio() }; });
+    const st = () => p.evaluate(() => { const S = window.__szene; S.pace.neu(); return { st: S.nach.stufe, l: S.nach.linse, g: S.nach.glanz, i: S.pace.stand().i, px: S.nach.dicht }; });
     const zeit = (d, n) => p.evaluate(([d, n]) => { for (let i = 0; i < n; i++) window.__szene.pace.miss(d); }, [d, n]);
     await zu(); const vor = await st(); await p.click('[data-g=schoen]'); await zeit(0.05, 3000); let s = await st(); ok('Schön bleibt auch bei Ruckeln voll', s.i === 0 && s.st === 3 && s.px === vor.px, JSON.stringify(s));
     await p.click('[data-g=fluessig]'); s = await st(); ok('Flüssig: noch mit Unschärfe, ohne Eckenschatten', s.st === 2 && s.i > 0, JSON.stringify(s)); const i = s.i; await zeit(1 / 60, 9000); ok('Flüssig steigt nicht von selbst', (await st()).i === i);

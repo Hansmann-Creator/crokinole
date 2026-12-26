@@ -79,7 +79,7 @@ export function backofen(renderer, scene, { C, TABLE_Y, TISCH, lampe }) {
 export function nachbild(renderer, { RDISC, HDISC, HFOKUS }) {
   const H = THREE.HalfFloatType, rt = (o) => new THREE.WebGLRenderTarget(4, 4, Object.assign({ type: H, depthBuffer: false, generateMipmaps: false }, o));
   const bild = rt({ depthBuffer: true, samples: 4 }); bild.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
-  const ao = rt({ type: THREE.UnsignedByteType }), ao2 = rt({ type: THREE.UnsignedByteType }), weich = rt(), ende = rt({ type: THREE.UnsignedByteType }), g1 = rt(), g2 = rt(), g3 = rt(), g4 = rt();
+  const ao = rt({ type: THREE.UnsignedByteType }), ao2 = rt({ type: THREE.UnsignedByteType }), weich = rt(), ende = rt({ type: THREE.UnsignedByteType }), fertig = rt({ type: THREE.UnsignedByteType }), g1 = rt(), g2 = rt(), g3 = rt(), g4 = rt();
   const uPI = { value: new THREE.Matrix4() }, uP = { value: new THREE.Matrix4() }, tD = { value: bild.depthTexture }, tB = { value: bild.texture }, uPx = { value: new THREE.Vector2() }, uFok = { value: new THREE.Vector3(150, 300, 12) };
   /* The place of a point as the camera sees it. A camera's inverse matrix is mostly zeros; only what is left is worked out (tiefe: how far
      away it is, for those who need no more). Lens and ambient occlusion ask some 50 times per pixel. */
@@ -132,20 +132,24 @@ export function nachbild(renderer, { RDISC, HDISC, HFOKUS }) {
         }
       }
       if (uMit.z > .5) c += texture2D(tG, vUv).rgb * .16;
-      gl_FragColor = sRGBTransferOETF(vec4(ACESFilmicToneMapping(max(c, 0.)), 1.));
+      gl_FragColor = vec4(sRGBTransferOETF(vec4(ACESFilmicToneMapping(max(c, 0.)), 1.)).rgb, glatt(texture2D(tB, vUv)) * (uMit.y > .5 ? 1. - texture2D(tW, vUv).a : 1.));      // alpha: 0 where there is fur or the lens blurs, for the next step
     }`);
   /* Last of all, on the finished colours: edges that move by less than a pixel per frame would jump from step to step.
-     Here every edge is smoothed along its own direction, so ears, curls and glasses glide. A little grain hides banding. */
-  const mKante = pass({ tE: { value: ende.texture }, uPx, uZ: { value: 0 } }, `varying vec2 vUv; uniform sampler2D tE; uniform vec2 uPx; uniform float uZ;
+     Here every edge is smoothed along its own direction, so ears, curls and glasses glide. Everything else, writing, grain of the
+     wood, cloth, is drawn a little crisper: away from the mean of its neighbours, never beyond their range. A little grain hides banding. */
+  const mKante = pass({ tE: { value: ende.texture }, uPx, uZ: { value: 0 }, uKorn: { value: 1 }, uScharf: { value: 0.6 }, uMsaa: { value: 1 } }, `varying vec2 vUv; uniform sampler2D tE; uniform vec2 uPx; uniform float uZ, uKorn, uScharf, uMsaa;
     vec3 f(vec2 o){ return texture2D(tE, vUv + o).rgb; } float h(vec3 c){ return dot(c, vec3(.299, .587, .114)); }
     void main(){
-      vec2 e = uPx * .5; vec3 m = f(vec2(0.)); float hm = h(m), a = h(f(-e)), b = h(f(vec2(e.x, -e.y))), c = h(f(vec2(-e.x, e.y))), d = h(f(e));
+      vec2 e = uPx * .5; vec4 M = texture2D(tE, vUv), A4 = texture2D(tE, vUv - e), B4 = texture2D(tE, vUv + vec2(e.x, -e.y)), C4 = texture2D(tE, vUv + vec2(-e.x, e.y)), D4 = texture2D(tE, vUv + e);
+      vec3 m = M.rgb, A = A4.rgb, B = B4.rgb, C = C4.rgb, D = D4.rgb, mitte = (A + B + C + D) * .25; float hm = h(m), a = h(A), b = h(B), c = h(C), d = h(D);
       float lo = min(hm, min(min(a, b), min(c, d))), hi = max(hm, max(max(a, b), max(c, d)));
-      if (hi - lo > max(.02, hi * .06)) {
+      float fest = uMsaa * min(M.a, min(min(A4.a, B4.a), min(C4.a, D4.a)));      // four samples have smoothed these edges already; once more would only blur writing and lines
+      if (hi - lo > max(mix(.02, .12, fest), hi * mix(.06, .45, fest))) {
         vec2 r = vec2(-((a + b) - (c + d)), (a + c) - (b + d)); r = clamp(r / (min(abs(r.x), abs(r.y)) + max((a + b + c + d) * .03, .008)), -8., 8.) * e;
         vec3 k = .5 * (f(r * (1. / 3. - .5)) + f(r * (2. / 3. - .5))), l = k * .5 + .25 * (f(r * -.5) + f(r * .5)); float hl = h(l); m = hl < lo || hl > hi ? k : l;
       }
-      gl_FragColor = vec4(m + (fract(52.9829 * fract(dot(gl_FragCoord.xy + uZ, vec2(.06711056, .00583715)))) - .5) * .012, 1.);
+      m = clamp(m + (m - mitte) * uScharf * mix(.3, 1., M.a), min(m, min(min(A, B), min(C, D))), max(m, max(max(A, B), max(C, D))));
+      gl_FragColor = vec4(m + uKorn * (fract(52.9829 * fract(dot(gl_FragCoord.xy + uZ, vec2(.06711056, .00583715)))) - .5) * .012, 1.);
     }`);
   /* Does the depth of the picture really arrive in the shaders? It is copied out of a picture with four samples per pixel, and
      some graphics drivers leave out that copy without any error: then everything counts as near, and lens and ambient
@@ -161,10 +165,37 @@ export function nachbild(renderer, { RDISC, HDISC, HFOKUS }) {
     if (++tiefeFehlt < 3 || eigene) { if (eigene && tiefeFehlt > 5) tiefeOk = -1; return; }      // -1: not even that helped
     eigene = rt({ type: THREE.UnsignedByteType, depthBuffer: true }); eigene.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType); tD.value = eigene.depthTexture; alt.set(0, 0);
   }
-  const gr = new THREE.Vector2(), alt = new THREE.Vector2(), sw = new THREE.Vector3(); let ohne = false, kaputt = false, geprueft = 0, schwarz = 0, ka = 0;
-  function groesse() {
-    renderer.getDrawingBufferSize(gr); if (gr.equals(alt)) return; alt.copy(gr); const s = (t, k) => t.setSize(Math.max(2, Math.ceil(gr.x / k)), Math.max(2, Math.ceil(gr.y / k)));
-    s(bild, 1); if (eigene) s(eigene, 2); s(ao, 2); s(ao2, 2); s(weich, 2); s(ende, 1); s(g1, 4); s(g2, 8); s(g3, 16); s(g4, 32); uPx.value.set(2 / gr.x, 2 / gr.y);
+  /* From the size the phone can work out to the size of its screen. Plain stretching makes writing and edges soft and
+     stepped; here every new point looks at twelve old ones, finds the direction of the edge it lies on and stretches along
+     that edge, not across it (after AMD's FSR 1, EASU, MIT licence). Where nothing happens in the picture it costs one look. */
+  const mGross = pass({ tE: { value: fertig.texture }, uGr: { value: new THREE.Vector2() }, uZ: mKante.uniforms.uZ, uFein: { value: 1 } }, `varying vec2 vUv; uniform highp sampler2D tE; uniform vec2 uGr; uniform float uZ, uFein;
+    vec3 p(vec2 o){ return texture2D(tE, o / uGr).rgb; } float h(vec3 c){ return dot(c, vec3(.5, 1., .5)); }
+    void richtung(inout vec2 r, inout float l, float w, float a, float b, float c, float d, float e){
+      float x = d - b, y = e - a, lx = clamp(abs(x) / max(max(abs(d - c), abs(c - b)), 1e-4), 0., 1.), ly = clamp(abs(y) / max(max(abs(e - c), abs(c - a)), 1e-4), 0., 1.); r += vec2(x, y) * w; l += (lx * lx + ly * ly) * w; }
+    void dazu(inout vec3 s, inout float g, vec2 o, vec2 r, vec2 l, float lob, float ende, vec3 c){
+      vec2 v = vec2(dot(o, r), dot(o, vec2(-r.y, r.x))) * l; float d = min(dot(v, v), ende), b = .4 * d - 1., a = lob * d - 1.; float w = (1.5625 * b * b - .5625) * a * a; s += c * w; g += w; }
+    void main(){
+      vec2 q = vUv * uGr - .5, z = floor(q), t = q - z; z += .5;
+      vec3 F = p(z), G = p(z + vec2(1., 0.)), J = p(z + vec2(0., 1.)), K = p(z + vec2(1., 1.)), lo = min(min(F, G), min(J, K)), hi = max(max(F, G), max(J, K)), aus;
+      if (uFein < .5 || h(hi - lo) < .03) aus = mix(mix(F, G, t.x), mix(J, K, t.x), t.y);
+      else {
+        vec3 B = p(z + vec2(0., -1.)), C = p(z + vec2(1., -1.)), E = p(z + vec2(-1., 0.)), H = p(z + vec2(2., 0.)), I = p(z + vec2(-1., 1.)), L = p(z + vec2(2., 1.)), N = p(z + vec2(0., 2.)), O = p(z + vec2(1., 2.));
+        float f = h(F), g = h(G), j = h(J), k = h(K), l = 0.; vec2 r = vec2(0.);
+        richtung(r, l, (1. - t.x) * (1. - t.y), h(B), h(E), f, g, j); richtung(r, l, t.x * (1. - t.y), h(C), f, g, h(H), k);
+        richtung(r, l, (1. - t.x) * t.y, f, h(I), j, k, h(N)); richtung(r, l, t.x * t.y, g, j, k, h(L), h(O));
+        float rr = dot(r, r); r = rr < 3e-5 ? vec2(1., 0.) : r / sqrt(rr); l *= .5; l *= l;
+        vec2 len = vec2(1. + (1. / max(abs(r.x), abs(r.y)) - 1.) * l, 1. - .5 * l); float lob = .5 - .29 * l, en = 1. / lob, w = 0.; vec3 s = vec3(0.);
+        dazu(s, w, vec2(0., -1.) - t, r, len, lob, en, B); dazu(s, w, vec2(1., -1.) - t, r, len, lob, en, C); dazu(s, w, vec2(-1., 1.) - t, r, len, lob, en, I); dazu(s, w, vec2(0., 1.) - t, r, len, lob, en, J);
+        dazu(s, w, -t, r, len, lob, en, F); dazu(s, w, vec2(-1., 0.) - t, r, len, lob, en, E); dazu(s, w, vec2(1., 1.) - t, r, len, lob, en, K); dazu(s, w, vec2(2., 1.) - t, r, len, lob, en, L);
+        dazu(s, w, vec2(2., 0.) - t, r, len, lob, en, H); dazu(s, w, vec2(1., 0.) - t, r, len, lob, en, G); dazu(s, w, vec2(1., 2.) - t, r, len, lob, en, O); dazu(s, w, vec2(0., 2.) - t, r, len, lob, en, N);
+        aus = clamp(s / w, lo, hi);
+      }
+      gl_FragColor = vec4(aus + (fract(52.9829 * fract(dot(gl_FragCoord.xy + uZ, vec2(.06711056, .00583715)))) - .5) * .012, 1.);
+    }`);
+  const gr = new THREE.Vector2(), schirm = new THREE.Vector2(), alt = new THREE.Vector2(), sw = new THREE.Vector3(); let ohne = false, kaputt = false, geprueft = 0, schwarz = 0, ka = 0;
+  function groesse(dicht) {      // dicht: dots per point worked out; the screen itself has renderer.getPixelRatio()
+    renderer.getDrawingBufferSize(schirm); gr.copy(schirm).multiplyScalar(Math.min(1, dicht / renderer.getPixelRatio())).round(); if (gr.equals(alt)) return; alt.copy(gr); const s = (t, k) => t.setSize(Math.max(2, Math.ceil(gr.x / k)), Math.max(2, Math.ceil(gr.y / k)));
+    s(bild, 1); if (eigene) s(eigene, 2); s(ao, 2); s(ao2, 2); s(weich, 2); s(ende, 1); s(fertig, 1); mGross.uniforms.uGr.value.copy(gr); s(g1, 4); s(g2, 8); s(g3, 16); s(g4, 32); uPx.value.set(2 / gr.x, 2 / gr.y);
   }
   /* Once the smooth picture is worked out, nobody reads the four samples per pixel again. Without saying so, phones write all of them
      from the graphics chip to memory in every picture, some 70 MB, and that costs more than most of the drawing. */
@@ -173,15 +204,16 @@ export function nachbild(renderer, { RDISC, HDISC, HFOKUS }) {
     renderer.state.bindFramebuffer(g.READ_FRAMEBUFFER, f); g.invalidateFramebuffer(g.READ_FRAMEBUFFER, [g.COLOR_ATTACHMENT0, g.DEPTH_ATTACHMENT]); renderer.state.bindFramebuffer(g.READ_FRAMEBUFFER, null);
   }
   return {
+    dicht: 2,                                    // dots per point of the picture as it is worked out; mGross makes the rest
     stufe: 3,                                    // 3 everything, 2 without ambient occlusion, 1 without the lens too, 0 only the bare picture
     glatt: true,                                 // four samples per pixel; without them only the last pass smooths the edges
     linse: true, glanz: true,                    // switched off by hand under „Mehr“, „Grafik“, whatever the step
     /* All shaders of scene and effects, ordered at once; resolves when they are ready */
     uebersetze(scene, cam) {
       const r = renderer, jetzt = [], hol = (s, c) => jetzt.push(r.compileAsync(s, c));
-      groesse(); r.setRenderTarget(bild); hol(scene, cam);
-      for (const m of [mAO, mAO2, mWeich, mRunter, mHoch, mEnde, mProbe]) { eben.material = m; hol(ebenSz, ebenCam); }
-      r.setRenderTarget(null); eben.material = mKante; hol(ebenSz, ebenCam); return Promise.all(jetzt);
+      groesse(this.dicht); r.setRenderTarget(bild); hol(scene, cam);
+      for (const m of [mAO, mAO2, mWeich, mRunter, mHoch, mEnde, mProbe, mKante]) { eben.material = m; hol(ebenSz, ebenCam); }
+      r.setRenderTarget(null); for (const m of [mKante, mGross]) { eben.material = m; hol(ebenSz, ebenCam); } return Promise.all(jetzt);
     },
     /* for the line under „Grafik“: does the depth arrive (1), is it drawn by itself (2), not at all (0); is the picture drawn without samples */
     zustand: () => ({ tiefe: tiefeOk < 1 ? 0 : eigene ? 2 : 1, glatt: bild.samples > 0 }),
@@ -199,7 +231,7 @@ export function nachbild(renderer, { RDISC, HDISC, HFOKUS }) {
       const mitAo = this.stufe > 2, mitLinse = this.stufe > 1 && this.linse, mitGlanz = this.stufe > 0 && this.glanz;
       bild.resolveDepthBuffer = mitAo || mitLinse;      // nobody asks for the depth otherwise
       if (this.glatt !== bild.samples > 0 && !ohne) { bild.dispose(); bild.samples = this.glatt ? 4 : 0; alt.set(0, 0); }
-      groesse(); for (const t of [bild, eigene, ao, ao2, weich, ende]) if (t) t.scissorTest = false;
+      groesse(this.dicht); for (const t of [bild, eigene, ao, ao2, weich, ende]) if (t) t.scissorTest = false;
       for (const s of seiten) { if (haelften) { haelften.stell(s); nur(s, bild); } renderer.setRenderTarget(bild); renderer.render(scene, cam); if (eigene && (mitAo || mitLinse)) { nur(s, eigene); renderer.setRenderTarget(eigene); renderer.render(scene, cam); } }
       verwirf();
       let n = 0; const schnell = [];
@@ -220,12 +252,13 @@ export function nachbild(renderer, { RDISC, HDISC, HFOKUS }) {
         }
         zeichne(renderer, mEnde, ende);
       }
-      zeichne(renderer, mKante, null); renderer.autoClear = auto;
+      const gross = gr.x < schirm.x; mKante.uniforms.uKorn.value = gross ? 0 : 1; mKante.uniforms.uMsaa.value = bild.samples ? 1 : 0; mGross.uniforms.uFein.value = this.stufe > 0 ? 1 : 0;
+      zeichne(renderer, mKante, gross ? fertig : null); if (gross) zeichne(renderer, mGross, null); renderer.autoClear = auto;
       if (geprueft < 3) {                        // a graphics chip that cannot do this shows black, three pictures in a row: then first without samples, and if that is black too, the plain way
         geprueft++; const gl = renderer.getContext(), b = new Uint8Array(4 * 9); let sum = 0;
-        for (const [x, y] of [[0.5, 0.5], [0.3, 0.3], [0.7, 0.3], [0.5, 0.15], [0.5, 0.7]]) { gl.readPixels((gr.x * x) | 0, (gr.y * y) | 0, 3, 3, gl.RGBA, gl.UNSIGNED_BYTE, b); for (let i = 0; i < 36; i++) if (i % 4 < 3 && b[i] > 3) sum += b[i]; }      // up to 2 is only the grain
+        for (const [x, y] of [[0.5, 0.5], [0.3, 0.3], [0.7, 0.3], [0.5, 0.15], [0.5, 0.7]]) { gl.readPixels((schirm.x * x) | 0, (schirm.y * y) | 0, 3, 3, gl.RGBA, gl.UNSIGNED_BYTE, b); for (let i = 0; i < 36; i++) if (i % 4 < 3 && b[i] > 3) sum += b[i]; }      // up to 2 is only the grain
         schwarz = sum ? 0 : schwarz + 1;
-        if (schwarz > 2) { if (bild.samples) { ohne = true; bild.dispose(); bild.samples = 0; alt.set(0, 0); geprueft = schwarz = tiefeFehlt = tiefeOk = 0; } else kaputt = true; this.zeichne(scene, cam, dt, laeufer, haelften); }
+        if (schwarz > 2) { if (bild.samples) { ohne = true; bild.dispose(); bild.samples = 0; alt.set(0, 0); geprueft = schwarz = tiefeFehlt = tiefeOk = 0; } else { kaputt = true; renderer.setPixelRatio(Math.min(renderer.getPixelRatio(), this.dicht)); } this.zeichne(scene, cam, dt, laeufer, haelften); }
       }
     }
   };
@@ -238,7 +271,7 @@ export function nachbild(renderer, { RDISC, HDISC, HFOKUS }) {
    starts there (ab). And it goes back up: when it has run smoothly for a while, the next better rung is tried again, ever more rarely if
    that fails. leiter: rungs from best to coarsest; stell(rung) sets one; darf(): may the picture change upwards just now? */
 export function tempo(leiter, stell, darf, ab = 0, merk = () => {}) {
-  const LANG = 0.0192, GLATT = 0.0182; let i = Math.min(leiter.length - 1, Math.max(0, ab)), kurz = ab < 0 ? 4 : 0, von = 0, zeiten = [], pause = 90, last = 0, probe = 0, egal = 0, ruhig = 0, warte = 10, schnitt = 0, oben = 0, unten = leiter.length - 1;
+  const LANG = 0.0205, GLATT = 0.0182; let i = Math.min(leiter.length - 1, Math.max(0, ab)), kurz = ab < 0 ? 4 : 0, von = 0, zeiten = [], pause = 90, last = 0, probe = 0, egal = 0, ruhig = 0, warte = 10, schnitt = 0, oben = 0, unten = leiter.length - 1;
   const geh = (n) => { i = n; pause = 10; stell(leiter[i]); };
   const hinab = (avg) => { von = i; last = avg; probe = -1; geh(Math.min(unten, i + (avg > 0.03 ? 2 : 1))); };
   return {
