@@ -309,7 +309,7 @@ const flames = stube.kerzen.map(([x, y, z]) => {
 for (const o of wirft) o.layers.enable(WIRFT);
 for (const g of [stube.immer, stube.fest]) g.traverse((o) => { if (o.isMesh && o.name !== 'tisch' && o.name !== 'decke') o.layers.enable(WIRFT); });
 const ofen = backofen(renderer, scene, { C, TABLE_Y, TISCH, lampe: lamp.position }), nach = nachbild(renderer, { RDISC: C.R_DISC, HDISC: C.H_DISC, HFOKUS: R_OUT });
-ofen.fuer(stube.tischMat, 'tisch'); ofen.fuer(stube.deckeMat, 'tisch'); for (const m of brettMat) ofen.fuer(m, 'brett');
+ofen.fuer(stube.tischMat, 'tisch'); ofen.fuer(stube.deckeMat, 'tisch'); ofen.fuer(stube.deckeMat.userData.voll, 'tisch'); for (const m of brettMat) ofen.fuer(m, 'brett');
 let spiegel = [null, null], seiteDa = -1;
 /* The room is a whole one, and each seat looks at its own half: for the far seat the room turns round the table, while
    board, lamp and what lies on the table stay as they are. Each half has its own mirror picture for the lacquer. */
@@ -385,10 +385,11 @@ function addMesh(d, lift = 0) {
   const sh = new THREE.Mesh(shadowGeo, shadowMat);               // the dark seam where a disc sits on the wood
   sh.scale.set(C.R_DISC * 2.9, 1, C.R_DISC * 2.9); sh.renderOrder = 1; sh.visible = false;
   m.userData.sh = sh;
-  scene.add(m, sh); meshes.set(d.id, m); shadowFrames = 20;
+  scene.add(m, sh); meshes.set(d.id, m); schattenNeu();
   return m;
 }
-function removeMesh(d) { shadowFrames = 20; const m = meshes.get(d.id); if (m) { scene.remove(m, m.userData.sh); meshes.delete(d.id); } }
+const schattenNeu = () => { shadowFrames = Math.max(shadowFrames, 2); };
+function removeMesh(d) { schattenNeu(); const m = meshes.get(d.id); if (m) { scene.remove(m, m.userData.sh); meshes.delete(d.id); } }
 function restY(d) {
   if (d.st === HOLE) return -C.HOLE_DEPTH + C.H_DISC / 2;
   if (d.st === DITCH) return -C.DITCH_DROP + C.H_DISC / 2;
@@ -403,7 +404,7 @@ function syncMeshes(dt) {
     if (!m) continue;
     const a = d.anim, sh = m.userData.sh, vor = m.position, vx = vor.x, vy = vor.y, vz = vor.z;
     if (a) {
-      shadowFrames = 20;
+      schattenNeu();
       sh.visible = false;
       a.t += dt;
       if (a.t < 0) continue;
@@ -419,7 +420,7 @@ function syncMeshes(dt) {
     if (y > ty + 1e-4) { d.yv = (d.yv || 0) - 700 * dt; y += d.yv * dt; if (y <= ty) { y = ty; d.yv = 0; } }
     else { y = ty; d.yv = 0; }
     m.position.set(d.x * sgn, y, d.z * sgn);
-    if (Math.abs(vx - vor.x) + Math.abs(vy - y) + Math.abs(vz - vor.z) > 1e-4) shadowFrames = 20;
+    if (Math.abs(vx - vor.x) + Math.abs(vy - y) + Math.abs(vz - vor.z) > 1e-4) schattenNeu();
     sh.visible = y - ty < 1.2; sh.position.set(d.x * sgn, ty - C.H_DISC / 2 + 0.02, d.z * sgn);
     qYaw.setFromAxisAngle(UP, -d.a);
     if (d.st === DITCH && y > ty + 0.02) {     // tipping over the edge of the playing surface
@@ -2282,7 +2283,7 @@ function heardExtras(pr) {                     // each new tap and each new face
 /* But not for ever: a phone put aside with the game open would run its battery down. After a while without a touch, and
    without the other player doing anything, it may go dark again. */
 let awake = null, wachFragt = false, regung = performance.now(), regungV = -1, wachAcc = 0;
-const WACH_PARTIE = 600000, WACH_SONST = 180000, RUHIG = 45000;       // ms without a touch: screen may dim during a match, otherwise; fewer pictures a second are enough
+const WACH_PARTIE = 600000, WACH_SONST = 180000, RUHIG = 20000;       // ms without a touch: screen may dim during a match, otherwise; fewer pictures a second are enough
 document.addEventListener('pointerdown', () => { regung = performance.now(); keepAwake(); }, { capture: true, passive: true });
 function wachTakt(dt) {
   if ((wachAcc += dt) < 2) return;
@@ -2560,7 +2561,8 @@ const haelften = { liste: () => [1 - TI.seite, TI.seite], teil: (s) => ({ 0: [0,
   stell(s) { tischPose(s === TI.seite ? cs : TI.ander, s); if (window.__sitz) window.__sitz.fuerBlick(s); } };
 let frameDt = 0.016, lastT = 0;
 function render() {
-  if (replay) shadowFrames = 20;
+  if (replay) schattenNeu();
+  cam.updateMatrixWorld(); if (stube.sicht(cam, geteilt)) shadowFrames = Math.max(shadowFrames, 1);      // other decorations came into the picture
   seitSchatten++;
   if (shadowFrames > 0 || (figurSoll && seitSchatten >= figurSoll)) { if (shadowFrames > 0) shadowFrames--; figurSoll = seitSchatten = 0; renderer.shadowMap.needsUpdate = true; }
   seite();

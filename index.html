@@ -438,12 +438,14 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 #pinRahmen .d-zweig{left:-12px;top:-12px;width:48px;height:26px}
 .d-stern{left:4px;top:46px;width:30px;height:52px;background-image:url(ui/schmuck/stern.webp);transform-origin:43% 0;animation:dPendel 7s ease-in-out infinite}
 @keyframes dPendel{0%,100%{transform:rotate(-2.2deg)}50%{transform:rotate(2.6deg)}}
-.d-kette{left:-7px;top:33px;width:80px;height:35px;background-image:url(ui/schmuck/kette.webp)}
+/* Das Glimmen der Ketten liegt neben dem Schlagschatten, nicht unter ihm: Sonst müsste der Schatten in jedem Bild neu gerechnet werden */
+.d-kette,.d-lang{background:none;filter:none}.d-kette::before,.d-lang::before{content:"";position:absolute;inset:0;background:center/100% 100% no-repeat url(ui/schmuck/kette.webp);filter:drop-shadow(0 2px 2px rgba(20,8,2,.5))}
+.d-kette{left:-7px;top:33px;width:80px;height:35px}
 .d-kette::after,.d-lang::after{content:"";position:absolute;inset:0;background:center/100% 100% no-repeat url(ui/schmuck/kette-licht.webp);animation:dLicht 5s ease-in-out infinite}
 @keyframes dLicht{0%,100%{opacity:1}50%{opacity:.35}}
 .d-muetze{left:1px;top:-18px;width:44px;height:37px;background-image:url(ui/schmuck/muetze.webp);transform:rotate(-14deg);transform-origin:42% 73%}
 #modeBtn .d-orange{z-index:-1;left:84px;top:-4px;width:42px;height:33px;background-image:url(ui/schmuck/orange.webp);transform:rotate(8deg)}
-.d-lang{left:50%;top:calc(var(--st) + 42px);width:1400px;height:84px;margin-left:-700px;background-image:url(ui/schmuck/kettelang.webp)}.d-lang::after{background-image:url(ui/schmuck/kettelang-licht.webp)}
+.d-lang{left:50%;top:calc(var(--st) + 42px);width:1400px;height:84px;margin-left:-700px}.d-lang::before{background-image:url(ui/schmuck/kettelang.webp)}.d-lang::after{background-image:url(ui/schmuck/kettelang-licht.webp)}
 #menu{overflow-x:hidden}.mWrap{position:relative}
 .d-stroh{right:calc(var(--sr) + 12px);top:calc(var(--st) + 74px);width:48px;height:67px;background-image:url(ui/schmuck/strohstern.webp);transform-origin:50% 0;animation:dPendel 9s ease-in-out infinite}
 #mSteine{position:relative}#mSteine .d-zweig2{z-index:1;right:-15px;top:-17px;width:52px;height:29px;transform:scaleX(-1) rotate(6deg)}

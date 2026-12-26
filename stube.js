@@ -8,6 +8,41 @@ import { baueSued } from './suedseite.js';
 export const TISCH = { x0: -98, x1: 98, z0: -64, z1: 80 };           // the edges of the table top
 const FLOOR = -78, CLOTH_R = 60, V2 = (a) => a.map((p) => new THREE.Vector2(p[0], p[1]));
 
+/* ---------- only what is in the picture ----------
+   The room and what lies on the table surround the board on all sides, each material as one large mesh; a phone sees perhaps a
+   quarter of it at a time. So the triangles of such a mesh are sorted by the direction in which they lie, seen from the middle of
+   the board, and of these slices only those in the picture are drawn: still one call per mesh, and not one pixel changes. */
+const KEILE = 12, fru = new THREE.Frustum(), M0 = new THREE.Matrix4(), M1 = new THREE.Matrix4(), ALLES = (1 << KEILE) - 1;
+const keil = (x, z) => Math.min(KEILE - 1, Math.floor((Math.atan2(x, z) / (2 * Math.PI) + 0.5) * KEILE));
+/* the shortest run of slices, round the circle, that holds all those marked in bits: [first, how many] */
+function bogen(bits) {
+  if (!bits) return [0, 0];
+  let best = 0, ab = 0, n = 0;                   // the longest gap: how long, and the slice after it
+  for (let i = 0; i < 2 * KEILE; i++) if (bits >> (i % KEILE) & 1) n = 0; else if (++n > best && n <= KEILE) { best = n; ab = (i + 1) % KEILE; }
+  return [best ? ab : 0, KEILE - best];
+}
+function sichtbar(kisten, objekt, kamera) {
+  fru.setFromProjectionMatrix(M0.multiplyMatrices(kamera.projectionMatrix, M1.multiplyMatrices(kamera.matrixWorldInverse, objekt.matrixWorld)));
+  let bits = 0; for (let i = 0; i < KEILE; i++) if (!kisten[i].isEmpty() && fru.intersectsBox(kisten[i])) bits |= 1 << i;
+  return bits;
+}
+/* wirft(): the slices whose shadows are wanted, for a mesh that throws any */
+function faecher(mesh, wirft) {
+  const g = mesh.geometry, alt = g.index.array, p = g.attributes.position, n = alt.length / 3, zu = new Uint8Array(n), zahl = new Array(KEILE + 1).fill(0), kisten = Array.from({ length: KEILE }, () => new THREE.Box3()), q = new THREE.Vector3();
+  for (let i = 0; i < n; i++) {
+    let x = 0, z = 0; for (let j = 0; j < 3; j++) { const k = alt[i * 3 + j]; x += p.getX(k); z += p.getZ(k); }
+    const w = zu[i] = keil(x, z); zahl[w + 1]++; for (let j = 0; j < 3; j++) kisten[w].expandByPoint(q.fromBufferAttribute(p, alt[i * 3 + j]));
+  }
+  for (let i = 0; i < KEILE; i++) zahl[i + 1] += zahl[i];
+  const ab = zahl.slice(), neu = new alt.constructor(alt.length * 2);      // twice in a row, so that a run may pass over the seam of the circle
+  for (let i = 0; i < n; i++) { const o = ab[zu[i]]++; for (let j = 0; j < 3; j++) neu[o * 3 + j] = neu[(o + n) * 3 + j] = alt[i * 3 + j]; }
+  g.setIndex(new THREE.BufferAttribute(neu, 1)); g.setDrawRange(0, alt.length);
+  const stell = (bits) => { const [a, l] = bogen(bits), e = a + l; g.setDrawRange(zahl[a] * 3, ((e > KEILE ? zahl[e - KEILE] + n : zahl[e]) - zahl[a]) * 3); };
+  mesh.onBeforeRender = (r, s, kamera) => stell(sichtbar(kisten, mesh, kamera));
+  if (wirft) mesh.onBeforeShadow = () => stell(wirft());
+  mesh.userData.kisten = kisten; return mesh;
+}
+
 export function baueStube({ K, C, TABLE_Y, R_OUT, canvasOf, texOf, noise2, woodField, paintWood, grain }) {
   const Y = TABLE_Y, immer = new THREE.Group(), fest = new THREE.Group(), raum = new THREE.Group(), raumFest = new THREE.Group(), amTisch = new THREE.Group();        // amTisch: chair, rug and legs stay with the board when the room turns
   const zeit = { value: 0 }, flamme = { value: 1 }, kerzen = [], feuer = [];
@@ -131,7 +166,11 @@ export function baueStube({ K, C, TABLE_Y, R_OUT, canvasOf, texOf, noise2, woodF
     const g = new THREE.ExtrudeGeometry(s, { depth: 2.8, bevelEnabled: true, bevelThickness: 0.5, bevelSize: 0.5, bevelSegments: 4, curveSegments: 10 }).rotateX(-Math.PI / 2).translate(0, Y - 3.3, (T.z0 + T.z1) / 2), p = g.attributes.position, u = g.attributes.uv, n = g.attributes.normal;
     for (let i = 0; i < p.count; i++) { const side = Math.abs(n.getY(i)) < 0.5 ? (p.getY(i) - Y) / d : 0; u.setXY(i, (p.getX(i) - T.x0) / w, 1 - (p.getZ(i) - T.z0) / d + side); }
     const m = new THREE.Mesh(g, tischMat); m.name = 'tisch'; immer.add(m);
-    const tuch = new THREE.Mesh(new THREE.CircleGeometry(CLOTH_R + 0.6, 96).rotateX(-Math.PI / 2), deckeMat); tuch.position.y = Y + 0.07; tuch.name = 'decke'; immer.add(tuch);
+    /* Only the border of the cloth has holes and a scalloped edge. The rest is as solid as the table and hides it: drawn first, it saves working out the wood below. */
+    const R = CLOTH_R + 0.6, RI = 55.4, innen = new THREE.CircleGeometry(RI, 96), iu = innen.attributes.uv, voll = deckeMat.clone(); voll.transparent = false;
+    for (let i = 0; i < iu.count; i++) iu.setXY(i, 0.5 + (iu.getX(i) - 0.5) * RI / R, 0.5 + (iu.getY(i) - 0.5) * RI / R);
+    for (const [geo, mat] of [[innen, voll], [new THREE.RingGeometry(RI, R, 96, 1), deckeMat]]) { const tuch = new THREE.Mesh(geo.rotateX(-Math.PI / 2), mat); tuch.position.y = Y + 0.07; tuch.name = 'decke'; tuch.receiveShadow = false; immer.add(tuch); }
+    deckeMat.userData.voll = voll;
   }
 
   /* ---------- things on the table ---------- */
@@ -224,9 +263,13 @@ export function baueStube({ K, C, TABLE_Y, R_OUT, canvasOf, texOf, noise2, woodF
 
   // needles: one three-sided spike each, all of them drawn at once
   {
-    const g = new THREE.ConeGeometry(0.13, 1, 3, 1, true).translate(0, 0.5, 0), m = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ roughness: 0.55, envMapIntensity: 0.7 }), nadeln.length), c = new THREE.Color(), D = new THREE.Vector3(), q = new THREE.Quaternion();
-    nadeln.forEach((n, i) => { q.setFromUnitVectors(UP, D.set(n[3], n[4], n[5]).normalize()); m.setMatrixAt(i, M4.compose(P.set(n[0], n[1], n[2]), q, S.set(1, n[6], 1))); m.setColorAt(i, c.setHSL(0.345 + n[8] * 0.055, 0.42 + n[8] * 0.16, (0.1 + n[8] * 0.09) * n[7])); });
-    m.receiveShadow = true; m.frustumCulled = false; fest.add(m);
+    const g = new THREE.ConeGeometry(0.13, 1, 3, 1, true).translate(0, 0.5, 0), mat = new THREE.MeshStandardMaterial({ roughness: 0.55, envMapIntensity: 0.7 }), c = new THREE.Color(), D = new THREE.Vector3(), q = new THREE.Quaternion(), je = Array.from({ length: KEILE }, () => []);
+    for (const n of nadeln) je[keil(n[0], n[2])].push(n);
+    for (const L of je) {                        // one mesh for each slice of the circle: what is out of the picture is left out
+      if (!L.length) continue; const m = new THREE.InstancedMesh(g, mat, L.length); fest.add(m); m.receiveShadow = true;
+      L.forEach((n, i) => { q.setFromUnitVectors(UP, D.set(n[3], n[4], n[5]).normalize()); m.setMatrixAt(i, M4.compose(P.set(n[0], n[1], n[2]), q, S.set(1, n[6], 1))); m.setColorAt(i, c.setHSL(0.345 + n[8] * 0.055, 0.42 + n[8] * 0.16, (0.1 + n[8] * 0.09) * n[7])); });
+      m.computeBoundingSphere();
+    }
   }
   const std = (o) => new THREE.MeshStandardMaterial(o), phys = (o) => new THREE.MeshPhysicalMaterial(o);
   const hin = (gr, s, mat, wirft = true) => { const m = s.mesh(mat); m.castShadow = wirft; m.receiveShadow = true; gr.add(m); return m; };
@@ -371,5 +414,20 @@ export function baueStube({ K, C, TABLE_Y, R_OUT, canvasOf, texOf, noise2, woodF
   /* What the lacquer mirrors: this very room, with the lamp over the table. */
   const spiegelLampe = new THREE.Group(); { const m = new THREE.Mesh(new THREE.CircleGeometry(30, 32), basis({ color: new THREE.Color(15, 11.5, 7.8), side: THREE.DoubleSide })); m.position.set(-62, 124, 30); m.lookAt(0, 0, 0); spiegelLampe.add(m); }
 
-  return { immer, fest, raum, raumFest, amTisch, spiegelLampe, kerzen, tischMat, deckeMat, pxH, takt(t, fl) { zeit.value = t; flamme.value = fl; sued.takt(t); for (const m of feuer) { const a = m.userData, k = 0.8 + 0.2 * Math.sin(t * 7.1 + a.ph) + 0.13 * Math.sin(t * 12.7 + a.ph * 2.3); m.scale.set(19 * (1.1 - 0.18 * k), a.h * k, 1); m.rotation.z = 0.09 * Math.sin(t * 4.3 + a.ph); } } };
+  /* What stands in front is drawn first: whatever it hides need not be worked out at all. */
+  const nach = (gr, n) => gr.traverse((o) => { if (o.isMesh && !o.material.transparent) o.renderOrder = n; });
+  nach(raum, 4); nach(raumFest, 4); nach(amTisch, 3); immer.traverse((o) => { if (o.name === 'decke' && !o.material.transparent) o.renderOrder = 1; if (o.name === 'tisch') o.renderOrder = 2; });
+  /* Slices of what is in view (faecher). On the table the shadows of a slice are wanted as long as it or its neighbour is in the picture. */
+  const GROSS = 1500, alleKisten = Array.from({ length: KEILE }, () => new THREE.Box3()); let schattenBits = ALLES;
+  for (const gr of [raum, raumFest]) gr.traverse((o) => { if (o.isMesh && o.parent.type === 'Group' && !o.isInstancedMesh && o.geometry.index && o.geometry.index.count > 3 * GROSS && !o.material.transparent) faecher(o); });
+  for (const o of fest.children) if (o.isMesh && !o.isInstancedMesh && o.geometry.index.count > 3 * GROSS) { faecher(o, () => schattenBits); if (o.castShadow) o.userData.kisten.forEach((k, i) => alleKisten[i].union(k)); }
+  /* Called before a picture is drawn; true: other shadows than so far are needed. alle: more than one camera looks at the table. */
+  function sicht(kamera, alle) {
+    let b = ALLES; if (!alle) { const v = sichtbar(alleKisten, fest, kamera); b = (v | v << 1 | v >> 1 | v << (KEILE - 1) | v >> (KEILE - 1)) & ALLES; }
+    if (b === schattenBits) return false; schattenBits = b; return true;
+  }
+  /* All of this stands still: only what is animated works out its place anew in every picture. */
+  const lebt = new Set([...feuer, ...sued.bewegt]); for (const gr of [immer, fest, raum, raumFest, amTisch]) { gr.traverse((o) => { for (let q = o; q; q = q.parent) if (lebt.has(q)) return; o.updateMatrix(); o.matrixAutoUpdate = false; }); gr.updateMatrixWorld(true); }
+
+  return { immer, fest, raum, raumFest, amTisch, spiegelLampe, kerzen, tischMat, deckeMat, pxH, sicht, takt(t, fl) { zeit.value = t; flamme.value = fl; sued.takt(t); for (const m of feuer) { const a = m.userData, k = 0.8 + 0.2 * Math.sin(t * 7.1 + a.ph) + 0.13 * Math.sin(t * 12.7 + a.ph * 2.3); m.scale.set(19 * (1.1 - 0.18 * k), a.h * k, 1); m.rotation.z = 0.09 * Math.sin(t * 4.3 + a.ph); } } };
 }

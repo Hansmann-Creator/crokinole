@@ -81,7 +81,9 @@ export function nachbild(renderer, { RDISC, HDISC, HFOKUS }) {
   const bild = rt({ depthBuffer: true, samples: 4 }); bild.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
   const ao = rt({ type: THREE.UnsignedByteType }), ao2 = rt({ type: THREE.UnsignedByteType }), weich = rt(), ende = rt({ type: THREE.UnsignedByteType }), g1 = rt(), g2 = rt(), g3 = rt(), g4 = rt();
   const uPI = { value: new THREE.Matrix4() }, uP = { value: new THREE.Matrix4() }, tD = { value: bild.depthTexture }, tB = { value: bild.texture }, uPx = { value: new THREE.Vector2() }, uFok = { value: new THREE.Vector3(150, 300, 12) };
-  const LIES = 'varying vec2 vUv; uniform highp sampler2D tD; uniform mat4 uPI;\nvec3 ort(vec2 uv){ vec4 q = uPI * vec4(vec3(uv, texture2D(tD, uv).r) * 2. - 1., 1.); return q.xyz / q.w; }\n';
+  /* The place of a point as the camera sees it. A camera's inverse matrix is mostly zeros; only what is left is worked out (tiefe: how far
+     away it is, for those who need no more). Lens and ambient occlusion ask some 50 times per pixel. */
+  const LIES = 'varying vec2 vUv; uniform highp sampler2D tD; uniform mat4 uPI;\nfloat tiefe(vec2 uv){ return -1. / (uPI[2][3] * (texture2D(tD, uv).r * 2. - 1.) + uPI[3][3]); }\nvec3 ort(vec2 uv){ return vec3(uPI[0][0] * (uv.x * 2. - 1.) + uPI[3][0], uPI[1][1] * (uv.y * 2. - 1.) + uPI[3][1], -1.) * -tiefe(uv); }\n';
   const HEIL = 'vec3 heil(vec3 c){ return vec3(c.r > 0. ? min(c.r, 60.) : 0., c.g > 0. ? min(c.g, 60.) : 0., c.b > 0. ? min(c.b, 60.) : 0.); }\n';      // a single broken pixel (not a number) must not spread through the blurs
   /* Fur is made of thousands of loose hairs, so its depth is different in every picture. Whoever judges by depth would
      flicker there. Fur therefore leaves alpha 0 in the picture (modell.js), and neither ambient occlusion nor lens look at it. */
@@ -98,10 +100,10 @@ export function nachbild(renderer, { RDISC, HDISC, HFOKUS }) {
       float k = max(0., 1. - sum * 5.2 / (R * R * R * R * R * R * 12.) * R * .55); gl_FragColor = vec4(vec3(mix(1., k, fest * (1. - smoothstep(200., 260., -p.z)))), 1.);
     }`);
   const mAO2 = pass({ tA: { value: ao.texture }, tD, uPI, uPx }, LIES + `uniform sampler2D tA; uniform vec2 uPx;
-    void main(){ float z = ort(vUv).z, s = 0., w = 0.; for (int y = -2; y < 2; y++) for (int x = -2; x < 2; x++) { vec2 q = vUv + (vec2(x, y) + .5) * uPx; float g = exp(-abs(ort(q).z - z) * 1.2) + 1e-3; s += texture2D(tA, q).r * g; w += g; } gl_FragColor = vec4(vec3(s / w), 1.); }`);
+    void main(){ float z = tiefe(vUv), s = 0., w = 0.; for (int y = -2; y < 2; y++) for (int x = -2; x < 2; x++) { vec2 q = vUv + (vec2(x, y) + .5) * uPx; float g = exp(-abs(tiefe(q) - z) * 1.2) + 1e-3; s += texture2D(tA, q).r * g; w += g; } gl_FragColor = vec4(vec3(s / w), 1.); }`);
   /* The lens is focused on the board. What lies behind the table is drawn as discs of light instead of points. */
   const mWeich = pass({ tB, tD, uPI, uPx, uFok }, LIES + HEIL + GLATT + `uniform sampler2D tB; uniform vec2 uPx; uniform vec3 uFok;
-    float un(vec2 uv){ return uFok.z * smoothstep(uFok.x, uFok.y, -ort(uv).z); }
+    float un(vec2 uv){ return uFok.z * smoothstep(uFok.x, uFok.y, -tiefe(uv)); }
     void main(){ float c = un(vUv); vec4 hier = texture2D(tB, vUv); if (c < .4) { gl_FragColor = vec4(0.); return; }
       float w = glatt(hier) + .001; vec3 s = min(heil(hier.rgb), 6.) * w; float dr = fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584)))) * 6.283;
       for (int i = 1; i < 26; i++) { float r = sqrt(float(i) / 25.) * c, a = float(i) * 2.39996 + dr * .25; vec2 q = vUv + vec2(cos(a), sin(a)) * r * uPx; float g = smoothstep(r - 1., r + 1., un(q) + .5); vec4 t = texture2D(tB, q); g *= glatt(t); s += min(heil(t.rgb), 6.) * g; w += g; }
@@ -164,6 +166,12 @@ export function nachbild(renderer, { RDISC, HDISC, HFOKUS }) {
     renderer.getDrawingBufferSize(gr); if (gr.equals(alt)) return; alt.copy(gr); const s = (t, k) => t.setSize(Math.max(2, Math.ceil(gr.x / k)), Math.max(2, Math.ceil(gr.y / k)));
     s(bild, 1); if (eigene) s(eigene, 2); s(ao, 2); s(ao2, 2); s(weich, 2); s(ende, 1); s(g1, 4); s(g2, 8); s(g3, 16); s(g4, 32); uPx.value.set(2 / gr.x, 2 / gr.y);
   }
+  /* Once the smooth picture is worked out, nobody reads the four samples per pixel again. Without saying so, phones write all of them
+     from the graphics chip to memory in every picture, some 70 MB, and that costs more than most of the drawing. */
+  function verwirf() {
+    const g = renderer.getContext(), f = bild.samples && renderer.properties.get(bild).__webglMultisampledFramebuffer; if (!f) return;
+    renderer.state.bindFramebuffer(g.READ_FRAMEBUFFER, f); g.invalidateFramebuffer(g.READ_FRAMEBUFFER, [g.COLOR_ATTACHMENT0, g.DEPTH_ATTACHMENT]); renderer.state.bindFramebuffer(g.READ_FRAMEBUFFER, null);
+  }
   return {
     stufe: 3,                                    // 3 everything, 2 without ambient occlusion, 1 without the lens too, 0 only the bare picture
     linse: true, glanz: true,                    // switched off by hand under „Mehr“, „Grafik“, whatever the step
@@ -181,8 +189,10 @@ export function nachbild(renderer, { RDISC, HDISC, HFOKUS }) {
         for (const s of seiten) { if (haelften) { const [x, y, b, h] = haelften.teil(s), g = renderer.getSize(gr); haelften.stell(s); renderer.setScissorTest(true); renderer.setScissor(x * g.x, y * g.y, b * g.x, h * g.y); } renderer.render(scene, cam); }
         renderer.setScissorTest(false); return; }
       const mitAo = this.stufe > 2, mitLinse = this.stufe > 1 && this.linse, mitGlanz = this.stufe > 0 && this.glanz;
+      bild.resolveDepthBuffer = mitAo || mitLinse;      // nobody asks for the depth otherwise
       groesse(); for (const t of [bild, eigene, ao, ao2, weich, ende]) if (t) t.scissorTest = false;
       for (const s of seiten) { if (haelften) { haelften.stell(s); nur(s, bild); } renderer.setRenderTarget(bild); renderer.render(scene, cam); if (eigene && (mitAo || mitLinse)) { nur(s, eigene); renderer.setRenderTarget(eigene); renderer.render(scene, cam); } }
+      verwirf();
       let n = 0; const schnell = [];
       for (const m of laeufer) { const p = m.userData.vorher; if (p && m.visible) { let x = m.position.x - p.x, z = m.position.z - p.z, l = Math.hypot(x, z); if (l > 0.12 && l < 14 && Math.abs(m.position.y - p.y) < 0.4) { const k = 0.85 * Math.min(1, 5 / l); schnell.push([l, m.position, x * k, z * k]); } p.copy(m.position); } else m.userData.vorher = m.position.clone(); }
       schnell.sort((a, b) => b[0] - a[0]); for (const s of schnell.slice(0, 4)) { uC.value[n].copy(s[1]); uW.value[n].set(s[2], s[3]); n++; } uN.value = n; uMit.value.set(+mitAo, +mitLinse, +mitGlanz); mKante.uniforms.uZ.value = (ka = (ka + 1) % 8) * 5.588;
