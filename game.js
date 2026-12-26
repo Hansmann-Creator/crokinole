@@ -1164,12 +1164,12 @@ function katzeWieDrueben(k) {                     // the other phone's shot is a
   const war = kz; kzTat = null; setKz({ ...(war || { n: kzNr(), p: false }), x: k[0], z: k[1] }); if (war) katzbild.bleib(k[0] * sg(), k[1] * sg(), kz.n); else katzeSitzt(k[0], k[1]);
 }
 /* Stroked by the player s: one's own hand comes in from below, or the figure opposite reaches out (__sitz.streichel); where on the fur the hand is and what the
-   cat makes of it, both come from katzenleben.js. Stroked again while it lasts, it stays for another round (kz.r counts them, up to KZ_RUNDEN). */
-const KZ_LANG = 5.3, KZ_NOCH = 4.5, KZ_RUNDEN = 5;
+   cat makes of it, both come from katzenleben.js. The cat turns its flank to the camera for it, head away from the arm. Stroked again while it lasts, it stays for another round (kz.r counts them, up to KZ_RUNDEN). */
+const KZ_LANG = 6.1, KZ_NOCH = 4.5, KZ_RUNDEN = 5;
 function streichle(vonDrueben, s = vonDrueben ? 1 - seat : seat) {
   if (!kz || replay || (G.phase === 'moving' && !vonDrueben)) return;
   if (kz.p) { if (!vonDrueben && (kz.t > 2.2 || kz.r >= KZ_RUNDEN || kz.t <= 0)) return; kz.t += KZ_NOCH; kz.r = (kz.r || 1) + 1; }
-  else { kz.p = true; kz.t = KZ_LANG; kz.r = 1; kzTat = null; katzbild.genuss(); }
+  else { kz.p = true; kz.t = KZ_LANG; kz.r = 1; kzTat = null; katzbild.genuss(geteilt ? 1.15 + (s === platz() ? Math.PI : 0) : tisch ? -rad(drehung(s)) - 1.15 : M && s !== seat ? 1.15 : -1.15); }
   const wer = kz, { x, z } = kz, hand = kz.r === 1 && !!window.__sitz && !!window.__sitz.streichel && window.__sitz.streichel(s, (o) => kz === wer && !!kz.p && !replay && katzbild.streichel(o)); regung = performance.now();
   laut(snd, 'schnurrt', panOf(x, z)); after(2.6, () => { if (kz === wer) laut(snd, 'schnurrt', panOf(x, z)); }); buzz([0, 550, 12, 70, 10, 70, 8]); if (kz.r === 1 && !hand) addLabel('🤚', 'streichelt', x, 15.5, z, 2.4);
   for (let i = 0; i < 5; i++) after(0.9 + i * 0.8, () => { if (kz === wer) addLabel('❤️', 'herz', x + (i % 2 ? 4.4 : -4.4), 12 + i % 3, z, 1.2); });

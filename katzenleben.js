@@ -107,7 +107,7 @@ const Q = {};                                    // die gezeichnete Haltung: P s
 export function leben(THREE, daten, scene, schattenGeo, schattenMat, regt, ton) {
   const K = koerper(THREE, daten, schattenGeo, schattenMat), P = { ...STAND }, Z = { ...STAND }; HALT.sitzt(P); K.gruppe.visible = K.boden.visible = false; scene.add(K.gruppe, K.boden);
   const WEIT = 130, TIEF = -34, pos = { x: 0, z: 0 }; let art = 'weg', ort = { x: 0, z: 0 }, gier = 0, hoch = 0, zeit = 0, plan = [], u = 0, was = null, seite = 1, zuletzt = [], frei = 99, eile = 1, flink = 8, wartet = 0, ph = 0;
-  let rnd = Math.random, blinz = 2, sacc = { t: 0, w: 0, n: 0, hin: false }, zuck = [0, 0], glx = 0, glv = 0, unruhe = 0, vorX = 0, horch = null, gehoert = new Set(), wach = 0, stein = 0, dann = false, dreht = null, tempo = 0, gierAlt = 0; const TRITT = {}; for (const p of ['vl', 'vr', 'hl', 'hr']) TRITT[p] = { x: 0, z: 0, k: 1, vx: 0, vz: 0, d: 0.2, an: false, ab: 0, ox: 0, oz: 0 };
+  let rnd = Math.random, blinz = 2, sacc = { t: 0, w: 0, n: 0, hin: false }, zuck = [0, 0], glx = 0, glv = 0, unruhe = 0, vorX = 0, horch = null, gehoert = new Set(), wach = 0, stein = 0, dann = false, quer = null, dreht = null, tempo = 0, gierAlt = 0; const TRITT = {}; for (const p of ['vl', 'vr', 'hl', 'hr']) TRITT[p] = { x: 0, z: 0, k: 1, vx: 0, vz: 0, d: 0.2, an: false, ab: 0, ox: 0, oz: 0 };
   const saat = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const zeig = (an) => { K.gruppe.visible = K.boden.visible = an; regt(0); };
   /* Jede Pfote, die auf dem Brett steht, bleibt an ihrem Fleck liegen, auch wenn sich der Körper darüber dreht oder verlagert. Ist sie zu weit von dort weg,
@@ -187,7 +187,8 @@ export function leben(THREE, daten, scene, schattenGeo, schattenMat, regt, ton) 
       rnd = saat((x * 971 + z * 7919 + n * 131) | 0); ort = { x, z }; eile = 1; const w = weg(x, z, steine), s = w ? w.s : x >= 0 ? 1 : -1, ab = w || { x, z }; pos.x = s * WEIT; pos.z = ab.z - 10; hoch = TIEF; gier = -s * PI / 2; const a = sprung([ab.x, 0, ab.z], 0.78, 34, { ducken: 0 }); zeig(true);
       los('kommt', w ? [a, lauf(x, z, 19), { art: 'dreh', gier: dreh }] : [a, { art: 'dreh', gier: dreh }]); return w ? 2.8 : 1.9;
     },
-    genuss() { if (art === 'weg') return; if ((art === 'spielt' || art === 'kommt') && plan[0]) { dann = true; return; } if (art !== 'sitzt') { pos.x = ort.x; pos.z = ort.z; hoch = 0; } liebt(); },      // unterwegs zu einem Stein: erst ankommen
+    /* blick: Richtung, in die sie sich dabei stellt, damit man Hand und Rücken von der Seite sieht */
+    genuss(blick = null) { if (art === 'weg') return; quer = blick; if ((art === 'spielt' || art === 'kommt') && plan[0]) { dann = true; return; } if (art !== 'sitzt') { pos.x = ort.x; pos.z = ort.z; hoch = 0; } liebt(); },      // unterwegs zu einem Stein: erst ankommen
     /* Zu einem Stein gehen und sich davor ducken; gibt zurück, wie viele Sekunden das dauert. Danach wartet sie, bis schlag() kommt. */
     zu(x, z, d) {
       const w = Math.hypot(x - pos.x, z - pos.z), g = Math.atan2(d.x - x, d.z - z); ort = { x, z }; stein = g; eile = 1; hoch = 0; los('spielt', w > 1.5 ? [lauf(x, z, 13), { art: 'dreh', gier: g }] : [{ art: 'dreh', gier: g }]); regt(0); return w / 11 + 1.2 + (w > 1.5 ? 0.4 * Math.abs(kurz(Math.atan2(x - pos.x, z - pos.z) - gier)) + 0.4 * Math.abs(kurz(g - Math.atan2(x - pos.x, z - pos.z))) : 0.4 * Math.abs(kurz(g - gier)));
@@ -197,7 +198,8 @@ export function leben(THREE, daten, scene, schattenGeo, schattenMat, regt, ton) 
     streichel(o) {
       if (art !== 'genuss' && !dann) return false; const da = art === 'genuss', h = strich(da ? u : 0), bauch = da && was.name === 'rollt'; K.gruppe.updateMatrixWorld(true);
       if (bauch) { fellort(K.fellort.bauch, 0.5 + 0.5 * sin(u * 2.4), o); o.kraul = o.druck = weich((u - HIN) / 0.3) * (0.8 + 0.2 * sin(u * 9)); return true; }
-      fellort(K.fellort.ruecken, h.ort, o); if (h.kraul) { o.p.x += 0.25 * sin(u * 11) * h.kraul; o.p.z += 0.25 * cos(u * 11) * h.kraul; } o.druck = h.druck; o.kraul = h.kraul; return true;
+      fellort(K.fellort.ruecken, h.ort, o); o.n.y += 1.6 * (1 - weich(h.ort / 0.45)); o.n.normalize(); o.hin.addScaledVector(o.n, -o.n.dot(o.hin)).normalize();      // auf dem Kopf liegt die Hand flach, auch wenn er sich ihr entgegenreckt
+      if (h.kraul) { o.p.x += 0.25 * sin(u * 11) * h.kraul; o.p.z += 0.25 * cos(u * 11) * h.kraul; } o.druck = h.druck; o.kraul = h.kraul; return true;
     },
     /* Drei Punkte ihres Körpers, um zu erkennen, ob jemand auf sie tippt */
     leib: () => { K.gruppe.updateMatrixWorld(true); return ['kopf', 'brust', 'huefte'].map((n) => new THREE.Vector3().setFromMatrixPosition(K.K(n).matrixWorld)); },
@@ -225,12 +227,12 @@ export function leben(THREE, daten, scene, schattenGeo, schattenMat, regt, ton) 
         if (rollt && art === 'sitzt') { if (!wach) { wach = 1; if (was.h !== 'sitzt' || was.w || was.name === 'kickt') nimm('ruht'); } HALT.sitzt(Z); u = 0; const n = Math.hypot(ziel.x - pos.x, ziel.z - pos.z), nah = eng(1.4 - n / 11, 0, 1) * Math.min(1, ziel.v / 40), s = ziel.x < pos.x ? -1 : 1; Z.pup = 1; Z.bart = 0.6; Z.tz = 1; Z.s1 += 0.05; pfote(Z, 'v', s, 0.95, 2.4, 2.2, 0.5, nah); Z.seit -= s * 0.12 * nah; Z.od = 0.25 * nah; flink = 15; }
         else {
           if (wach) { wach = 0; nimm('ruht'); was.d = 0.9; }
-          if ((wartet -= dt) < 0) u += dt; HALT[was.h](Z, seite); was.tu(u, Z, seite, e); if (e.flink) flink = e.flink; if (u >= was.d) { if (art === 'genuss' || was.name !== 'ruht') { if (art !== 'genuss') { nimm('ruht'); was.d = 0.7 + rnd() * 1.6; } } else waehle(); }
+          if ((wartet -= dt) < 0) u += dt; HALT[was.h](Z, seite); was.tu(u, Z, seite, e); if (art === 'genuss' && quer !== null && was.name !== 'rollt') e.gier = kurz(quer - dreh); if (e.flink) flink = e.flink; if (u >= was.d) { if (art === 'genuss' || was.name !== 'ruht') { if (art !== 'genuss') { nimm('ruht'); was.d = 0.7 + rnd() * 1.6; } } else waehle(); }
           const f = eng(u / 0.45, 0, 1); flink = 7 + (flink - 7) * f; if (flink < 6) flink = 6;
         }
         const g = kurz(dreh + e.gier - gier); hoch = e.y;
-        if (dreht && Math.abs(kurz(dreh + e.gier - dreht.von - dreht.w)) > 0.3 && dreht.t > 0.1) dreht = null; if (!dreht && !rollt && Math.abs(g) > 0.22 && (Math.abs(e.gier) === 0 || Math.abs(g) > 0.7)) dreht = wende(dreh + e.gier);
-        if (dreht) { u -= wartet < 0 ? dt : 0; steh(); e.schaut = 0; e.gedreht = true; if (drehe(dreht, dt)) dreht = null; } else { const m = Math.abs(e.gier) > 0 ? 14 : 1.4; gier += eng(g, -m * dt, m * dt); }
+        if (dreht && Math.abs(kurz(dreh + e.gier - dreht.von - dreht.w)) > 0.3 && dreht.t > 0.1) dreht = null; if (!dreht && !rollt && Math.abs(g) > 0.22 && (Math.abs(e.gier) === 0 || art === 'genuss' || Math.abs(g) > 0.7)) dreht = wende(dreh + e.gier);
+        if (dreht) { if (art !== 'genuss' || u > 0.35) u -= wartet < 0 ? dt : 0; steh(); e.schaut = 0; e.gedreht = true; if (drehe(dreht, dt)) dreht = null; } else { const m = Math.abs(e.gier) > 0 ? 14 : 1.4; gier += eng(g, -m * dt, m * dt); }
       }
       /* Blick: erst die Augen, dann der Kopf */
       if (e.schaut > 0) {

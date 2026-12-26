@@ -84,7 +84,7 @@ export function katzenbild(THREE, scene, schattenGeo, schattenMat, regt, ton) {
     lade, art: () => (f ? f.art() : 'weg'), figur: () => f, dreh: (d) => { dreh = d; },
     sitz(x, z, n) { if (f) f.sitz(x, z, dreh, n); else { wunsch = () => f.sitz(x, z, dreh, n); lade(); } },
     kommt(x, z, steine, n) { if (f) return f.kommt(x, z, dreh, steine, n); wunsch = () => f.sitz(x, z, dreh, n); lade(); return 1.3; },      // kommt das Netz zu spät, sitzt sie eben schon da
-    genuss() { if (f) f.genuss(); }, geht(steine) { wunsch = null; if (f) f.geht(steine); }, flieht(x, z) { wunsch = null; if (f) f.flieht(x, z); }, weg() { wunsch = null; if (f) f.weg(); }, knall(x, z, v) { if (f) f.knall(x, z, v); },
+    genuss(blick) { if (f) f.genuss(blick); }, geht(steine) { wunsch = null; if (f) f.geht(steine); }, flieht(x, z) { wunsch = null; if (f) f.flieht(x, z); }, weg() { wunsch = null; if (f) f.weg(); }, knall(x, z, v) { if (f) f.knall(x, z, v); },
     streichel: (o) => !!f && f.streichel(o), leib: () => (f && f.art() !== 'weg' ? f.leib() : null), zu(x, z, stein) { return f ? f.zu(x, z, stein) : 1; }, schlag(raus) { if (f) f.schlag(raus); }, wo: () => (f ? f.wo() : null), bleib(x, z, n) { if (f && f.art() !== 'weg') f.bleib(x, z); else this.sitz(x, z, n); },
     takt(dt, ziel, frei) { if (f) f.takt(dt, ziel, dreh, frei); }
   };
