@@ -1,6 +1,6 @@
 // Replay of the last shot. Practising: one tap, the shot runs again on copies and ends where the real discs lie.
 // Two phones: one asks, the other agrees within ten seconds, then it runs on both; without a yes nothing happens.
-const { chromium } = require('/opt/npm-tools/node_modules/playwright');
+const { chromium } = require(process.env.PW || '/opt/npm-tools/node_modules/playwright');
 const fs = require('fs'), path = require('path'), fake = require('./fakeroom.js');
 const THREE_FILE = path.resolve(__dirname, '../vendor/node_modules/three/build/three.module.min.js');
 (async () => {
@@ -64,11 +64,12 @@ const THREE_FILE = path.resolve(__dirname, '../vendor/node_modules/three/build/t
   await tapAt(busy); for (let i = 0; i < 6; i++) { await step(idle, 4); await step(busy, 4); }
   need((await pings(idle)).length === 0, 'a tap of the player on turn is not sent');
   // a face
+  await busy.evaluate(() => { const o = window.__sitz.emo; window.__sitz.emo = (i) => { window.__emo = [i, o(i)]; return window.__emo[1]; }; });
   await idle.click('#btnEmo'); await idle.click('#emoBar button:nth-child(3)'); for (let i = 0; i < 6; i++) { await step(idle, 4); await step(busy, 4); }
-  const face = await busy.evaluate(() => { const e = document.getElementById('emoIn'), r = e.getBoundingClientRect(); return [e.textContent, e.classList.contains('go'), Math.round(r.bottom), innerHeight]; });
+  const face = await busy.evaluate(() => window.__emo);
   const mine = await idle.evaluate(() => [document.getElementById('emoOut').textContent, document.getElementById('emoBar').hidden]);
   console.log('face', JSON.stringify(face), JSON.stringify(mine));
-  need(face[0] === '😮' && face[1] && face[2] < face[3] * 0.3, 'the other phone shows the face, small and at the top');
+  need(face && face[0] === 2 && face[1] === true, 'the figure on the other phone plays the emote');
   need(mine[0] === '😮' && mine[1], 'the sender sees it too and the row closes');
   const v0 = a.v;
   await pages[a.turn].evaluate(() => { const c = window.__crok, d = c.G.aimDisc, L = Math.hypot(d.x, d.z); c.launch(d, -d.x / L * 80, -d.z / L * 80, 0); });
@@ -78,14 +79,14 @@ const THREE_FILE = path.resolve(__dirname, '../vendor/node_modules/three/build/t
   let p0 = await st(pages[0]), p1 = await st(pages[1]);
   need(p0.btn && p1.btn, 'both phones offer the replay of the shot');
   // asked, not answered: nothing happens, and after ten seconds the question is gone
-  await pages[0].click('#btnReplay'); for (let i = 0; i < 6; i++) await both(6);
+  await pages[0].click('#glocke'); await pages[0].click('#btnReplay'); for (let i = 0; i < 6; i++) await both(6);
   p0 = await st(pages[0]); p1 = await st(pages[1]);
   need(!p0.on && p0.pressed === 'true' && p1.chip && /Wiederholung ansehen/.test(p1.chipText) && !p1.on, 'one asks, the other is asked: ' + JSON.stringify([p0.pressed, p1.chip, p1.chipText]));
   await pages[0].waitForTimeout(10300); await both(6);
   p0 = await st(pages[0]); p1 = await st(pages[1]);
   need(!p0.on && !p1.on && p0.pressed === 'false' && !p1.chip, 'no answer within ten seconds: no replay, the question is gone');
   // asked and agreed: it runs on both
-  await pages[1].click('#btnReplay'); for (let i = 0; i < 6; i++) await both(6);
+  await pages[1].click('#glocke'); await pages[1].click('#btnReplay'); for (let i = 0; i < 6; i++) await both(6);
   p0 = await st(pages[0]); need(p0.chip, 'the other way round: the first phone is asked');
   await pages[0].click('#rpChip'); for (let i = 0; i < 6; i++) await both(4);
   p0 = await st(pages[0]); p1 = await st(pages[1]);

@@ -69,6 +69,16 @@ function buehne(s, stimmung, o) {
   const da = w === wer && akt, frei = da && !eigen.laeuft(akt), f = da ? (frei ? akt : zweite(w)) : cache[w] || (cache[w] = figur(THREE, w)); f.setFarbe(S.farben()[s]);
   return eigen.buehne(f, stimmung, HOCH[w] || 70, () => { if (f === akt) { halter.add(f.group); f.group.scale.setScalar(mass); farbe = ''; bis = 0; } S.dirty(); }, o) && f;
 }
+/* In einem ruhigen Moment die Figuren bereit machen, die bald freigestellt zu sehen sind (waerme in eigen.js): im Menü die beiden für die Bühne,
+   in der Partie die eigene für ihr erstes Emote. Eine nach der anderen. */
+const ruhig = () => S.G.phase !== 'moving' && !S.ptr.mode && !S.replay(); let waermeAb = performance.now() + 4000;
+function vorwaermen(now) {
+  if (now < waermeAb || !akt || !ruhig()) return; waermeAb = now + 1500;
+  for (const s of S.M() ? [S.seat(), 1 - S.seat()] : [0, 1]) {
+    const w = S.M() ? werIst(s) : s ? andere(wahl()) : wahl(); if (!bereit(w)) { lade(w).catch(() => {}); return; }
+    const f = S.M() && s === S.seat() && w === wer ? zweite(w) : cache[w] || (cache[w] = figur(THREE, w)); if (!eigen.warm(f)) { eigen.waerme(f, ruhig); return; }
+  }
+}
 function eigenes(i, s = S.seat()) { const q = EMO[i] && leihe(s); return !!q && eigen.zeige(q[0], EMO[i], DAUER[i], s, q[2], q[1]); }
 /* Im Menü schon holen, was beim Blättern als Nächstes kommt */
 function nachbarn() { const L = Object.keys(NAMEN), i = L.indexOf(wahl()); lade(L[i]).then(() => Promise.all([lade(L[(i + 1) % L.length]), lade(L[(i + L.length - 1) % L.length])])).catch(() => {}); }
@@ -239,7 +249,7 @@ function umsehen(now) {
 const blick = new THREE.Vector3(), t0 = performance.now();
 function schritt(now) {
   eigen.takt(performance.now()); if (eigen.fest()) return;      // auf der Bühne (auftritt.js) stehen gerade beide Figuren
-  besetze(); if (!akt) return; passe(); hand(now); antworte(performance.now()); sageBlick(now); const sucht = umsehen(now);
+  besetze(); vorwaermen(performance.now()); if (!akt) return; passe(); hand(now); antworte(performance.now()); sageBlick(now); const sucht = umsehen(now);
   const G = S.G, sg = S.sg();
   let d = G.aimDisc; if (G.phase === 'moving') { let v = 4; for (const q of S.world().discs) if (q.st === 0) { const s = Math.hypot(q.vx, q.vz); if (s > v) { v = s; d = q; } } }
   if (d) blick.set(d.x * sg, 0, d.z * sg); else blick.set(0, 0, 0);
@@ -281,11 +291,13 @@ function emoVon(s, i) {
    Figur steht er nie, und der Punktestand oben nennt ihn ohnehin. */
 const tafel = $('gegName'); let tText = '', tBreit = 0, tHoch = 0, tRechts = true, tLage = '';
 const jetzt = (x, y) => { P3.set(SEITE + x * mass, S.TABLE_Y + y * mass, KANTE).project(S.cam); return { x: (P3.x + 1) / 2 * S.view.W, y: (1 - P3.y) / 2 * S.view.H, z: P3.z }; };
+let orte = [], orteN = 0;                 // wo die runden Knöpfe stehen: nur ab und zu nachgemessen, denn jedes Messen lässt den Browser die Seite neu ausrechnen
+const knopfOrte = () => (orteN-- > 0 ? orte : (orteN = 20, orte = [$('btnEmo'), $('btnReplay')].filter((b) => !b.hidden).map((b) => b.getBoundingClientRect())));
 function schild() {
   const m = S.M(), name = !m ? '' : m.ki ? S.nameOf(1 - S.seat()) : m.mode !== 'online' ? S.lokalName(1 - S.seat()) : S.net.opp ? S.net.oppName : '';
   if (!name || document.querySelector('.ov.open') || $('app').classList.contains('bare') || S.replay()) { if (!tafel.hidden) tafel.hidden = true; return; }
   if (name !== tText || tafel.hidden) { tafel.textContent = tText = name; tafel.hidden = false; tBreit = tafel.offsetWidth; tHoch = tafel.offsetHeight / 2; tLage = ''; }
-  const neigt = schau ? eng(-schau[0] * 0.5, -17, 17) / mass : 0, W = S.view.W, RAND = 8, kn = [$('btnEmo'), $('btnReplay')].filter((b) => !b.hidden).map((b) => b.getBoundingClientRect());
+  const neigt = schau ? eng(-schau[0] * 0.5, -17, 17) / mass : 0, W = S.view.W, RAND = 8, kn = knopfOrte();
   /* Schulterhöhe zuerst, dann etwas tiefer, wo die Arme breiter sind; die runden Knöpfe am rechten Rand bleiben frei */
   let ok = false, x = 0, y = 0;
   for (const [hh, b] of [[0.6, BREIT], [0.42, BREIT + 8]]) {

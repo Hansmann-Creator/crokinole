@@ -16,7 +16,7 @@ const { open, step, shot } = require('./browser2.js');
   }, o);
   await until('aim'); await step(page, 2); await shot(page, 'w1-cue');
   let s = await st(); console.log('start', s);
-  need(s.mode === 'flick' && !(await page.evaluate(() => !!(document.getElementById('modeFlick') || document.getElementById('modes')))), 'there is no mode to switch and no button for it');
+  need(s.mode === 'view' && await page.evaluate(() => { const r = document.getElementById('modeBtn').getBoundingClientRect(); return r.left < 30 && r.bottom > innerHeight - 40 && r.bottom <= innerHeight; }), 'every turn starts with looking around, the switch is at the bottom left');
   need(s.cue && s.cueText === 'Schnipsen', 'the flick cue shows with the first disc');
   need(Math.abs(s.sx + 0.45) < 0.01 && Math.abs(s.el - 0.3) < 0.01 && Math.abs(s.fw - 0.5) < 0.01, 'default seat is the view from the screenshot');
   await step(page, 40); await shot(page, 'w2-default-view');
@@ -24,17 +24,18 @@ const { open, step, shot } = require('./browser2.js');
   console.log('on screen', JSON.stringify(fit, (k, v) => typeof v === 'number' ? Math.round(v) : v));
   need(fit.disc[0] > 20 && fit.disc[0] < fit.W - 20 && fit.disc[1] + 50 < fit.btnTop, 'the disc is on screen with room below it for the finger');
   // a flick shoots straight away, no button needed; afterwards it is still flicking
-  await stroke({ D: 60, v: 3000, n: 5 }); s = await st(); need(s.shots === 1 && s.mode === 'flick', 'a flick shoots without pressing anything');
+  await stroke({ D: 60, v: 3000, n: 5 }); s = await st(); need(s.shots === 0, 'looking around never shoots');
+  await page.click('#modeBtn'); await stroke({ D: 60, v: 3000, n: 5 }); s = await st(); need(s.shots === 1, 'one tap on the switch, and a flick shoots');
   await until('aim'); await step(page, 5);
-  // a finger that lands on the disc slides it; a finger beside it flicks; nothing has to be switched
+  // looking around, a finger that lands on the disc slides it
   const p1 = await page.evaluate(() => window.__crok.discPx());
   await page.mouse.move(p1.x, p1.y); await page.mouse.down(); for (let i = 1; i <= 6; i++) await page.mouse.move(p1.x - i * 9, p1.y); await page.mouse.up(); await step(page, 3);
   s = await st(); need(Math.abs(s.phi) > 0.03 && s.shots === 1, 'a finger on the disc slides it along the line and does not shoot: ' + s.phi);
-  await stroke({ D: 60, v: 3000, n: 5 }); s = await st(); need(s.shots === 2, 'and the next finger beside it flicks');
+  await page.click('#modeBtn'); await stroke({ D: 60, v: 3000, n: 5 }); s = await st(); need(s.shots === 2, 'and after switching the next finger beside it flicks');
   await until('aim'); await step(page, 5);
-  // nothing is left at the bottom of the screen
+  // at the bottom of the screen there are only the switch, the bell and the one place for messages
   const low = await page.evaluate(() => [...document.querySelectorAll('#app > *')].filter((e) => { if (e.tagName === 'CANVAS' || e.id === 'vig' || e.id === 'labels') return false; const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.opacity !== '0' && r.top > innerHeight * 0.55 && !e.classList.contains('ov'); }).map((e) => e.id || e.className));
-  need(low.length === 0, 'the lower half of the screen is free: ' + low.join(' '));
+  need(low.every((k) => /modeBtn|modus|glocke|leiste|toast|cue|unten/.test(k)), 'the lower half of the screen is free: ' + low.join(' '));
   // quick strength control still there
   await page.click('#glocke'); await page.click('#btnSens'); const kv = await page.evaluate(() => !document.getElementById('sensPanel').hidden && document.getElementById('sens').getBoundingClientRect().width > 100); need(kv, 'the strength slider is one tap away');
   await page.evaluate(() => { const g = document.getElementById('gl'), r = g.getBoundingClientRect(); g.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 3, isPrimary: true, clientX: 40, clientY: r.height * 0.6, bubbles: true, pointerType: 'touch' })); g.dispatchEvent(new PointerEvent('pointerup', { pointerId: 3, isPrimary: true, clientX: 40, clientY: r.height * 0.6, bubbles: true, pointerType: 'touch' })); });

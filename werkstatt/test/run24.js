@@ -38,7 +38,7 @@ const { open, step, shot } = require('./browser2.js');
   need(h.list.length === 1, 'one finished match, one entry');
   const e = h.list[0];
   need(e && e.mode === 'local' && e.me === -1 && e.pts[0] === 5 && e.pts[1] === 3, 'the result of the match: ' + (e && e.pts));
-  need(e && JSON.stringify(e.rounds) === JSON.stringify([[40, 20, 2, 1], [0, 60, 0, 3], [20, 20, 1, 1], [80, 0, 4, 0]]), 'every round with its totals and its 20s');
+  need(e && JSON.stringify(e.rounds.map((r) => r.slice(0, 4))) === JSON.stringify([[40, 20, 2, 1], [0, 60, 0, 3], [20, 20, 1, 1], [80, 0, 4, 0]]), 'every round with its totals and its 20s');
   // rematch: a second entry, newest first
   await page.evaluate(() => window.__crok.nextRound()); await step(page, 30); await page.evaluate(() => { const g = document.getElementById('passGo'); if (g && g.offsetParent) g.click(); }); await step(page, 30);
   await playMatch([[0, 1], [0, 1], [0, 1], [1, 0]]);
@@ -51,9 +51,9 @@ const { open, step, shot } = require('./browser2.js');
     first: document.querySelector('.hEntry .hTop b').textContent, who: document.querySelector('.hEntry .hWho').textContent, hole: !!document.querySelector('.hEntry .hWho .ic-hole'), rounds: [...document.querySelectorAll('.hEntry')[1].querySelectorAll('.hRounds b')].map((b) => b.textContent),
     fits: document.getElementById('histBack').getBoundingClientRect().bottom <= innerHeight }));
   console.log('page', JSON.stringify(ui));
-  need(ui.open && ui.n === 2 && ui.first === 'Rot gewinnt 1 : 3' && / 1 : 3$/.test(ui.who) && ui.hole, 'the list shows result and 20s');
+  need(ui.open && ui.n === 2 && ui.first === 'Rot gewinnt 2 : 6' && / 1 : 3$/.test(ui.who) && ui.hole, 'the list shows result and 20s');
   need(ui.rounds.join(' ') === '40:20 0:60 20:20 80:0', 'and each round');
-  need(/2 Partien an einem Handy/.test(ui.sum) && ui.fits, 'summary line; the page fits the screen');
+  need(/2 Partien an einem Gerät/.test(ui.sum) && ui.fits, 'summary line; the page fits the screen');
   await shot(page, 'hist');
   // survives a reload
   await page.reload(); await page.waitForFunction(() => !!window.__crok);
@@ -65,8 +65,8 @@ const { open, step, shot } = require('./browser2.js');
   const ui2 = await page.evaluate(() => ({ n: document.querySelectorAll('.hEntry').length, first: document.querySelector('.hEntry .hTop b').textContent, cls: document.querySelector('.hEntry').className, sum: document.getElementById('histSum').textContent,
     rounds: [...document.querySelector('.hEntry').querySelectorAll('.hRounds b')].map((b) => b.textContent) }));
   console.log('page', JSON.stringify(ui2));
-  need(ui2.n === 3 && ui2.first === 'Sieg 3 : 1' && /win/.test(ui2.cls) && ui2.rounds.join(' ') === '45:30 – 50:10 20:60', 'a match on two phones is told from the own side; a missed round shows a dash; rubbish is dropped');
-  need(/1 Sieg · 0 Niederlagen · 0 unentschieden/.test(ui2.sum), 'tally: ' + ui2.sum);
+  need(ui2.n === 3 && ui2.first === 'Sieg 6 : 2' && /win/.test(ui2.cls) && ui2.rounds.join(' ') === '45:30 – 50:10 20:60', 'a match on two phones is told from the own side; a missed round shows a dash; rubbish is dropped');
+  need(/1 Sieg · 0 Niederlagen/.test(ui2.sum), 'tally: ' + ui2.sum);
   await shot(page, 'hist2');
   await page.click('#histClear'); let n = await page.evaluate(() => window.__crok.hist().list.length); need(n === 3, 'one tap on delete only asks');
   await page.click('#histClear'); n = await page.evaluate(() => window.__crok.hist().list.length); need(n === 0, 'the second tap clears the list');

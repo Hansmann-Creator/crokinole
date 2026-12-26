@@ -1,4 +1,4 @@
-const { chromium } = require('/opt/npm-tools/node_modules/playwright');
+const { chromium } = require(process.env.PW || '/opt/npm-tools/node_modules/playwright');
 const fs = require('fs'), path = require('path');
 const THREE_FILE = path.resolve(__dirname, '../vendor/node_modules/three/build/three.module.min.js');
 async function open(viewport) {

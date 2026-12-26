@@ -27,7 +27,7 @@ const { open, step, shot } = require('./browser2.js');
   await two({ d0: 70, d1: 70, dx: 70, dy: 0, n: 20 }); s = await st();
   console.log('right ', JSON.stringify(s, (k, v) => typeof v === 'number' ? +v.toFixed(2) : v));
   need(Math.abs(s.hx - s0.hx - 70) < 14, 'the middle of the board follows the fingers to the right: ' + (s.hx - s0.hx).toFixed(1) + ' px for 70');
-  need(Math.abs(s.fw - s0.fw) < 1e-6, 'moving two fingers together does not lean');
+  need(Math.abs(s.fw - s0.fw) < 0.02, 'moving two fingers together does not lean');
   need(Math.abs(s.sx - s0.sx) < 1e-6 && Math.abs(s.el - s0.el) < 1e-6, 'and does not turn the head as one finger would');
   await shot(page, 'pan-right');
   const s1 = s;

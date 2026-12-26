@@ -1,6 +1,7 @@
 // Soak test of the stand-alone page: a whole match over two relays that each lose a quarter of all messages.
-const { chromium } = require('/opt/npm-tools/node_modules/playwright');
+const { chromium } = require(process.env.PW || '/opt/npm-tools/node_modules/playwright');
 const path = require('path');
+const SEITE = process.env.SEITE || 'http://localhost:8767';
 (async () => {
   const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const errs = [];
@@ -17,10 +18,10 @@ const path = require('path');
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const info = (p) => p.evaluate(() => { const c = window.__crok, M = c.M(); return M ? { id: M.id, v: M.v, seat: c.seat(), turn: M.turn, round: M.round, left: M.left, pts: M.pts, phase: M.phase, g: c.G.phase, aim: !!c.G.aimDisc, st: JSON.stringify(c.packState().discs), opp: !!c.net.opp, dev: c.net.dev, ov: [...document.querySelectorAll('.ov.open')].map((e) => e.id).join() } : { none: true }; });
   const until = async (ps, pred, n = 400) => { for (let i = 0; i < n; i++) { for (const p of ps) await step(p, 6); await wait(30); if (await pred()) return true; } return false; };
-  const A = await mk('A', 'http://localhost:8767/');
+  const A = await mk('A', SEITE + '/');
   await A.click('#mNeu'); await A.click('#mOnline'); await A.click('#mLos'); await step(A, 5); await wait(500);
   const hash = await A.evaluate(() => location.hash);
-  const B = await mk('B', 'http://localhost:8767/' + hash);
+  const B = await mk('B', SEITE + '/' + hash);
   need(await until([A, B], async () => { const a = await info(A), b = await info(B); return !a.none && !b.none && a.aim && b.aim; }), 'paired over lossy relays');
   let a = await info(A); const pages = a.seat === 0 ? [A, B] : [B, A];
   let shots = 0, late = 0, stuck = 0, resync = 0, t0 = Date.now(), slowest = 0;

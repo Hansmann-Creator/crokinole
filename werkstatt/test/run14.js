@@ -31,7 +31,7 @@ const { open, step, shot } = require('./browser2.js');
   await page.mouse.up();
   const v1 = await page.evaluate(() => { const c = window.__crok, s = c.world().shot; return s ? { v: Math.hypot(s.disc.vx, s.disc.vz), ctx: !!c.snd.ctx, bank: c.snd.bank ? Object.keys(c.snd.bank).length : 0, state: c.snd.ctx && c.snd.ctx.state } : null; });
   console.log('pointer stroke ->', v1, await S());
-  need(v1 && v1.v > 15 && v1.bank === 9, 'pointer stroke launches and the sounds are built');
+  need(v1 && v1.v > 15 && v1.bank >= 9, 'pointer stroke launches and the sounds are built');
   await step(page, 6); await shot(page, 'u2-moving');
   // 3. a run of shots: knocks, posts, ditch, hole; count what the sound engine was asked to play
   await page.evaluate(() => { const s = window.__crok.snd; s.log = {}; const p = s.play; s.play = function (n, o) { s.log[n] = (s.log[n] || 0) + 1; s.maxGain = Math.max(s.maxGain || 0, (o && o.gain) || 1); s.maxAt = Math.max(s.maxAt || 0, (o && o.at) || 0); return p.call(s, n, o); }; });

@@ -1,5 +1,5 @@
 // Two pages play a whole match against each other over the stand-in room.
-const { chromium } = require('/opt/npm-tools/node_modules/playwright');
+const { chromium } = require(process.env.PW || '/opt/npm-tools/node_modules/playwright');
 const fs = require('fs'), path = require('path');
 const fake = require('./fakeroom.js');
 const THREE_FILE = path.resolve(__dirname, '../vendor/node_modules/three/build/three.module.min.js');
@@ -78,8 +78,8 @@ const THREE_FILE = path.resolve(__dirname, '../vendor/node_modules/three/build/t
   console.log('STATE0', JSON.stringify(a)); console.log('STATE1', JSON.stringify(b)); console.log('ov', await pages[0].evaluate(() => [...document.querySelectorAll('.ov.open')].map((e) => e.id)), await pages[1].evaluate(() => [...document.querySelectorAll('.ov.open')].map((e) => e.id)));
   console.log('shots', shots, 'rounds', rounds, 'watcher started at once', viewOk + '/' + shots, 'largest gap between the two boards\' own runs (cm)', maxDev);
   console.log('end', { phase: a.phase, pts: a.pts, ptsB: b.pts, v: [a.v, b.v] });
-  need(a.phase === 'matchEnd' && b.phase === 'matchEnd' && a.pts[0] + a.pts[1] === 8 && String(a.pts) === String(b.pts), 'match ends with 8 points shared, same on both phones');
-  need(shots === 64 && viewOk >= shots - 1, 'all 64 shots were played and watched live');
+  need(a.phase === 'matchEnd' && b.phase === 'matchEnd' && a.round >= 4 && a.pts[0] + a.pts[1] === 2 * a.round && a.pts[0] !== a.pts[1] && String(a.pts) === String(b.pts), 'match ends with two points per round shared and a winner (extra rounds on a tie), same on both phones');
+  need(shots === 16 * a.round && viewOk >= shots - 1, 'all shots, 16 per round, were played and watched live');
   need(maxDev < 0.001, 'both phones compute the same shot (gap ' + maxDev + ')');
   const sizes = [await A.evaluate(() => window.__fake.max()), await B.evaluate(() => window.__fake.max())];
   console.log('largest presence object (bytes)', sizes); need(Math.max(...sizes) < 3600, 'presence stays under 4 KiB');

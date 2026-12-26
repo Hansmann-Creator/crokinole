@@ -43,17 +43,17 @@ function ortVs(s) {
   const { W, H } = S.view, vorn = s === A.ich, quer = W > H;
   if (A.flach) { const w = S.drehung(s) * Math.PI / 180, r = Math.max(W, H) / 2, k = Math.min(W, H); return [{ x: W / 2 - Math.sin(w) * r, y: H / 2 + Math.cos(w) * r, h: Math.min(k * 0.86, r * 0.84), w }]; }
   const rein = (1 - sanft(Math.min(1, A.t / 0.45))) * W * 0.5; let h, x, y;
-  if (quer) { h = H * 0.92; x = vorn ? W * 0.27 : W * 0.73; y = vorn ? H * 1.02 : H * 0.98; }
-  else { h = Math.min(W * 0.98, H * 0.52); x = vorn ? W * 0.31 : W * 0.68; y = vorn ? H * 1.0 : H * 0.02 + h; }
+  if (quer) { h = H * 0.92; x = vorn ? W * 0.27 : W * 0.73; y = H * 1.02; }
+  else { h = Math.min(W * (vorn ? 0.98 : 1.08), H * 0.52); x = vorn ? W * 0.31 : W * 0.68; y = vorn ? H * 1.015 : Math.max(H * 0.02 + h, H * 0.522); }      // die hintere Figur reicht unten bis an die Grenze, sonst schwebt ihr Rand
   return [{ x: x + (vorn ? -rein : rein), y, h, w: 0 }];
 }
 function geradeVs() {                            // die Grenze zwischen beiden, in Teilen des Schirms von unten links; davor steht, wer hier spielt
   if (A.flach) { const w = S.drehung(0) * Math.PI / 180, n = [-Math.sin(w), -Math.cos(w)]; return [n[0], n[1], (n[0] + n[1]) * 0.5, 1]; }
   if (S.view.W > S.view.H) { const n = [-1, 0.16]; return [...n, -0.5 + 0.08, 1]; }
-  const n = [0.17, -1]; return [...n, 0.17 * 0.5 - 0.53, 1];
+  const n = [0.12, -1]; return [...n, 0.12 * 0.5 - 0.53, 1];
 }
 function startVs() {
-  const v = A.flach ? 0 : A.ich, h = 1 - v, o = (s) => ({ orte: () => ortVs(s), breit: 1.2, ab: 0.2, um: 1.0, dreh: A.flach ? 0 : s === v ? 0.3 : -0.3, weich: 0.02, alpha });
+  const v = A.flach ? 0 : A.ich, h = 1 - v, o = (s) => ({ orte: () => ortVs(s), breit: A.flach ? 1.2 : 1.6, ab: 0.2, um: 1.0, dreh: A.flach ? 0 : s === v ? 0.3 : -0.3, weich: 0.02, alpha });
   for (const s of [h, v]) if (!A.da[s]) return;
   A.los = true; A.t = 0;
   A.fig = [];

@@ -1,5 +1,5 @@
 // A phone that comes back without its name (storage wiped) sits down in the empty chair.
-const { chromium } = require('/opt/npm-tools/node_modules/playwright');
+const { chromium } = require(process.env.PW || '/opt/npm-tools/node_modules/playwright');
 const fs = require('fs'), path = require('path'), fake = require('./fakeroom.js');
 const THREE_FILE = path.resolve(__dirname, '../vendor/node_modules/three/build/three.module.min.js');
 (async () => {

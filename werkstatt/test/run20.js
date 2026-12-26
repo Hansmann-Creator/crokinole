@@ -1,6 +1,7 @@
 // The stand-alone page: two phones find each other by the link alone and play over a message relay (a local one here).
-const { chromium } = require('/opt/npm-tools/node_modules/playwright');
+const { chromium } = require(process.env.PW || '/opt/npm-tools/node_modules/playwright');
 const path = require('path'), { spawn } = require('child_process');
+const SEITE = process.env.SEITE || 'http://localhost:8767';
 (async () => {
   const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const errs = [];
@@ -19,9 +20,9 @@ const path = require('path'), { spawn } = require('child_process');
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const info = (p) => p.evaluate(() => { const c = window.__crok, M = c.M(); return M ? { id: M.id, v: M.v, seat: c.seat(), turn: M.turn, left: M.left, phase: M.phase, g: c.G.phase, aim: !!c.G.aimDisc, st: JSON.stringify(c.packState().discs), opp: !!c.net.opp, dev: c.net.dev } : { none: true, lobby: document.getElementById('lobbyText').textContent, ov: [...document.querySelectorAll('.ov.open')].map((e) => e.id).join() }; });
   const settleBoth = async (ps, pred, n = 80) => { for (let i = 0; i < n; i++) { for (const p of ps) await step(p, 6); await wait(40); if (await pred()) return true; } return false; };
-  const A = await mk('A', 'http://localhost:8767/');
+  const A = await mk('A', SEITE + '/');
   const three = await A.evaluate(() => performance.getEntriesByType('resource').map((r) => r.name).filter((n) => /three/.test(n))); console.log('three loaded from', three);
-  need(three.length === 1 && /localhost:8767\/three\.module\.min\.js/.test(three[0]), 'the 3D library comes from the page\'s own folder');
+  need(three.length === 1 && /localhost:\d+\/three\.module\.min\.js/.test(three[0]), 'the 3D library comes from the page\'s own folder');
   await A.click('#mNeu'); await A.click('#mOnline'); await A.click('#mLos'); await step(A, 5); await wait(600); await step(A, 20);
   const lob = await A.evaluate(() => ({ hash: location.hash, text: document.getElementById('lobbyText').textContent, qr: !!document.querySelector('#linkQr svg'), url: '#spiel-' + document.getElementById('linkCode').textContent.replace(' ', '').toLowerCase(), box: !document.getElementById('linkBox').hidden, relays: window.__crok.net.room.relays() }));
   console.log('host lobby', lob);
@@ -29,7 +30,7 @@ const path = require('path'), { spawn } = require('child_process');
   need(lob.relays[0] === false && lob.relays[1] === true, 'one dead relay does not matter');
   await A.screenshot({ path: path.resolve(__dirname, '../shots/x1-lobby.png') });
   // the invited phone only opens the link
-  const B = await mk('B', 'http://localhost:8767/' + lob.hash);
+  const B = await mk('B', SEITE + '/' + lob.hash);
   const paired = await settleBoth([A, B], async () => { const a = await info(A), b = await info(B); return !a.none && !b.none && a.aim && b.aim; });
   let a = await info(A), b = await info(B); console.log('paired', paired, a.none ? a : [a.seat, a.id], b.none ? b : [b.seat, b.id]);
   need(paired && a.id === b.id && a.seat !== b.seat, 'opening the link is enough: both are at the board');

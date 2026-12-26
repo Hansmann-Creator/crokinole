@@ -1,5 +1,5 @@
 // One phone, two players: menu, hand-over, far seat input, round screen. Also the lobby without a live connection.
-const { chromium } = require('/opt/npm-tools/node_modules/playwright');
+const { chromium } = require(process.env.PW || '/opt/npm-tools/node_modules/playwright');
 const fs = require('fs'), path = require('path');
 const THREE_FILE = path.resolve(__dirname, '../vendor/node_modules/three/build/three.module.min.js');
 (async () => {
@@ -7,27 +7,27 @@ const THREE_FILE = path.resolve(__dirname, '../vendor/node_modules/three/build/t
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
   const errs = [], page = await ctx.newPage();
   page.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
-  page.on('console', (m) => { if (m.type() === 'error' && !/ERR_FAILED|Failed to load resource/.test(m.text())) errs.push('console: ' + m.text()); });
+  page.on('console', (m) => { if (m.type() === 'error' && !/ERR_FAILED|Failed to load resource|WebSocket connection/.test(m.text())) errs.push('console: ' + m.text()); });
   await page.route('**/cdn.jsdelivr.net/**', (r) => r.fulfill({ body: fs.readFileSync(THREE_FILE), contentType: 'text/javascript' }));
   await page.route('**/fonts.googleapis.com/**', (r) => r.abort()); await page.route('**/fonts.gstatic.com/**', (r) => r.abort());
   await page.addInitScript(() => { window.__CROK_TEST = true; window.__CROK_MENU = true; });
   await page.goto('http://localhost:8766/'); await page.waitForFunction(() => !!window.__crok);
   let ok = true; const need = (c, m) => { if (!c) { ok = false; console.log('FAIL', m); } };
-  const step = (n) => page.evaluate((n) => { for (let i = 0; i < n; i++) window.__crok.tick(1 / 60); window.__crok.render(); }, n);
-  const pic = (n) => page.screenshot({ path: path.resolve(__dirname, '../shots/' + n + '.png') });
+  const step = (n) => page.evaluate((n) => { for (let i = 0; i < n; i++) window.__crok.tick(1 / 60); }, n);
+  const pic = async (n) => { await page.evaluate(() => window.__crok.render()); return page.screenshot({ path: path.resolve(__dirname, '../shots/' + n + '.png') }); };
   const ov = () => page.evaluate(() => [...document.querySelectorAll('.ov.open')].map((e) => e.id).join());
   const info = () => page.evaluate(() => { const c = window.__crok, M = c.M(); return M ? { seat: c.seat(), turn: M.turn, round: M.round, left: M.left, tw: M.tw, pts: M.pts, phase: M.phase, g: c.G.phase, aim: !!c.G.aimDisc } : null; });
   await step(5); await pic('n0-menu'); need(await ov() === 'menu', 'menu is shown first');
   // no live connection in this view
   await page.click('#mNeu'); await page.click('#mOnline'); await page.click('#mLos'); await step(5);
   const lob = await page.evaluate(() => [document.getElementById('lobbyText').textContent, window.__crok.net.status]); console.log('lobby without a room:', lob);
-  need(lob[1] === 'none' && /nicht zur Verfügung/.test(lob[0]), 'lobby says the connection is unavailable'); await pic('n1-lobby-none');
+  need(lob[1] !== 'on' && /nicht zur Verfügung|Verbinde|Warte|Internet|Vermittler/.test(lob[0]), 'lobby says that it is still connecting'); await pic('n1-lobby-none');
   await page.click('#lobbyBack'); need(await ov() === 'menu', 'back to the menu');
   // one phone
   await page.click('#mNeu'); await page.click('#mDa'); await page.click('#mLocal'); await page.click('#mLos'); await step(30);
   let s = await info(); need(s && s.seat === 0 && s.turn === 0 && s.aim && await ov() === '', 'local match starts with blue'); await pic('n2-local');
-  const vis = await page.evaluate(() => ({ count: getComputedStyle(document.getElementById('count')).display, score: getComputedStyle(document.getElementById('score')).display, clear: document.getElementById('btnClear').parentNode.hidden ? 'none' : 'shown', scoreRight: document.getElementById('score').getBoundingClientRect().right, toolsLeft: document.getElementById('tools').getBoundingClientRect().left, toolsRight: document.getElementById('tools').getBoundingClientRect().right }));
-  console.log('hud', vis); need(vis.count === 'none' && vis.score !== 'none' && vis.clear === 'none' && vis.scoreRight <= vis.toolsLeft && vis.toolsRight <= 390, 'match HUD fits the screen');
+  const vis = await page.evaluate(() => ['zPin', 'modeBtn', 'glocke', 'btnEmo'].map((i) => { const r = document.getElementById(i).getBoundingClientRect(); return [i, r.left, r.top, r.right, r.bottom].map((v) => (typeof v === 'number' ? Math.round(v) : v)); }));
+  console.log('hud', vis); need(vis.every(([, l, t, r, b]) => r > l && l >= 0 && t >= 0 && r <= 390 && b <= 844), 'match HUD fits the screen');
   // blue shoots short: open board, not in the 15 -> invalid, removed
   await page.evaluate(() => { const c = window.__crok, d = c.G.aimDisc; c.launch(d, 0, -40, 0); });
   for (let i = 0; i < 60 && await ov() !== 'pass'; i++) await step(10);
@@ -37,7 +37,7 @@ const THREE_FILE = path.resolve(__dirname, '../vendor/node_modules/three/build/t
   await page.click('#passGo'); await step(20);
   s = await info(); need(s.seat === 1 && s.aim, 'red sits down on the far side');
   // red, in aligning mode, drags the disc along its own line
-  const st0 = await page.evaluate(() => { const c = window.__crok; c.setMode('aim'); const p = c.discPx(), d = c.G.aimDisc; return { p, x: d.x, z: d.z }; });
+  const st0 = await page.evaluate(() => { const c = window.__crok; c.setMode('view'); const p = c.discPx(), d = c.G.aimDisc; return { p, x: d.x, z: d.z }; });
   need(st0.z < -20 && st0.p.y > 500, 'red\'s disc is on the far line of the board but at the bottom of red\'s screen: ' + JSON.stringify(st0));
   await page.mouse.move(st0.p.x, st0.p.y); await page.mouse.down(); for (let i = 1; i <= 8; i++) await page.mouse.move(st0.p.x + i * 8, st0.p.y - 1); await page.mouse.up(); await step(3);
   const st1 = await page.evaluate(() => { const c = window.__crok, d = c.G.aimDisc, p = c.discPx(); c.setMode('flick'); return { px: p.x, x: d.x, z: d.z, r: Math.hypot(d.x, d.z), phi: d.phi }; });
@@ -58,7 +58,7 @@ const THREE_FILE = path.resolve(__dirname, '../vendor/node_modules/three/build/t
     await page.evaluate((k) => { const c = window.__crok, d = c.G.aimDisc, L = Math.hypot(d.x, d.z), v = k % 3 === 0 ? 60 : 102; c.launch(d, -d.x / L * v, -d.z / L * v, 0); }, k);
   }
   s = await info(); await step(5); await pic('n5-round');
-  const rd = await page.evaluate(() => ({ title: document.getElementById('roundTitle').textContent, rows: [...document.querySelectorAll('#roundTab tbody tr')].map((r) => r.textContent.replace(/\s+/g, ' ').trim()), note: document.getElementById('roundNote').textContent, menuBtn: getComputedStyle(document.getElementById('roundMenu')).display }));
+  const rd = await page.evaluate(() => ({ title: document.getElementById('roundTitle').textContent, rows: [...document.querySelectorAll('#roundTab tbody tr')].map((r) => r.textContent.replace(/\s+/g, ' ').trim()), note: document.getElementById('roundWie').textContent, menuBtn: getComputedStyle(document.getElementById('roundMenu')).display }));
   console.log('round end:', s, rd); need(s.phase === 'roundEnd' && s.left[0] + s.left[1] === 0 && s.pts[0] + s.pts[1] === 2 && rd.menuBtn === 'none', 'round is scored after 16 shots');
   await page.click('#roundGo'); for (let i = 0; i < 20 && await ov() !== 'pass'; i++) await step(10);
   s = await info(); console.log('round 2:', s, await ov());

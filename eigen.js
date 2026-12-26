@@ -36,7 +36,7 @@ export function spiegel(S, halter, { x, z, gross }) {
   }
   function ende(q) { zeigt.splice(zeigt.indexOf(q), 1); if (q.arm) q.f.nurArm(false); ebene(q.f, false); halter.remove(q.f.group); q.f.group.visible = true; q.f.setMood('ruhig'); frei.push(q.bild); if (q.fertig) q.fertig(); }
 
-  const neuesBild = () => frei.pop() || new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, generateMipmaps: false });
+  const neuesBild = () => { const samples = S.nach.glatt ? 4 : 0, b = frei.pop(); if (b && b.samples === samples) return b; if (b) b.dispose(); return new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples, generateMipmaps: false }); };
   function setz(f) { scene.traverse((o) => { if (o.isLight) o.layers.enable(EIGEN); }); f.group.visible = true; f.group.position.set(x, S.TABLE_Y, z); f.group.scale.setScalar(gross); halter.add(f.group); ebene(f, true); }
 
   /* Der eigene Arm beim High Five. Die kleine Kamera sitzt dort, wo die Figur ihre Augen hat, und schaut nach vorn. Damit die Hand genau die
@@ -63,10 +63,27 @@ export function spiegel(S, halter, { x, z, gross }) {
     }
     return { x: W / 2, y: H, h: H >= W ? Math.min(H * 0.25, W * 0.56) : H * 0.4, w: 0 };
   }
+  /* Beim allerersten Bild einer Figur auf dieser Ebene muss die Grafikkarte ihre Stoffe übersetzen und Muster und Formen laden: Das stockt
+     spürbar. Darum geschieht es vorab in einem ruhigen Moment, Stück für Stück, in ein winziges Bild. */
+  const warm = new WeakSet(); let waermt = false;
+  async function waerme(f, ruhig) {
+    if (waermt || warm.has(f) || !S.nach.ok() || zeigt.length) return; waermt = true;
+    const klein = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samples: 4, generateMipmaps: false }), g = f.group;
+    /* Sitzt sie gerade am Tisch, wird sie nur für diesen Augenblick umgestellt; zu sehen ist davon nichts. */
+    const mit = (tu) => { const grund = scene.background, vor = g.parent, da = g.visible, p = g.position.clone(), s = g.scale.clone(), ziel = renderer.getRenderTarget(), schatten = renderer.shadowMap.needsUpdate; setz(f); scene.background = null; renderer.shadowMap.needsUpdate = false; renderer.setRenderTarget(klein);
+      try { return tu(); } finally { renderer.setRenderTarget(ziel); renderer.shadowMap.needsUpdate = schatten; scene.background = grund; ebene(f, false); if (vor) vor.add(g); else halter.remove(g); g.visible = da; g.position.copy(p); g.scale.copy(s); } };
+    const pause = (ms) => new Promise((ok) => setTimeout(ok, ms)), dran = async () => { do await pause(60); while (!zeigt.length && !ruhig()); return !zeigt.length; };
+    try {
+      const muster = new Set(); g.traverse((o) => { const m = o.material; if (m) for (const v of [...Object.values(m), ...Object.values(m.uniforms || {}).map((q) => q && q.value)]) if (v && v.isTexture && v.image) muster.add(v); });
+      await mit(() => renderer.compileAsync(g, kam, scene));
+      for (const t of muster) { if (!await dran()) return; renderer.initTexture(t); }
+      if (!await dran()) return; mit(() => { const auto = renderer.autoClear; renderer.autoClear = true; kam.near = 40; kam.fov = 20; kam.aspect = 1; kam.updateProjectionMatrix(); kam.position.set(x, S.TABLE_Y + 40, z + 220); halter.updateMatrixWorld(true); halter.localToWorld(kam.position); kam.lookAt(halter.localToWorld(blick.set(x, S.TABLE_Y + 35, z))); renderer.render(scene, kam); renderer.autoClear = auto; }); warm.add(f);
+    } catch (e) { warm.add(f); } finally { klein.dispose(); waermt = false; }
+  }
   const KLEIN = 1.36;                                                  // Breite zu Höhe des kleinen Bildes: Platz für winkende Arme
 
   return {
-    lage,
+    lage, waerme, warm: (f) => warm.has(f),
     /* Eine Figur groß auf der Bühne (auftritt.js), bis ende(f): o.orte() nennt, wo sie steht (wie lage, auch mehrmals), o.breit das Seitenverhältnis des
        Bildes, o.ab und o.um den Ausschnitt in Teilen ihrer Höhe, o.dreh, wie weit sie zur Seite schaut, o.weich, wie weit sie unten ausläuft, o.vorher zeichnet den Grund dahinter. */
     buehne(f, stimmung, hoch, fertig, o) {

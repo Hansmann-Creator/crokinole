@@ -126,9 +126,10 @@ function texOf(c, o = {}) {
 }
 const rgb = (hex) => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
 /* Smooth noise on a repeating lattice. */
+const GITTER = 256;
+function gitter(seed) { const rnd = K.mulberry(seed), g = new Float32Array(GITTER * GITTER); for (let i = 0; i < g.length; i++) g[i] = rnd(); return g; }
 function noise2(seed) {
-  const rnd = K.mulberry(seed), N = 256, g = new Float32Array(N * N);
-  for (let i = 0; i < g.length; i++) g[i] = rnd();
+  const N = GITTER, g = gitter(seed);
   return (x, y) => {
     const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
     const x0 = xi & 255, x1 = (xi + 1) & 255, y0 = (yi & 255) * N, y1 = ((yi + 1) & 255) * N, a = g[y0 + x0], b = g[y0 + x1], c = g[y1 + x0], d = g[y1 + x1];
@@ -137,17 +138,23 @@ function noise2(seed) {
 }
 /* Wood as a field of values 0..1 (0 = the dark line of a growth ring, 1 = pale wood): long streaks along the grain (x),
    growth lines that wander, and fine pores. One field can be stained in different colours. */
+/* Some two million points are worked out while the game starts. Three of the four noises lie on a grid of their own, so what depends
+   on the column alone is worked out once per column, and what depends on the row once per row. */
 function woodField(W, H, seed, o) {
-  const n = noise2(seed), f = new Float32Array(W * H);
-  for (let y = 0; y < H; y++) {
-    const v = y / H;
-    for (let x = 0; x < W; x++) {
-      const u = x / W, warp = n(u * o.warpF, v * o.warpF + 7.3) * o.warp;
-      const streak = 0.6 * n(u * o.along, v * o.across + warp * 6) + 0.4 * n(u * o.along * 2.3 + 31, v * o.across * 2.7);
-      let ring = 0.5 + 0.5 * Math.sin((v * o.rings + warp + streak * o.wobble) * 6.2832);
+  const N = GITTER, g = gitter(seed), f = new Float32Array(W * H);
+  const spalten = (fn) => { const a = new Int32Array(W), b = new Int32Array(W), k = new Float64Array(W); for (let x = 0; x < W; x++) { const q = fn(x / W), i = Math.floor(q), r = q - i; a[x] = i & 255; b[x] = (i + 1) & 255; k[x] = r * r * (3 - 2 * r); } return [a, b, k]; };
+  const [wa, wb, wk] = spalten((u) => u * o.warpF), [sa, sb, sk] = spalten((u) => u * o.along), [ta, tb, tk] = spalten((u) => u * o.along * 2.3 + 31), [pa, pb, pk] = spalten((u) => u * o.along * 9 + 5);
+  const zeile = (q) => { const i = Math.floor(q), r = q - i; return [(i & 255) * N, ((i + 1) & 255) * N, r * r * (3 - 2 * r)]; };
+  const punkt = (y0, y1, v, x0, x1, u) => { const a = g[y0 + x0], b = g[y0 + x1], c = g[y1 + x0], d = g[y1 + x1]; return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
+  const rm = o.ringMix, rn = 1 - rm;
+  for (let y = 0, i = 0; y < H; y++) {
+    const v = y / H, [w0, w1, wv] = zeile(v * o.warpF + 7.3), [t0, t1, tv] = zeile(v * o.across * 2.7), [p0, p1, pv] = zeile(v * o.across * 6 + 9), va = v * o.across, vr = v * o.rings;
+    for (let x = 0; x < W; x++, i++) {
+      const warp = punkt(w0, w1, wv, wa[x], wb[x], wk[x]) * o.warp, q = va + warp * 6, qi = Math.floor(q), r = q - qi;
+      const streak = 0.6 * punkt((qi & 255) * N, ((qi + 1) & 255) * N, r * r * (3 - 2 * r), sa[x], sb[x], sk[x]) + 0.4 * punkt(t0, t1, tv, ta[x], tb[x], tk[x]);
+      let ring = 0.5 + 0.5 * Math.sin((vr + warp + streak * o.wobble) * 6.2832);
       ring = ring * ring * (3 - 2 * ring);
-      const pore = n(u * o.along * 9 + 5, v * o.across * 6 + 9);
-      f[y * W + x] = clamp(o.ringMix * ring + (1 - o.ringMix) * streak + (pore - 0.5) * o.pore, 0, 1);
+      const s = rm * ring + rn * streak + (punkt(p0, p1, pv, pa[x], pb[x], pk[x]) - 0.5) * o.pore; f[i] = s < 0 ? 0 : s > 1 ? 1 : s;
     }
   }
   return f;
@@ -251,7 +258,7 @@ const flames = stube.kerzen.map(([x, y, z]) => {
 for (const o of wirft) o.layers.enable(WIRFT);
 for (const g of [stube.immer, stube.fest]) g.traverse((o) => { if (o.isMesh && o.name !== 'tisch' && o.name !== 'decke') o.layers.enable(WIRFT); });
 const ofen = backofen(renderer, scene, { C, TABLE_Y, TISCH, lampe: lamp.position }), nach = nachbild(renderer, { RDISC: C.R_DISC, HDISC: C.H_DISC, HFOKUS: R_OUT });
-ofen.fuer(stube.tischMat, 'tisch'); ofen.fuer(stube.deckeMat, 'tisch'); for (const m of brettMat) ofen.fuer(m, 'brett');
+ofen.fuer(stube.tischMat, 'tisch'); ofen.fuer(stube.deckeMat, 'tisch'); ofen.fuer(stube.deckeMat.userData.voll, 'tisch'); for (const m of brettMat) ofen.fuer(m, 'brett');
 let spiegel = [null, null], seiteDa = -1;
 /* The room is a whole one, and each seat looks at its own half: for the far seat the room turns round the table, while
    board, lamp and what lies on the table stay as they are. Each half has its own mirror picture for the lacquer. */
@@ -327,10 +334,11 @@ function addMesh(d, lift = 0) {
   const sh = new THREE.Mesh(shadowGeo, shadowMat);               // the dark seam where a disc sits on the wood
   sh.scale.set(C.R_DISC * 2.9, 1, C.R_DISC * 2.9); sh.renderOrder = 1; sh.visible = false;
   m.userData.sh = sh;
-  scene.add(m, sh); meshes.set(d.id, m); shadowFrames = 20;
+  scene.add(m, sh); meshes.set(d.id, m); schattenNeu();
   return m;
 }
-function removeMesh(d) { shadowFrames = 20; const m = meshes.get(d.id); if (m) { scene.remove(m, m.userData.sh); meshes.delete(d.id); } }
+const schattenNeu = () => { shadowFrames = Math.max(shadowFrames, 2); };
+function removeMesh(d) { schattenNeu(); const m = meshes.get(d.id); if (m) { scene.remove(m, m.userData.sh); meshes.delete(d.id); } }
 function restY(d) {
   if (d.st === HOLE) return -C.HOLE_DEPTH + C.H_DISC / 2;
   if (d.st === DITCH) return -C.DITCH_DROP + C.H_DISC / 2;
@@ -347,7 +355,7 @@ function syncMeshes(dt) {
     if (!m) continue;
     const a = d.anim, sh = m.userData.sh, vor = m.position, vx = vor.x, vy = vor.y, vz = vor.z;
     if (a) {
-      shadowFrames = 20;
+      schattenNeu();
       sh.visible = false;
       a.t += dt;
       if (a.t < 0) continue;
@@ -363,7 +371,7 @@ function syncMeshes(dt) {
     if (y > ty + 1e-4) { d.yv = (d.yv || 0) - 700 * dt; y += d.yv * dt; if (y <= ty) { y = ty; d.yv = 0; } }
     else { y = ty; d.yv = 0; }
     m.position.set(d.x * sgn, y, d.z * sgn);
-    if (Math.abs(vx - vor.x) + Math.abs(vy - y) + Math.abs(vz - vor.z) > 1e-4) shadowFrames = 20;
+    if (Math.abs(vx - vor.x) + Math.abs(vy - y) + Math.abs(vz - vor.z) > 1e-4) schattenNeu();
     sh.visible = y - ty < 1.2 && !leer; sh.position.set(d.x * sgn, ty - C.H_DISC / 2 + 0.02, d.z * sgn);
     qYaw.setFromAxisAngle(UP, -d.a);
     if (d.st === DITCH && y > ty + 0.02) {     // tipping over the edge of the playing surface
@@ -2333,7 +2341,7 @@ function heardExtras(pr) {                     // each new tap and each new face
 /* But not for ever: a phone put aside with the game open would run its battery down. After a while without a touch, and
    without the other player doing anything, it may go dark again. */
 let awake = null, wachFragt = false, regung = performance.now(), regungV = -1, wachAcc = 0;
-const WACH_PARTIE = 600000, WACH_SONST = 180000, RUHIG = 45000;       // ms without a touch: screen may dim during a match, otherwise; fewer pictures a second are enough
+const WACH_PARTIE = 600000, WACH_SONST = 180000, RUHIG = 20000;       // ms without a touch: screen may dim during a match, otherwise; fewer pictures a second are enough
 document.addEventListener('pointerdown', () => { regung = performance.now(); keepAwake(); }, { capture: true, passive: true });
 function wachTakt(dt) {
   if ((wachAcc += dt) < 2) return;
@@ -2626,7 +2634,8 @@ const haelften = { liste: () => [1 - TI.seite, TI.seite], teil: (s) => ({ 0: [0,
   stell(s) { tischPose(s === TI.seite ? cs : TI.ander, s); if (window.__sitz) window.__sitz.fuerBlick(s); } };
 let frameDt = 0.016, lastT = 0;
 function render() {
-  if (replay) shadowFrames = 20;
+  if (replay) schattenNeu();
+  cam.updateMatrixWorld(); if (stube.sicht(cam, geteilt)) shadowFrames = Math.max(shadowFrames, 1);      // other decorations came into the picture
   seitSchatten++;
   if (shadowFrames > 0 || (figurSoll && seitSchatten >= figurSoll)) { if (shadowFrames > 0) shadowFrames--; figurSoll = seitSchatten = 0; renderer.shadowMap.needsUpdate = true; }
   seite();
@@ -2634,11 +2643,15 @@ function render() {
   stube.pxH.value = renderer.domElement.height / 2 * cam.projectionMatrix.elements[5];
   if (!window.__auftritt || !window.__auftritt.voll()) nach.zeichne(scene, cam, frameDt, replay ? replay.ms.map((q) => q[1]) : meshes.values(), geteilt ? haelften : null); if (window.__sitz) window.__sitz.eigen.zeichne(); drawFx(frameDt);
 }
-/* Steps for phones that are too slow, best first: [dots per point, effects] (tempo and stufe in optik.js). The lens stays longest, it makes the
+/* Steps for phones that are too slow, best first: [dots per point, effects, four samples per pixel] (tempo and stufe in optik.js). The lens stays longest, it makes the
    picture; ambient occlusion costs more and is missed less. */
 function setDpr(v) { if (v === DPR) return; DPR = v; renderer.setPixelRatio(v); layout(); }
-const LEITER = [[2, 3], [1.625, 3], [1.625, 2], [1.25, 2], [1.25, 1], [1.25, 0]].map(([d, q]) => [Math.min(d, DPR), q]).filter(([d, q], i, l) => !i || d !== l[i - 1][0] || q !== l[i - 1][1]);
-const pace = tempo(LEITER, ([d, q]) => { nach.stufe = q; setDpr(d); }, () => G.phase !== 'moving' && !replay);
+const LEITER = [[2, 3, 1], [1.625, 3, 1], [1.625, 2, 1], [1.25, 2, 1], [1.25, 1, 1], [1.25, 0, 0], [1, 0, 0]].map(([d, q, g]) => [Math.min(d, DPR), q, g]).filter(([d, q, g], i, l) => !i || d !== l[i - 1][0] || q !== l[i - 1][1] || g !== l[i - 1][2]);
+/* The rung this phone settled on, kept for the next start: otherwise every game would begin with half a minute of stuttering. Another
+   window size (tablet, turned) or another set of rungs is looked at afresh. */
+const STUFE = 'crokinole.bildstufe', stufeKey = () => LEITER.length + ':' + Math.max(innerWidth, innerHeight) + 'x' + Math.min(innerWidth, innerHeight);
+const stufeAlt = (() => { try { const [k, i] = JSON.parse(localStorage.getItem(STUFE)); return k === stufeKey() && Number.isInteger(i) && i >= 0 && i < LEITER.length ? i : -1; } catch (e) { return -1; } })(); let stufeDa = stufeAlt;
+const pace = tempo(LEITER, ([d, q, g]) => { nach.stufe = q; nach.glatt = !!g; setDpr(d); }, () => G.phase !== 'moving' && !replay, stufeAlt, (i) => { if (i === stufeDa || settings.grafik !== 'auto') return; stufeDa = i; try { localStorage.setItem(STUFE, JSON.stringify([stufeKey(), i])); } catch (e) { /* found again next time */ } });
 function watchPace(raw) {
   if (settings.spar || raw > 0.25 || !ofen.fertig() || (window.__sitz && window.__sitz.eigen.laeuft())) return;      // thirty pictures a second are wanted, the page was in the background, the light is still being worked out, or for two seconds there is a second figure to draw
   pace.miss(raw);
@@ -2646,7 +2659,7 @@ function watchPace(raw) {
 /* What one chooses under „Mehr“, „Grafik“, kept on this device only. Automatic: every rung of the ladder. „Schön“ stays on the best even if
    it stutters, „Flüssig“ begins at the coarser picture, still with the lens, and may go down from there but not up. */
 const GRAFIK = { auto: ['Automatisch', 'So schön, wie dieses Gerät es flüssig schafft.'], schoen: ['Schön', 'Immer das volle Bild, auch wenn es einmal ruckelt.'], fluessig: ['Flüssig', 'Gröberes Bild, dafür schneller und kühler.'] };
-const SPARSTUFE = LEITER.findIndex(([d, q]) => q === 2 && d === LEITER[LEITER.length - 1][0]);
+const SPARSTUFE = LEITER.reduce((a, [, q], i) => (q === 2 ? i : a), 0);      // the coarsest rung that still has the lens
 function grafikAn() {
   const g = settings.grafik; nach.linse = settings.linse; nach.glanz = settings.glanz;
   pace.grenzen(g === 'fluessig' ? SPARSTUFE : 0, g === 'schoen' ? 0 : LEITER.length - 1);
@@ -2680,7 +2693,7 @@ function frame(now) {
   const raw = (now - lastT) / 1000 || 0.016, dt = Math.min(0.05, raw);
   lastT = now; frameDt = dt; if (!ruhe) watchPace(raw);
   sicher(() => tick(dt, Math.max(dt, Math.min(0.16, raw)))); sicher(figurSchritt, now); sicher(Ruf.takt);
-  if (!glWeg) sicher(render);
+  if (!glWeg && uebersetzt) sicher(render);
 }
 /* The phone may take the graphics memory away from a page in the background. The library sets itself up again afterwards;
    what was drawn once and kept (light on the table, mirror pictures) has to be worked out anew here. If nothing comes
@@ -2697,11 +2710,24 @@ function glWarte() {
   }, 4000);
 }
 document.addEventListener('visibilitychange', () => { if (glWeg && !document.hidden) glWarte(); });
+/* Before the first picture the graphics chip has to translate some sixty shaders. One after the other, as the pictures ask for them, that stops
+   everything for seconds; ordered all at once, it does several at a time and the page stays awake meanwhile. */
+let uebersetzt = true;
+function uebersetze() {
+  if (TEST) return;
+  uebersetzt = false; gl.style.opacity = '0'; const ab = performance.now(), los = () => { uebersetzt = true; gl.style.opacity = ''; pace.neu(); };
+  const warte = () => {                          // every light and the figure have to be there: one lamp more, and all of it would have to be translated again
+    if (document.readyState === 'loading' || (performance.now() - ab < 2500 && !(window.__sitz && window.__sitz.aktuell()))) { setTimeout(warte, 30); return; }
+    try { placeCamera(); seite(); Promise.race([nach.uebersetze(scene, cam), new Promise((ok) => setTimeout(ok, 8000))]).then(los, los); } catch (e) { los(); }
+  };
+  warte();
+}
 function start() {
   grafikAn(); grafikUi(); layout(); setSoundIcon(); setFullIcon(); hud(); setMode('view');
   rooms.load(); net.connect(); resumeUi();
   if (TEST && !window.__CROK_MENU) startSolo();           // tests of the flick itself skip the menu
   setTimeout(() => snd.prepare(), 400);            // compute the sounds before the first touch needs them
+  uebersetze();
   if (!TEST) requestAnimationFrame((t) => { lastT = t; frame(t); });
 }
 const hot = window.claude && window.claude.hot;
