@@ -47,9 +47,9 @@ export function spiegel(S, halter, { x, z, gross }) {
     const { W, H } = S.view, a = q.f.arme[0], k = sanft(eng((q.T - AUSHOLEN + 0.5) / 0.46)); if (q.T < AUSHOLEN + 0.12 && q.wo(o3)) { q.x = o3.x; q.y = o3.y; q.cm = o3.cm; }
     kam.aspect = W / H; kam.near = 3; kam.position.set(1, q.auge, -AUGE).multiplyScalar(gross).add(HP.set(x, S.TABLE_Y, z)); halter.updateMatrixWorld(true); halter.localToWorld(kam.position); kam.up.set(0, 1, 0);
     kam.lookAt(halter.localToWorld(HP.set(1, q.auge, 60).multiplyScalar(gross).add(blick.set(x, S.TABLE_Y, z)))); kam.updateMatrixWorld(true); blick.copy(kam.position);
-    kam.fov = Math.min(100, Math.max(40, 2 * Math.atan(1 / ((AUGE + 30) * q.cm * 1.25)) * 180 / Math.PI)); kam.updateProjectionMatrix();
+    kam.fov = Math.min(100, Math.max(40, 2 * Math.atan(1 / ((AUGE + 30) * q.cm * 1.12 * Math.min(1, 1 / (q.f.handmass || 1)))) * 180 / Math.PI)); kam.updateProjectionMatrix();
     HP.set(0, 0, 5).applyQuaternion(a.q).add(a.p); if (a.d) HP.add(a.d); q.f.group.updateWorldMatrix(true, false); q.f.group.localToWorld(HP).project(kam);
-    if (k >= 1 && q.dx !== undefined && q.T > AUSHOLEN) { /* nach dem Schlag federt die Hand frei zurück */ } else { q.dx = (q.x - HP.x) * k; q.dy = (q.y - HP.y) * k; }
+    if (k >= 1 && q.dx !== undefined && q.T > AUSHOLEN + 0.03) { /* nach dem Schlag federt die Hand frei zurück */ } else { q.dx = (q.x - HP.x) * k; q.dy = (q.y - HP.y) * k; }
     kam.projectionMatrix.premultiply(M3.makeTranslation(q.dx, q.dy, 0)); kam.projectionMatrixInverse.copy(kam.projectionMatrix).invert();
   }
 

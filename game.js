@@ -472,9 +472,9 @@ function fitView() {
 function placeCamera() {
   if (tisch) return tischPose();
   const { W, H } = view;
-  const kopf = headPose(cs.sx, cs.el, cs.fw, cs.fx, cs.fz, cs.px, cs.pz), p = view.pose, menue = p ? p.k : 0;
+  const kopf = headPose(cs.sx, cs.el, cs.fw, cs.fx, cs.fz, cs.px, cs.pz), p = view.pose || view.nah, menue = p ? p.k : 0;
   /* The menu looks at the same table from elsewhere: view.pose says from where (e), at what (t) and through which lens (stubenmenue.js);
-     k leads from the seat to there. */
+     k leads from the seat to there. view.nah is the same for a moment during a game: leaning in for the high five (handschlag.js). */
   if (menue) {
     const mix = (a, b) => a + (b - a) * menue;
     cam.position.set(mix(kopf[0], p.e[0]), mix(kopf[1], p.e[1]), mix(kopf[2], p.e[2])); cam.lookAt(mix(kopf[3], p.t[0]), mix(0, p.t[1]), mix(kopf[4], p.t[2])); cam.updateMatrixWorld(true);

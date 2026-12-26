@@ -29,11 +29,12 @@ export function gelenke(THREE, finger, s, FING, GLIED, HK, DAUM = [3, -0.5, 2, 1
   }
   function form(z, k) { z.forEach((q, i) => q.forEach((a, j) => { w[i][j] += (a - w[i][j]) * k; v[i][j] = 0; })); stelle(); }
   /* Die Fingerspitze legt sich auf eine Fläche: n Richtung und h Höhe des Ursprungs darüber, beides im Raum der Hand. fest: wie gern sie dort liegt (0: nur nicht hindurch) */
-  function aufFlaeche(q, i, n, h, fest) {
-    const [x, r, l] = FING[i], c0 = cos(s * q[0]), s0 = sin(s * q[0]);
+  /* kr: wie sich die Fläche von der Mitte der Handfläche weg nach unten krümmt [quer zur Hand, längs], so legen sich die Finger um einen Rücken */
+  function aufFlaeche(q, i, n, h, fest, kr) {
+    const [x, r, l] = FING[i], c0 = cos(s * q[0]), s0 = sin(s * q[0]), kx = kr ? kr[0] : 0, kz = kr ? kr[1] : 0, mz = kr ? kr[2] : 0; if (kr && fest) for (let j = 1; j < 3; j++) q[j + 1] += fest * 1.7 * kz * GLIED[j] * l;
     for (let m = 0; m < 3; m++) {
-      let a = 0, tief = 0, ab = 0, L = 0, e = n.x * s * x + n.y * 0.1 + n.z * 5.7 + h; let y = e, dy = 0, min1 = 1e9, dmin = 0;
-      for (let j = 0; j < 3; j++) { a += q[j + 1]; L = GLIED[j] * l; const ca = cos(a), sa = sin(a); y += L * (n.x * s0 * ca - n.y * sa + n.z * c0 * ca); dy += L * (-n.x * s0 * sa - n.y * ca - n.z * c0 * sa); if (y < min1) { min1 = y; dmin = dy; } }
+      let a = 0, tief = 0, ab = 0, L = 0, e = n.x * s * x + n.y * 0.1 + n.z * 5.7 + h; let y = e, dy = 0, min1 = 1e9, dmin = 0, X = s * x, Z = 5.7, dZ = 0;
+      for (let j = 0; j < 3; j++) { a += q[j + 1]; L = GLIED[j] * l; const ca = cos(a), sa = sin(a); y += L * (n.x * s0 * ca - n.y * sa + n.z * c0 * ca); dy += L * (-n.x * s0 * sa - n.y * ca - n.z * c0 * sa); X += L * s0 * ca; Z += L * c0 * ca; dZ -= L * c0 * sa; const d = Z - mz, yy = y + kx * X * X + kz * d * d; if (yy < min1) { min1 = yy; dmin = dy + 2 * kz * d * dZ; } }
       tief = min1 - r * 0.85; ab = tief < 0 ? 1 : fest; if (abs1(dmin) < 1.5 || !ab) break; q[1] -= max(-0.45, min(0.45, tief * ab / dmin)); q[1] = max(-0.6, min(1.2, q[1]));
     }
   }
@@ -43,8 +44,8 @@ export function gelenke(THREE, finger, s, FING, GLIED, HK, DAUM = [3, -0.5, 2, 1
     const n = max(1, Math.ceil(dt / 0.009)), e = dt / n;
     for (let i = 0; i < 5; i++) {
       const q = ziel[i], o = h[i]; for (let j = 0; j < 4; j++) q[j] = o[j];
-      if (flaeche && i < 4 && FING[i]) aufFlaeche(q, i, flaeche[0], flaeche[1], flaeche[2]);
-      for (let j = 0; j < 4; j++) q[j] += zu(i, j); if (flaeche && i < 4 && FING[i]) aufFlaeche(q, i, flaeche[0], flaeche[1], 0);
+      if (flaeche && i < 4 && FING[i]) aufFlaeche(q, i, flaeche[0], flaeche[1], flaeche[2], flaeche[3]);
+      for (let j = 0; j < 4; j++) q[j] += zu(i, j); if (flaeche && i < 4 && FING[i]) aufFlaeche(q, i, flaeche[0], flaeche[1], 0, flaeche[3]);
       const g = min(95, f * TRAEG[i]); for (let j = 0; j < 4; j++) { const gj = g * (j > 1 && i < 4 ? 0.9 : 1), lo = i < 4 ? GRENZE[j][0] : -1.2, hi = i < 4 ? GRENZE[j][1] : 1.6; for (let k = 0; k < n; k++) { v[i][j] += (gj * gj * (q[j] - w[i][j]) - 2 * d * gj * v[i][j]) * e; w[i][j] += v[i][j] * e; } if (w[i][j] < lo) { w[i][j] = lo; v[i][j] = 0; } else if (w[i][j] > hi) { w[i][j] = hi; v[i][j] = 0; } }
     }
     stelle();
@@ -128,7 +129,7 @@ export function belebe(THREE, o) {
     if (ich) { if (a.s === seite) SCH.copy(ich.von); else { a.p.set(0, -400, 0); SCH.set(0, -372, 0); } } else if (mood !== 'ichschlag') schulter(a.s, SCH); else if (a.s < 0) SCH.set(...ICH); else SCH.copy(a.p).x += 9;      // der eigene Arm beim High Five läuft unten rechts aus dem Bild
     a.hand.m.position.copy(a.p); a.hand.m.quaternion.copy(a.q);
     steckt(a.p, a.q);                                                // hier steckt die Hand im Ärmel
-    DI.copy(HG).sub(SCH); let d = DI.length(); const k = Math.max(1, d * (ich ? 1.2 : 1) / ((L1 + L2) * 0.985)), l1 = L1 * k, l2 = L2 * k; DI.divideScalar(d); d = Math.max(d, Math.abs(l1 - l2) + 0.5); if (ich) a.prall = (k - 1) * 1.7;
+    DI.copy(HG).sub(SCH); let d = DI.length(); const k = Math.max(1, d / ((L1 + L2) * 0.985)), l1 = L1 * k, l2 = L2 * k; DI.divideScalar(d); d = Math.max(d, Math.abs(l1 - l2) + 0.5); if (ich) a.prall = Math.min(0.9, (k - 1) * 1.7);
     const e = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - e * e));
     PO.copy(a.pol).addScaledVector(DI, -a.pol.dot(DI)).normalize(); a.E.copy(SCH).addScaledVector(DI, e).addScaledVector(PO, h); a.stoff(SCH, a.E, HG, PO);
   }
@@ -167,13 +168,18 @@ export function belebe(THREE, o) {
 
   /* ---------- Hand auf dem Fell der Katze ----------
      greif: { art: 'streichelt', p: Punkt auf dem Fell, n: aus dem Fell heraus, hin: Strichrichtung, druck, kraul, ab: Sekunden bis zum Aufsetzen, weg: zieht sich zurück } */
-  const NN = V(0, 0, 0), VO = V(0, 0, 0), FL = V(0, 0, 0);
+  const NN = V(0, 0, 0), VO = V(0, 0, 0), FL = V(0, 0, 0), KRUMM = [0, 0, 3.6];
   function amFell(a) {
-    NN.copy(greif.n).applyQuaternion(PQ.setFromRotationMatrix(MX.extractRotation(gInv))).normalize(); HIN.copy(greif.hin).applyQuaternion(PQ).normalize(); schulter(a.s, SCH); if (ich) { SCH.copy(ich.von).lerp(STEIN, 0.45); SCH.x += a.s * 20; if (NN.dot(VO.copy(STEIN).sub(ich.von).setY(0).normalize()) > 0) { const k = NN.dot(VO); NN.addScaledVector(VO, -k * 0.85); } NN.y += 0.35; NN.normalize(); }      // hinter dem Kopf bleibt das eigene Handgelenk unten: Die Finger greifen herum, statt dass der Arm darüberragt
-    VO.copy(STEIN).sub(SCH); VO.addScaledVector(NN, -VO.dot(NN)).normalize(); const quer = HIN.dot(VO), zug = greif.druck; VO.addScaledVector(HIN, 0.35 * Math.sign(quer || 1)); if (!ich) VO.y -= 0.15; VO.normalize();
+    NN.copy(greif.n).applyQuaternion(PQ.setFromRotationMatrix(MX.extractRotation(gInv))).normalize(); HIN.copy(greif.hin).applyQuaternion(PQ).normalize(); schulter(a.s, SCH); if (ich) SCH.copy(ich.von).setX(ich.von.x + a.s * 4);
+    if (ich) { VO.copy(SCH).sub(STEIN).setY(0).normalize(); const k = NN.dot(VO); if (k < 0) NN.addScaledVector(VO, -k * 0.7); else NN.addScaledVector(VO, 0.12); NN.y += 0.25; NN.normalize(); }      // hinter dem Kopf bleibt das eigene Handgelenk unten: Die Finger greifen herum, statt dass der Arm darüberragt
+    VO.copy(STEIN).sub(SCH); VO.addScaledVector(NN, -VO.dot(NN)).normalize(); const quer = HIN.dot(VO), zug = greif.druck; VO.addScaledVector(HIN, 0.3 * Math.sign(quer || 1)).normalize();
     /* Beim Streichen zieht das Handgelenk vor, die Finger schleifen nach; beim Kraulen steht es höher */
-    const kipp = -0.1 + 0.16 * quer * zug - 0.3 * greif.kraul * zug - (1 - zug) * 0.16; Q.copy(VO); VO.multiplyScalar(Math.cos(kipp)).addScaledVector(NN, Math.sin(kipp)); dreh(ZQ, VO.x, VO.y, VO.z, NN.x, NN.y, NN.z);
-    const hoch = (1 - zug) * 2.6 + (W.ballen ?? 1.5) * HK; ZP.copy(STEIN).addScaledVector(NN, hoch).sub(FL.set(0, 0, 3.6 + 1.6 * greif.kraul).multiplyScalar(HK).applyQuaternion(ZQ)); if (ich) ZPOL.set(a.s, -0.55, 0.1); else ZPOL.set(a.s, 0.35, -0.2);
+    const kf = (greif.kopf || 0) * (ich ? 1 : 0.6), auf = 3.6 + 3.4 * kf + 1.2 * greif.kraul;      // wie weit vor dem Handgelenk sie aufliegt: auf dem Rücken mit der Handfläche, auf dem kleinen Kopf nur mit den Fingern, sonst läge sie über dem Gesicht
+    const kipp = 0.05 + 0.22 * kf + 0.1 * quer * zug - 0.24 * greif.kraul * zug - (1 - zug) * 0.22; Q.copy(VO); VO.multiplyScalar(Math.cos(kipp)).addScaledVector(NN, Math.sin(kipp)); dreh(ZQ, VO.x, VO.y, VO.z, NN.x, NN.y, NN.z);
+    /* Wie krumm der Rücken quer und längs zur Hand ist, damit sich die Finger darum legen */
+    { const w = Q.dot(HIN) ** 2, R = Math.max(2, greif.rund || 5) / group.scale.x / HK; KRUMM[0] = (w + (1 - w) * 0.3) / (2 * R); KRUMM[1] = ((1 - w) + w * 0.3) / (2 * R); KRUMM[2] = auf; a.fl[3] = KRUMM; }
+    /* Mit Druck sinkt sie ein wenig ein */
+    const hoch = (1 - zug) * 2.4 + (W.ballen ?? 1.5) * HK - zug * (greif.tief ?? 0.6) / group.scale.x; ZP.copy(STEIN).addScaledVector(NN, hoch).sub(FL.set(0, 0, auf).multiplyScalar(HK).applyQuaternion(ZQ)); if (ich) ZPOL.set(a.s, -0.8, 0.1); else ZPOL.set(a.s, 0.35, -0.2);
     return [HAND.streichelt, 13, 15];
   }
 
@@ -219,7 +225,7 @@ export function belebe(THREE, o) {
       return q;
     };
     /* Fläche unter den Fingern: der Tisch, oder das Fell */
-    let F = null; if (liegt || fell) { const y = fell ? NN : DI.set(0, 1, 0); LQ.copy(a.q).invert(); a.fl[1] = (fell ? DI2.copy(a.p).sub(STEIN).dot(NN) + 0.35 : a.p.y - 0.15) / HK; a.n.copy(y).applyQuaternion(LQ); a.fl[2] = fell ? 0.5 * greif.druck : 0.85; F = a.fl; }
+    let F = null; if (liegt || fell) { const y = fell ? NN : DI.set(0, 1, 0); LQ.copy(a.q).invert(); a.fl[1] = (fell ? DI2.copy(a.p).sub(STEIN).dot(NN) + 0.35 : a.p.y - 0.15) / HK; a.n.copy(y).applyQuaternion(LQ); a.fl[2] = fell ? 0.9 * greif.druck * (1 - 0.5 * greif.kraul) : 0.85; if (!fell) a.fl[3] = null; F = a.fl; }
     a.hand.zieh(h, zu, rf, da && !fell ? 0.8 : FS.feder, dt, F);
   }
 
@@ -302,7 +308,7 @@ export function belebe(THREE, o) {
       /* c.d: schnelle Zugabe (Klatschen, Zittern), die nicht durch die träge Feder geht, sonst träfen sich die Hände nie */
       if (!a.d) a.d = V(0, 0, 0); DI.set(0, 0, 0); if (!da && c.d) { DI.set(...c.d); if (anKoerper) DI.applyQuaternion(QB); DI.multiplyScalar(Math.min(1, T * 4)); } if (sofort) a.d.copy(DI); else a.d.lerp(DI, nah(!da && c.d ? 45 : 12));
       if (da && !ich) { schulter(a.s, SCH); steckt(ZP, ZQ); fehlt = Math.max(fehlt, HG.distanceTo(SCH) - (L1 + L2) * (fell ? 1.22 : 0.95)); }
-      if (!a.v) { a.v = V(0, 0, 0); a.w = V(0, 0, 0); a.vor = V(0, 0, 0); a.lv = V(0, 0, 0); a.n = V(0, 0, 0); a.fl = [a.n, 0, 0]; }
+      if (!a.v) { a.v = V(0, 0, 0); a.w = V(0, 0, 0); a.vor = V(0, 0, 0); a.lv = V(0, 0, 0); a.n = V(0, 0, 0); a.fl = [a.n, 0, 0, null]; }
       if (sofort) { a.p.copy(ZP); a.q.copy(ZQ); a.pol.copy(ZPOL); a.v.set(0, 0, 0); a.w.set(0, 0, 0); a.lv.set(0, 0, 0); a.vor.copy(a.p); a.hand.form(h, 1); }
       else {
         if (a.p.distanceToSquared(ZP) > 0.02) unruhig = true; const n = Math.max(1, Math.ceil(dt / 0.011)), hh = dt / n;

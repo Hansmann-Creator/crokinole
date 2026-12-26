@@ -159,21 +159,26 @@ function hand(now) {
    streichel(s, fn): Die Person s streichelt. Wer gegenüber sitzt, tut es mit seiner Figur; die eigene Hand kommt vom eigenen Rand ins Bild, so wie man sie selbst
    sieht: der Arm der eigenen Figur, mitten in der Szene, damit Hand und Katze sich richtig verdecken. fn(o, t) füllt je Bild in Weltkoordinaten: p Punkt auf dem
    Fell, n aus dem Fell heraus, hin Strichrichtung, druck und kraul (0 bis 1); false heißt fertig. Ein Schuss geht immer vor. */
-const pet = [null, null], PETAB = 0.55, petMass = (f) => 1.25 * Math.min(1, 1.0 / (f.handmass || 1)), WEGIN = 0.5, V1 = new THREE.Vector3();
+const pet = [null, null], PETAB = 0.55, petMass = (f) => 0.8 / Math.max(0.86, Math.min(1.24, f.handmass || 1)), WEGIN = 0.5, V1 = new THREE.Vector3();
 function streichel(s, fn) {
   besetze(); if (S.G.phase === 'moving' || S.replay() || eigen.fest()) return false; const teil = S.geteilt(), ich = !teil && (S.tisch() || s === S.seat()); if (pet[s]) schlussPet(pet[s]);
   let f = null; const w = ich ? (S.tisch() ? werIst(s) : meine(s)) : '';
   if (ich) { if (!bereit(w)) { lade(w).catch(() => {}); return false; } f = w === wer || w === nebenWer ? zweite(w) : cache[w] || (cache[w] = figur(THREE, w)); if (pet[1 - s] && pet[1 - s].f === f) return false; if (eigen.laeuft(f)) eigen.ende(f); f.setFarbe(S.farben()[S.M() ? s : 0]); }
   else { f = s === S.platz() && neben ? neben : akt; if (!f || (!teil && s === S.seat())) return false; }
-  const q = pet[s] = { s, f, fn, ich, t0: performance.now(), t: 0, weg: 0, o: { art: 'streichelt', p: new THREE.Vector3(), n: new THREE.Vector3(0, 1, 0), hin: new THREE.Vector3(0, 0, 1), druck: 1, kraul: 0, t0: PETAB }, g: { art: 'streichelt', p: new THREE.Vector3(), n: new THREE.Vector3(), hin: new THREE.Vector3(), druck: 0, kraul: 0 }, von: new THREE.Vector3() };
+  const q = pet[s] = { s, f, fn, ich, t0: performance.now(), t: 0, weg: 0, o: { art: 'streichelt', p: new THREE.Vector3(), n: new THREE.Vector3(0, 1, 0), hin: new THREE.Vector3(0, 0, 1), druck: 1, kraul: 0, rund: 5, tief: 0.6, t0: PETAB }, g: { art: 'streichelt', p: new THREE.Vector3(), n: new THREE.Vector3(), hin: new THREE.Vector3(), druck: 0, kraul: 0 }, von: new THREE.Vector3() };
    if (fn(q.o, 0) === false) { pet[s] = null; return false; }
-  if (ich) { q.halter = new THREE.Group(); scene.add(q.halter); q.halter.add(f.group); f.group.position.set(0, S.TABLE_Y, KANTE); f.group.scale.setScalar(GROSS * petMass(f)); f.group.visible = true; f.setMood('ruhig'); f.setGreif(null); f.nurArm(true); q.halter.rotation.y = Math.PI + (S.tisch() ? -S.drehung(s) * Math.PI / 180 : 0); woher(q); f.setIch(q.von); }
+  q.anfang = q.o.p.clone(); if (ich) { q.halter = new THREE.Group(); scene.add(q.halter); q.halter.add(f.group); f.group.position.set(0, S.TABLE_Y, KANTE); f.group.scale.setScalar(GROSS * petMass(f)); f.group.visible = true; f.setMood('ruhig'); f.setGreif(null); f.nurArm(true); q.halter.rotation.y = Math.PI + (S.tisch() ? -S.drehung(s) * Math.PI / 180 : 0); woher(q); f.setIch(q.von); }
   S.dirty(); return true;
 }
-/* Woher der eigene Arm kommt: unten rechts neben dem eigenen Bildrand, niedrig über dem Tisch. So sieht man den Handrücken, und der Ärmel verdeckt die Katze nicht. */
+/* Woher der eigene Arm kommt: von unten rechts, genau eine Armlänge entfernt und nur wenig auf die Augen zu. So bleibt er so dick wie die Hand, statt vor der Kamera
+   zum Rüssel zu werden, und die Hand selbst ist zu sehen. Weil sich der Blick zur Katze vorbeugt (game.js), liegt fast nur Hand und Ärmelsaum im Bild. */
+const HANDORT = new THREE.Vector3(), RX = new THREE.Vector3(), RY = new THREE.Vector3(), RZ = new THREE.Vector3();
 function woher(q) {
-  const { W, H } = S.view, w = S.tisch() ? S.drehung(q.s) * Math.PI / 180 : 0, r = S.tisch() ? Math.max(W, H) * 0.62 : H * 0.16, b = S.tisch() ? Math.min(W, H) * 0.24 : (H > W ? Math.min(W * 0.95, H * 0.6) : W * 0.6), x = -Math.sin(w) * r + Math.cos(w) * b, y = Math.cos(w) * r + Math.sin(w) * b;
-  const c = S.cam.position; V1.set(x / W * 2, -y / H * 2, 0.5).unproject(S.cam).sub(c).normalize(); const d = V1.y < -0.05 ? (4 - c.y) / V1.y : 1e3; q.von.copy(c).addScaledVector(V1, Math.max(8, Math.min(d, c.distanceTo(q.o.p) * 0.95))).sub(q.o.p); const l = q.von.length(); q.von.multiplyScalar(Math.max(1, 36 * GROSS * petMass(q.f) / l)).add(q.o.p);
+  const lang = q.f.armlang * GROSS * petMass(q.f) * 0.95; HANDORT.copy(q.mitte || (q.mitte = q.o.p.clone())).lerp(q.o.p, 0.4);      // die Schulter geht nur ein Stück mit, den Rest macht der Arm
+  if (S.tisch()) {                                                     // von oben: vom eigenen Rand her, flach über dem Brett; reicht der Arm nicht bis zum Bildrand, wird er länger
+    const { W, H } = S.view, w = S.drehung(q.s) * Math.PI / 180, r = Math.max(W, H) * 0.62, b = Math.min(W, H) * 0.24, x = -Math.sin(w) * r + Math.cos(w) * b, y = Math.cos(w) * r + Math.sin(w) * b, c = S.cam.position;
+    V1.set(x / W * 2, -y / H * 2, 0.5).unproject(S.cam).sub(c).normalize(); q.von.copy(c).addScaledVector(V1, V1.y < -0.05 ? (12 - c.y) / V1.y : 60);
+  } else { S.cam.matrixWorld.extractBasis(RX, RY, RZ); V1.copy(RX).multiplyScalar(0.62).addScaledVector(RY, -0.66).addScaledVector(RZ, 0.42).normalize(); q.von.copy(HANDORT).addScaledVector(V1, lang); q.von.y = Math.max(q.von.y, 4); }
   q.f.group.updateWorldMatrix(true, false); q.f.group.worldToLocal(q.von);
 }
 function schlussPet(q) { if (pet[q.s] === q) pet[q.s] = null; q.f.setGreif(null); if (q.ich) { q.f.setIch(null); q.f.nurArm(false); scene.remove(q.halter); q.halter.remove(q.f.group); q.f.setMood('ruhig'); } S.dirty(); }
@@ -183,7 +188,9 @@ function petTakt(now) {
     if (!q.weg && (S.G.phase === 'moving' || S.replay() || (!q.ich && (holt || vor)) || q.fn(q.o, t) === false)) q.weg = t || 1e-3;
     if (!q.ich) { if (q.weg || (q.f !== akt && q.f !== neben)) { schlussPet(q); continue; } }
     else { woher(q); if (q.weg && t - q.weg > WEGIN) { schlussPet(q); continue; } }
-    const auf = Math.min(1, Math.max(0, (t - 0.32) / 0.28)); g.p.copy(q.o.p); g.n.copy(q.o.n); g.hin.copy(q.o.hin); g.druck = q.o.druck * auf * auf * (3 - 2 * auf); g.kraul = q.o.kraul;
+    const auf = Math.min(1, Math.max(0, (t - 0.32) / 0.28)); g.p.copy(q.o.p); g.n.copy(q.o.n); g.hin.copy(q.o.hin); g.druck = q.o.druck * auf * auf * (3 - 2 * auf); g.kraul = q.o.kraul; g.rund = q.o.rund; g.tief = q.o.tief; g.kopf = q.o.kopf ?? Math.max(0, 1 - q.o.p.distanceTo(q.anfang) / 5);
+    /* Solange sie sich noch zurechtsetzt, wartet die eigene Hand ein Stück entfernt, statt das Bild zu verdecken */
+    if (q.ich) { const z = q.o.kommt ?? (q.o.druck > 0.01 || q.da > 0.5 ? 0 : 1); q.da = q.da === undefined ? 0 : q.da + ((1 - z) - q.da) * (1 - Math.exp(-dt * 9)); V1.copy(q.von); q.f.group.localToWorld(V1); g.p.lerp(V1, 0.52 * (1 - q.da)); g.p.y -= 2.5 * (1 - q.da); }
     if (q.weg) { const k = (t - q.weg) / WEGIN; g.druck = 0; V1.copy(q.von); q.f.group.localToWorld(V1); g.p.lerp(V1, k * k * 0.9); }
     /* Geteilt: Die Figur wird im Stand des zuletzt gezeichneten Blicks bewegt, aber vielleicht im anderen gezeigt (fuerBlick dreht den Halter) */
     if (!q.ich && S.geteilt() && (halter.rotation.y !== 0) !== ((q.f === akt ? S.platz() : 1 - S.platz()) === 1)) { g.p.set(-g.p.x, g.p.y, HINTER - g.p.z); for (const v of [g.n, g.hin]) { v.x = -v.x; v.z = -v.z; } }
@@ -290,7 +297,7 @@ function umsehen(now) {
 
 const blick = new THREE.Vector3(), t0 = performance.now();
 function schritt(now) {
-  eigen.takt(performance.now()); if (eigen.fest()) return;      // auf der Bühne (auftritt.js) stehen gerade beide Figuren
+  if (window.__schlag) window.__schlag.takt(); eigen.takt(performance.now()); if (eigen.fest()) return;      // auf der Bühne (auftritt.js) stehen gerade beide Figuren
   besetze(); vorwaermen(performance.now()); if (!akt) return; passe(); petTakt(performance.now()); hand(now); antworte(performance.now()); sageBlick(now); const sucht = umsehen(now);
   const G = S.G, sg = S.sg();
   let d = G.aimDisc; if (G.phase === 'moving') { let v = 4; for (const q of S.world().discs) if (q.st === 0) { const s = Math.hypot(q.vx, q.vz); if (s > v) { v = s; d = q; } } }
