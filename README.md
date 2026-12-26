@@ -1,4 +1,4 @@
-# Crokinole zu zweit
+# Cozy Crokinole
 
 Aufruf: https://hansmann-creator.github.io/crokinole/ (auch als App installierbar, siehe „Als App“ im Startmenü)
 

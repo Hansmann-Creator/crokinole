@@ -2467,7 +2467,7 @@ click('mInfo', () => showInfo('menu'));
 click('zPin', () => { if (M && M.phase === 'play') showInfo(null); });
 click('infoZu', infoZu);
 click('linkShare', () => {
-  const url = linkUrl(), data = { title: 'Crokinole', text: 'Spiel eine Runde Crokinole mit mir:', url };
+  const url = linkUrl(), data = { title: 'Cozy Crokinole', text: 'Spiel eine Runde Cozy Crokinole mit mir:', url };
   const copy = () => { const p = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(url) : Promise.reject(); p.then(() => toast('Link kopiert. Jetzt in eine Nachricht einfügen.', 3), () => toast('Link ließ sich nicht kopieren. Der Code genügt auch: '+ net.code.toUpperCase() + '.', 4)); };
   if (navigator.share) navigator.share(data).catch((e) => { if (!e || e.name !== 'AbortError') copy(); }); else copy();
 });

@@ -42,14 +42,14 @@
 <meta name="theme-color" content="#1a0e07">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Crokinole">
+<meta name="apple-mobile-web-app-title" content="Cozy Crokinole">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="ui/app-192.png">
 <link rel="apple-touch-icon" href="ui/app-180.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Crokinole zu zweit</title>
-<meta name="claude:search" content="Crokinole auf einem 3D-Holzbrett bei Kerzenlicht, mit echtem Schnipsen per Wisch. Zu zweit auf zwei Handys in Echtzeit (jeder sieht die Schüsse des anderen live), zu zweit an einem Handy oder Tablet, das flach zwischen beiden liegt oder weitergereicht wird, oder allein üben. Volle Regeln: 8 Steine je Runde, gültiger Schuss, 20er-Loch, Wertung über 4 Runden. Physik mit Reibung, Drall und Stößen, berechnete Holzklänge. Auch: Knipsbrett, Flick-Spiel, Mehrspieler, Brettspiel.">
+<title>Cozy Crokinole</title>
+<meta name="claude:search" content="Cozy Crokinole: Crokinole auf einem 3D-Holzbrett bei Kerzenlicht, mit echtem Schnipsen per Wisch. Zu zweit auf zwei Handys in Echtzeit (jeder sieht die Schüsse des anderen live), zu zweit an einem Handy oder Tablet, das flach zwischen beiden liegt oder weitergereicht wird, oder allein üben. Volle Regeln: 8 Steine je Runde, gültiger Schuss, 20er-Loch, Wertung über 4 Runden. Physik mit Reibung, Drall und Stößen, berechnete Holzklänge. Auch: Knipsbrett, Flick-Spiel, Mehrspieler, Brettspiel.">
 <script type="importmap">{"imports":{"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js":"./three.module.min.js"}}</script>
 <!-- Alle Teile auf einmal holen statt eines nach dem anderen. Die Zuordnung (importmap) muss davor stehen. -->
 <link rel="modulepreload" href="three.module.min.js">
@@ -780,7 +780,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 <div id="hint"></div>
 
 <div id="menu" class="ov open"><button type="button" id="mNameK" aria-label="Deinen Namen ändern"><span id="mName"></span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20l1-4.5L16.5 4 20 7.5 8.5 19z"/></svg></button><div class="mWrap">
-  <h1><img src="ui/logo.webp" alt="Crokinole" width="760" height="467"></h1>
+  <h1><img src="ui/logo.webp" alt="Cozy Crokinole" width="760" height="467"></h1>
   <div id="mBuehne">
     <button type="button" class="mPfeil" id="mVor" aria-label="Vorige Figur"><svg viewBox="0 0 30 38"><path class="r" d="M21 6 8 19l13 13"/><path class="v" d="M21 6 8 19l13 13"/></svg></button><button type="button" class="mPfeil" id="mNach" aria-label="Nächste Figur"><svg viewBox="0 0 30 38"><path class="r" d="M9 6l13 13L9 32"/><path class="v" d="M9 6l13 13L9 32"/></svg></button>
     <div id="mFigurZeile"><b id="nFigur" aria-live="polite"></b>
@@ -887,7 +887,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 </div></div>
 <div id="appInfo" class="ov"><div class="card">
   <h2>Als App installieren</h2>
-  <p>Dann startet Crokinole wie jede andere App, ohne Browserleiste. Neue Versionen kommen von selbst.</p>
+  <p>Dann startet Cozy Crokinole wie jede andere App, ohne Browserleiste. Neue Versionen kommen von selbst.</p>
   <ol data-g="ios"><li>In Safari unten oder oben auf das <b>Teilen-Zeichen</b> tippen (Kästchen mit Pfeil nach oben).</li><li><b>„Zum Home-Bildschirm“</b> wählen.</li><li>„Als Web-App öffnen“ eingeschaltet lassen und <b>„Hinzufügen“</b> tippen.</li></ol>
   <p class="mute" data-g="ios">Öffnet sich das Spiel in WhatsApp oder einer anderen App, dort erst „In Safari öffnen“ wählen. Kennt die App deinen Mitspieler noch nicht, gib einmal den Code vom anderen Gerät ein.</p>
   <ol data-g="samsung"><li>Auf die <b>drei Striche</b> tippen (unten oder oben rechts).</li><li><b>„Seite hinzufügen zu“</b> wählen.</li><li><b>„Startbildschirm“</b> tippen und bestätigen.</li></ol>
