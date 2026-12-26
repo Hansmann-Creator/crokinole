@@ -121,5 +121,28 @@ export function baueAuswahl(W) {
     for (const a of [-1, 1]) for (const b of [-1, 1]) { const s = netz(new THREE.SphereGeometry(0.62, 14, 8, 0, 7, 0, Math.PI / 2), messing, a * (w / 2 - 1.75), 2.78, b * (h / 2 - 1.75)); s.scale.y = 0.6; L.push(s); }
     return ding(f, [o, ...L], (q, text, unter) => { holzGrund(q, '#ab211b', '#861611'); q.x.strokeStyle = '#ffe2ae'; q.x.lineWidth = 0.22; q.x.beginPath(); q.x.roundRect(0.85, 0.85, w - 1.7, h - 1.7, 1.4); q.x.stroke(); schreibe(q.x, text, w / 2, h * 0.38, 4.5, '#fff6e2', w - 7, RUND); schreibe(q.x, unter, w / 2, h * 0.72, 2.15, '#ffe9c4', w - 6, RUND); });
   }
-  return { platz, lebkuchen, artSchild, schild };
+
+  /* ---------- der Aufsteller „Neue Partie“ auf dem Startbild: rotes Holzschild zwischen zwei Zuckerstangen, oben Tannengrün mit Lichtern ---------- */
+  function aufsteller(w = 24, h = 9.6) {
+    const bogen = 2.1, oben = (x) => h / 2 + bogen * (1 - (2 * x / w) ** 2) - bogen / 2, form = new THREE.Shape(), a = w / 2, b = h / 2 + bogen / 2, r = 1.2; form.moveTo(-a + r, -b); form.lineTo(a - r, -b); form.quadraticCurveTo(a, -b, a, -b + r); for (let i = 0; i <= 24; i++) { const x = a - w * i / 24; form.lineTo(x, oben(x)); } form.lineTo(-a, -b + r); form.quadraticCurveTo(-a, -b, -a + r, -b);
+    const H = h + bogen, f = flaeche(w, H, 40), g = new THREE.Group(), gold = matt({ color: '#e2ad4a', roughness: 0.55, metalness: 0.25 }), tafel = netz(platte(form, w, H, 1.7, 0.35), matt({ map: f.t }));
+    const leiste = (rand) => { const L = [V(-a + rand, -b + rand, 1.7), V(a - rand, -b + rand, 1.7)]; for (let i = 0; i <= 16; i++) { const x = (a - rand) * (1 - i / 8); L.push(V(x, oben(x) - rand, 1.7)); } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(L, true, 'catmullrom', 0.05), 120, 0.17, 6, true); };
+    g.add(tafel, netz(leiste(0.85), gold));
+    /* Zuckerstangen: die Streifen laufen schräg um das Rohr */
+    const zf = flaeche(8, 8, 16); { const { x } = zf; x.fillStyle = '#fff3df'; x.fillRect(0, 0, 8, 8); x.fillStyle = '#c9241c'; for (let i = -1; i < 2; i++) { x.beginPath(); x.moveTo(i * 8, 0); x.lineTo(i * 8 + 4, 0); x.lineTo(i * 8 + 12, 8); x.lineTo(i * 8 + 8, 8); x.fill(); } zf.t.wrapS = zf.t.wrapT = THREE.RepeatWrapping; zf.t.repeat.set(9, 1); }
+    const zucker = matt({ map: zf.t, roughness: 0.75 });
+    for (const s of [-1, 1]) { const x = s * (a + 0.55), y = b + 0.6, L = [V(x, -b - 1.1, 0.8), V(x, 0, 0.8), V(x, y, 0.8)]; for (let i = 1; i <= 6; i++) { const q = i / 6 * Math.PI; L.push(V(x + s * 1.35 * (1 - Math.cos(q)), y + 1.35 * Math.sin(q), 0.8)); } L.push(V(x + s * 2.7, y - 0.8, 0.8)); g.add(netz(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(L), 48, 0.72, 10), zucker), netz(new THREE.SphereGeometry(0.72, 10, 8), zucker, x + s * 2.7, y - 0.8, 0.8)); }
+    /* Tannengrün: viele kurze Nadeln quer zum Bogen, dazwischen Beeren und Lichter */
+    const n = 520, nadel = new THREE.InstancedMesh(new THREE.ConeGeometry(0.13, 1.9, 4), matt({ color: '#ffffff', roughness: 1 }), n), m = new THREE.Matrix4(), Q = new THREE.Quaternion(), hoch = V(0, 1, 0), eins = V(1, 1, 1), farbe = new THREE.Color();
+    for (let i = 0; i < n; i++) { const x = (i / (n - 1) * 2 - 1) * (a - 0.3), q = i * 2.399, d = V(0.75 * (i % 2 ? 1 : -1) * Math.sign(x || 1), 0.55 * Math.sin(q) + 0.12, 0.8 * Math.cos(q)).normalize(); m.compose(V(x, oben(x) + 0.15, 0.95).addScaledVector(d, 0.8), Q.setFromUnitVectors(hoch, d), eins); nadel.setMatrixAt(i, m); nadel.setColorAt(i, farbe.set(['#2f6b36', '#24552c', '#3f7d3d', '#1f4a29'][i * 7 % 4])); }
+    const beeren = new THREE.InstancedMesh(new THREE.SphereGeometry(0.5, 12, 9), matt({ color: '#d8261c', roughness: 0.6 }), 12), licht = new THREE.InstancedMesh(new THREE.SphereGeometry(0.42, 10, 8), birneM, 10);
+    for (let i = 0; i < 12; i++) { const s = i < 6 ? -1 : 1, x = s * (3.4 + (i % 6 >> 1) * 3.1 + (i % 2) * 0.75); beeren.setMatrixAt(i, m.makeTranslation(x, oben(x) + (i % 2 ? 0.75 : 0.2), 2)); }
+    for (let i = 0; i < 10; i++) { const x = (i < 5 ? -1 : 1) * (2.3 + (i % 5) * 2.15); licht.setMatrixAt(i, m.makeTranslation(x, oben(x) + (i % 2 ? -0.35 : 0.95), 2.15)); }
+    const zacke = new THREE.Shape(); for (let i = 0; i < 10; i++) { const q = Math.PI / 2 + i * Math.PI / 5, l = i % 2 ? 0.95 : 2.1; zacke[i ? 'lineTo' : 'moveTo'](Math.cos(q) * l, Math.sin(q) * l); } zacke.closePath();
+    g.add(nadel, beeren, licht, netz(platte(zacke, 4, 4, 0.9, 0.22), matt({ color: '#f0bd4c', roughness: 0.6 }), 0, oben(0) + 0.7, 1.7));
+    const neige = -0.3; g.rotation.x = neige; g.position.y = (b + 1.6) * Math.cos(neige) + 0.2;
+    const fuss = [-1, 1].map((s) => netz(new THREE.BoxGeometry(3, 1.5, 6), klotz, s * (a - 3.4), 0.75, 0.4)), q = ding(f, [g, ...fuss], (t, text) => { holzGrund(t, '#b9251d', '#8c1712'); schreibe(t.x, text, w / 2, H * 0.56, 5.3, '#5a0d08', w - 3.4, RUND); schreibe(t.x, text, w / 2, H * 0.56 - 0.16, 5.3, '#ffe9bd', w - 3.4, RUND); });
+    licht.castShadow = false; return q;
+  }
+  return { platz, lebkuchen, artSchild, schild, aufsteller };
 }

@@ -589,7 +589,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 #mFigurZeile{position:absolute;transform:translate(-50%,-50%) rotate(-1deg);padding:1px 16px 3px;background:var(--papier);border-radius:3px;box-shadow:0 1px 0 #cdb98f,0 4px 9px rgba(20,8,2,.5);pointer-events:none}
 .mUnten button,[data-b=neu]>button:not(.mZu),#mModus [data-m]{position:absolute;margin:0;padding:0;border:0;background:none;opacity:0;font-size:12px;overflow:hidden}
 .mUnten button:focus-visible,[data-b=neu]>button:not(.mZu):focus-visible,#mModus [data-m]:focus-visible{opacity:1;color:transparent;outline:3px solid #ffc93f;border-radius:10px}:is(.mUnten,[data-b=neu]) button:focus-visible>*{visibility:hidden}
-#menu:has(.mBlatt:not([hidden])) :is(#mFigurZeile,.mPfeil,.mUnten,#mNameK){visibility:hidden}#menu:has([data-b=neu]:not([hidden])) h1{visibility:hidden}
+#mResume,#mRuf{z-index:1}#menu:has(.mBlatt:not([hidden])) :is(#mFigurZeile,.mPfeil,.mUnten,#mNameK){visibility:hidden}#menu:has([data-b=neu]:not([hidden])) h1{visibility:hidden}
 #nFigur{display:block;font:400 calc(24px*var(--g,1))/1.15 var(--hand);color:#3a2413;white-space:nowrap}
 #mFigur{position:absolute;left:50%;top:0;width:0;height:0;overflow:hidden}#mFigur button{width:20px;height:20px;padding:0;border:0}
 /* die Steine liegen in einer Leiste aus Ahorn, die Wahl in einer Mulde */
@@ -789,7 +789,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
   <div class="mUnten">
     <button class="mTaste haupt" id="mRuf" hidden><b>Mitspielen</b><small id="mRufSub"></small></button>
     <button class="mTaste haupt" id="mResume" hidden><b>Weiterspielen</b><small id="mResumeSub"></small></button>
-    <button class="mTaste haupt" id="mNeu" aria-haspopup="dialog"><b id="mNeuText">Spielen</b></button>
+    <button class="mTaste haupt" id="mNeu" aria-haspopup="dialog"><b>Neue Partie</b></button>
     <div class="mLeise"><button type="button" id="mStein" aria-haspopup="dialog"><img id="mSteinBild" src="ui/stein0.webp" alt="">Brett &amp; Steine</button><button type="button" id="mMehr" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Mehr</button></div>
   </div>
 </div>

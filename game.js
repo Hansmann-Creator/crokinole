@@ -1705,7 +1705,7 @@ const lokal = {
   }
 };
 const resumeUi = () => {                       // which match goes on: after a reload that may be an older one on this device alone, not the last one with the other phone
-  const st = M ? null : lokal.da(), an = M ? M.mode === 'online' : false; $('mResume').hidden = !M && !st; $('mNeuText').textContent = M || st ? 'Neue Partie' : 'Spielen';
+  const st = M ? null : lokal.da(), an = M ? M.mode === 'online' : false; $('mResume').hidden = !M && !st;
   if (M || st) $('mResumeSub').textContent = an ? 'auf zwei Geräten' : (M || st).ki ? 'gegen den Computer' : (M || st).geteilt ? 'Geteilt, an diesem Gerät' : (M || st).tisch ? 'Am Tisch, an diesem Gerät' : 'Im Wechsel, an diesem Gerät';
 };
 let auftaktT = -1e9;                             // not again when the same match is merely loaded a second time
