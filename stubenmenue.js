@@ -194,7 +194,7 @@ function takt(dt) {
   if (zeigNeu && um > 0.5) { for (const [id, q] of ORTEN) if (q.g.visible) lege($(id), q); for (const n in marken) lege(markenKnopf[n], marken[n]); if (W > H) ort('mInfo', 101, TY + 9, gegner === 'mDa' ? -17.5 : -15); else ort('mInfo', 26.5, TY, gegner === 'mDa' ? 36.5 : 42); }
 }
 for (const b of Object.values(markenKnopf)) b.addEventListener('click', () => S.dirty());
-if (D.fonts && D.fonts.load) Promise.all(['20px "Patrick Hand"', '600 20px Fredoka'].map((f) => D.fonts.load(f, 'Rü0'))).then(() => { schrift = 1; }, () => {});
-window.__menue = { takt, waehle, stand: () => ({ gegner, art, um, k }) };
+if (D.fonts && D.fonts.load) Promise.all(['20px "Patrick Hand"', '600 20px Fredoka'].map((f) => D.fonts.load(f, 'Rü0'))).then(() => { schrift = 1; }, () => { schrift = schrift || 1; });
+window.__menue = { schrift: () => !!schrift, takt, waehle, stand: () => ({ gegner, art, um, k }) };
 /* In den Tests läuft die Uhr nur auf Zuruf: Hier kommt das Menü sofort zur Ruhe, damit die Knöpfe an ihrem Platz liegen */
 if (window.__CROK_TEST) { const ruhe = () => { if (!offen('menu') || window.__CROK_UHR) return; for (let i = 0; i < 5; i++) takt(0.4); S.placeCamera(); S.cam.updateMatrixWorld(); takt(0); }; setInterval(ruhe, 150); D.addEventListener('click', ruhe); }

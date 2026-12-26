@@ -84,6 +84,7 @@ const regt = (i) => (gibt(i) ? geste(i) : EMO[i] ? [EMO[i], DAUER[i]] : null);  
 function eigenes(i, s = S.seat()) { const g = regt(i), q = g && leihe(s); return !!q && eigen.zeige(q[0], g[0], g[1], s, q[2], q[1]); }
 /* Im Menü schon holen, was beim Blättern als Nächstes kommt */
 function nachbarn() { const L = Object.keys(NAMEN), i = L.indexOf(wahl()); lade(L[i]).then(() => Promise.all([lade(L[(i + 1) % L.length]), lade(L[(i + L.length - 1) % L.length])])).catch(() => {}); }
+const nachbarnDa = () => { const L = Object.keys(NAMEN), i = L.indexOf(wahl()); return [L[(i + 1) % L.length], L[(i + L.length - 1) % L.length]].every(bereit); };      // für den Ladebildschirm
 function zeige(m, sek, stark = 1) { if (!akt) return; if (akt.mood === m) akt.setMood('ruhig'); akt.setMood(m, stark); bis = performance.now() + sek * 1000; }
 
 /* So groß wie möglich, aber der Scheitel samt Ohren, Geweih oder Mütze bleibt unter der Leiste am oberen Rand (S.view.oben).
@@ -362,7 +363,7 @@ window.__sitz = {
   /* High Five: die eigene Hand, wie man sie selbst sieht; trifft um treffer (performance.now) auf den Ort, den ziel nennt */
   eigeneHand(treffer, ziel) { const s = S.seat(), q = leihe(s); return !!q && eigen.hand(q[0], treffer, ziel, s, q[1]); },
   streichel, streichelt: (s) => !!pet[s],
-  eigenes, eigen, buehne, werIst, fuerBlick, emoVon, meine,
+  nachbarn, nachbarnDa, eigenes, eigen, buehne, werIst, fuerBlick, emoVon, meine,
   /* Für die Sprechblase: wessen Spruch, und wo auf dem Bildschirm der Kopf gegenüber gerade ist (null: nicht zu sehen) */
   werDrueben: () => { const m = S.M(); return m && m.mode === 'online' && gegner ? gegner : wer || wahl(); },
   kopfBild() {

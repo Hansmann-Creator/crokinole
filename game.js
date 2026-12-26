@@ -2665,7 +2665,7 @@ function render() {
   seitSchatten++;
   if (shadowFrames > 0 || (figurSoll && seitSchatten >= figurSoll)) { if (shadowFrames > 0) shadowFrames--; figurSoll = seitSchatten = 0; if (geteilt) schattenAlt.fill(true); else renderer.shadowMap.needsUpdate = true; }
   seite();
-  for (let i = 0; i < 3; i++) ofen.schritt();
+  for (let i = 0; i < (window.__laden ? 8 : 3); i++) ofen.schritt();      // behind the loading screen (index.html) nobody sees it stutter
   stube.pxH.value = renderer.domElement.height / 2 * cam.projectionMatrix.elements[5];
   if (!window.__auftritt || !window.__auftritt.voll()) nach.zeichne(scene, cam, frameDt, replay ? replay.ms.map((q) => q[1]) : meshes.values(), geteilt ? haelften : null); if (window.__sitz) window.__sitz.eigen.zeichne(); drawFx(frameDt);
 }
@@ -2679,7 +2679,7 @@ const STUFE = 'crokinole.bildstufe', stufeKey = () => LEITER.length + ':' + Math
 const stufeAlt = (() => { try { const [k, i] = JSON.parse(localStorage.getItem(STUFE)); return k === stufeKey() && Number.isInteger(i) && i >= 0 && i < LEITER.length ? i : -1; } catch (e) { return -1; } })(); let stufeDa = stufeAlt;
 const pace = tempo(LEITER, ([d, q, g]) => { nach.stufe = q; nach.glatt = !!g; setDpr(d); }, () => G.phase !== 'moving' && !replay, stufeAlt, (i) => { if (i === stufeDa || settings.grafik !== 'auto') return; stufeDa = i; try { localStorage.setItem(STUFE, JSON.stringify([stufeKey(), i])); } catch (e) { /* found again next time */ } });
 function watchPace(raw) {
-  if (settings.spar || raw > 0.25 || !ofen.fertig() || (window.__sitz && window.__sitz.eigen.laeuft())) return;      // thirty pictures a second are wanted, the page was in the background, the light is still being worked out, or for two seconds there is a second figure to draw
+  if (window.__laden || settings.spar || raw > 0.25 || !ofen.fertig() || (window.__sitz && window.__sitz.eigen.laeuft())) return;      // thirty pictures a second are wanted, the page was in the background, the light is still being worked out, or for two seconds there is a second figure to draw
   pace.miss(raw);
 }
 /* What one chooses under „Mehr“, „Grafik“, kept on this device only. Automatic: every rung of the ladder. „Schön“ stays on the best even if
@@ -2719,7 +2719,7 @@ function frame(now) {
   const raw = (now - lastT) / 1000 || 0.016, dt = Math.min(0.05, raw);
   lastT = now; frameDt = dt; if (!ruhe) watchPace(raw);
   sicher(() => tick(dt, Math.max(dt, Math.min(0.16, raw)))); sicher(figurSchritt, now); sicher(Ruf.takt);
-  if (!glWeg && uebersetzt) sicher(render);
+  if (!glWeg && uebersetzt && window.__laden !== 'schuss') sicher(render);
 }
 /* The phone may take the graphics memory away from a page in the background. The library sets itself up again afterwards;
    what was drawn once and kept (light on the table, mirror pictures) has to be worked out anew here. If nothing comes
@@ -2759,7 +2759,7 @@ function start() {
 const hot = window.claude && window.claude.hot;
 if (hot && hot.ready) hot.ready(start); else start();
 
-window.__szene = { placeCamera, los: (k) => LOS[k](), partner: () => (net.link && rooms.list[0] ? { name: nameRein(rooms.list[0].name) || 'Mitspieler', fig: rooms.list[0].fig } : null), BRETTER, legeBrett, THREE, scene, cam, renderer, stube, nach, pace, ofen, TABLE_Y, RAIL_TOP, R_OUT, discGeo, discMat, shadowGeo, shadowMat, G, cs, view, M: () => M, world: () => world, dirty: () => { shadowFrames = 20; }, figurRegt: (n) => { figurSoll = figurSoll ? Math.min(figurSoll, n) : n; },
+window.__szene = { startklar: () => uebersetzt && !glWeg && ofen.fertig(), placeCamera, los: (k) => LOS[k](), partner: () => (net.link && rooms.list[0] ? { name: nameRein(rooms.list[0].name) || 'Mitspieler', fig: rooms.list[0].fig } : null), BRETTER, legeBrett, THREE, scene, cam, renderer, stube, nach, pace, ofen, TABLE_Y, RAIL_TOP, R_OUT, discGeo, discMat, shadowGeo, shadowMat, G, cs, view, M: () => M, world: () => world, dirty: () => { shadowFrames = 20; }, figurRegt: (n) => { figurSoll = figurSoll ? Math.min(figurSoll, n) : n; },
   sg, C, settings, saveSettings, farben: discHud, STEINE, steinMat, replay: () => replay,
   tisch: () => tisch, geteilt: () => geteilt, teile(an) { if (!M || !M.tisch) return; M.geteilt = an; if (M.phase === 'play' && G.phase !== 'moving') lokal.merke(); tischPruefe(); }, vonSeite, tischLuft, platz, drehung, TI, setMode, ptr, askReplay, canReplay, tischOk, lobbyUi, EMO, EMO_NAME, EMO_PAUSE, UMZCH, snd, buzz, keepAwake,
   katze: { da: () => !!kz && !kz.p && !replay, streichle: (s) => streichle(false, s), hoert: (s) => katzbild.hoert(katzeSieht(s)), bild: () => katzbild }, K, Modi, ansage: { banner, toast, cue }, net, toScreen, resetView, nameOf, lokalName, seat: () => seat, hist: () => hist,
