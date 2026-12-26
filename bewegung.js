@@ -159,10 +159,10 @@ export function belebe(THREE, o) {
 
   /* Der Griff: Daumen auf der einen, Mittel- und Zeigefinger auf der anderen Seite um den Rand des Steins. Und die Feder: die Kuppe des Zeigefingers klemmt hinter dem Daumen. */
   let PACK = null;
-  if (!G.hieb && !G.beide && fi === 3) {
+  if (o.packt || (!G.hieb && !G.beide && fi === 3)) {      // packt: eine Hand mit richtigen Fingern, die auch dann zugreift, wenn sie später als Pranke schlägt
     const H = arme[0].hand, dt4 = H.dicke[4], g = HAND.greift = HAND.greift.map((q) => q.slice()), R = 1.6 / 0.92 / HK, w = G.neig[0] - 0.14, ob = V(0, Math.cos(w), Math.sin(-w)), vorn = V(0, -Math.sin(-w), Math.cos(w)), M = V(1.5, -3.9, 6.6), P = V(0, 0, 0);
     const rand = (win, r) => P.copy(M).addScaledVector(vorn, Math.cos(win) * (R + r)).addScaledVector(SP0.set(1, 0, 0), Math.sin(win) * (R + r)).addScaledVector(ob, 0.15); g[3] = H.loese(g[3], 3, rand(0.55, H.dicke[3] * 0.75)); g[2] = H.loese(g[2], 2, rand(-0.35, H.dicke[2] * 0.75)); g[4] = H.loese(g[4], 4, rand(2.75, dt4 * 0.75)); PACK = M;
-    for (const n of ['lauert', 'spannt']) { const h = HAND[n] = HAND[n].map((q) => q.slice()), a = H.endeVon(3, h[3], P), r = (H.dicke[3] + dt4) * (n === 'spannt' ? 0.74 : 0.95); P.y += Math.cos(a) * r; P.z += Math.sin(a) * r; P.x += 0.25; h[4] = H.loese(h[4], 4, P); }
+    if (!G.hieb && !G.beide && fi === 3) for (const n of ['lauert', 'spannt']) { const h = HAND[n] = HAND[n].map((q) => q.slice()), a = H.endeVon(3, h[3], P), r = (H.dicke[3] + dt4) * (n === 'spannt' ? 0.74 : 0.95); P.y += Math.cos(a) * r; P.z += Math.sin(a) * r; P.x += 0.25; h[4] = H.loese(h[4], 4, P); }
   }
 
   /* ---------- Hand auf dem Fell der Katze ----------
@@ -201,7 +201,7 @@ export function belebe(THREE, o) {
   }
 
   /* ---------- Finger ---------- */
-  const DQ = new THREE.Quaternion(), LQ = new THREE.Quaternion(), DI2 = V(0, 0, 0), WEG2 = V(0, 0, 0);
+  const DQ = new THREE.Quaternion(), LQ = new THREE.Quaternion(), DI2 = V(0, 0, 0), WEG2 = V(0, 0, 0), WEG2V = V(0, 0, 0), WEG3 = V(0, 0, 0);
   function fingerzug(a, h, da, liegt, fell, rf, t, T) {
     /* Schwung der Hand in ihrem eigenen Raum: die Finger bleiben ein wenig zurück */
     if (dt > 0) { LQ.copy(a.q).invert(); DI.copy(a.p).add(a.d).sub(a.vor).divideScalar(dt).clampLength(0, 90).applyQuaternion(LQ); a.lv.lerp(DI, nah(20)); } a.vor.copy(a.p).add(a.d);
@@ -241,13 +241,16 @@ export function belebe(THREE, o) {
   }
   /* fest: die Hand am Stein bleibt, wo sie ist (-1, 1, 0: keine) */
   function trenne(fest) {
-    const [A, B] = arme; A.teil = fest === A.s ? 0 : fest ? -1 : -0.5; B.teil = fest === B.s ? 0 : fest ? -1 : -0.5; REL.set(0, 0, 0); let neu = false;
+    const [A, B] = arme; A.teil = fest === A.s ? 0 : fest ? -1 : -0.5; B.teil = fest === B.s ? 0 : fest ? -1 : -0.5; let neu = false;
+    if (sofort || !beruehrt && WEG3.lengthSq() < 1e-4) REL.set(0, 0, 0); else REL.copy(WEG3).multiplyScalar(Math.exp(-dt * 7));      // vom letzten Ausweichen aus weitersuchen: sonst springen die Hände zwischen zwei gleich guten Seiten hin und her
     if (P0.copy(A.p).sub(B.p).length() < 27 * HK) {
       const n = kapseln(A, KAP[0]), m = kapseln(B, KAP[1]); for (let k = 0; k < 6; k++) { let t0 = 0.015; for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const X = KAP[0][i], Y = KAP[1][j], l = abstand(X, Y, P1), d = X.r + Y.r - l; if (d > t0) { t0 = d; if (l > 0.05) RN.copy(P1).divideScalar(l); else RN.set(-1, 0, 0); } } if (t0 <= 0.015) break; REL.addScaledVector(RN, t0); neu = true; }
     }
     if (neu && !beruehrt && dt > 0) { const v = Math.min(14, Math.abs(A.lv.y) * 0.12 + Math.abs(B.lv.y) * 0.12); if (v > 2.5) { A.hand.stoss(v); B.hand.stoss(v); } } beruehrt = neu;
-    /* teil und s zusammen geben die Richtung: A (links) geht mit REL, B dagegen */
-    if (sofort) WEG2.copy(REL); else if (REL.lengthSq() > WEG2.lengthSq()) WEG2.lerp(REL, nah(60)); else WEG2.lerp(REL, nah(14));
+    REL.clampLength(0, 16 * HK); WEG3.copy(REL);
+    /* teil und s zusammen geben die Richtung: A (links) geht mit REL, B dagegen. Eine Feder ohne Nachschwingen, damit auch ein plötzliches Ausweichen fliesst. */
+    if (sofort) { WEG2.copy(REL); WEG2V.set(0, 0, 0); return; }
+    const n = Math.max(1, Math.ceil(dt / 0.006)), h = dt / n, f = 30; for (let i = 0; i < n; i++) { WEG2V.multiplyScalar(1 / (1 + 2 * f * h)).addScaledVector(DI.copy(REL).sub(WEG2), f * f * h / (1 + 2 * f * h)); WEG2.addScaledVector(WEG2V, h); }
   }
 
   function update(t, blick, jetzt) {                                 // t in Sekunden, blick: Punkt in Weltkoordinaten
@@ -312,7 +315,7 @@ export function belebe(THREE, o) {
         a.pol.lerp(ZPOL, nah(8)); fingerzug(a, h, da, liegt, fell, da ? rf : Math.max(9, af * 1.2), t, T);
       }
       // unterwegs über Bande und Kranz heben, nicht hindurch
-      if (!sofort && a.p.z > 16 && a.p.z < 34 && !fell && !(da && a.p.distanceToSquared(ZP) < 9)) a.p.y = Math.max(a.p.y, 8.5); if (a.p.z > 2 && !ich) a.p.y = Math.max(a.p.y, W.auflage ?? 1.6);
+      if (!sofort && a.p.z > 15 && a.p.z < 36 && !fell) a.p.y = Math.max(a.p.y, 8.5 * sanft(15, 20, a.p.z) * (1 - sanft(32, 36, a.p.z)) * (da ? sanft(2.5, 4.5, a.p.distanceTo(ZP)) : 1)); if (a.p.z > 2 && !ich) a.p.y = Math.max(a.p.y, W.auflage ?? 1.6);
     }
     reck = Math.max(0, Math.min(greif && greif.art === 'streichelt' ? 46 : W.reckMax || 24, reck + (greif ? Math.max(-6, fehlt) * (sofort ? 1.2 : dt * 7) : -reck * nah(5)))); if (greif && fehlt < -1) reck = Math.max(0, reck);
     for (const a of arme) a.p.add(a.d); if (!ich) trenne(greif ? seite : 0);

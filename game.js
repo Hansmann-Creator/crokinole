@@ -2644,13 +2644,16 @@ function tick(dt, echt = dt) {                  // echt: what the clock says has
 /* Split screen: which part of the picture belongs to whom (as parts of the whole, from the bottom left), and how to set the scene for it.
    The player whose turn it is comes last: the camera then stays with them. */
 const haelften = { liste: () => [1 - TI.seite, TI.seite], teil: (s) => ({ 0: [0, 0, 1, 0.5], 90: [0, 0, 0.5, 1], 180: [0, 0.5, 1, 0.5], 270: [0.5, 0, 0.5, 1] })[drehung(s)],
-  stell(s) { tischPose(s === TI.seite ? cs : TI.ander, s); if (window.__sitz) window.__sitz.fuerBlick(s); } };
+  stell(s) { tischPose(s === TI.seite ? cs : TI.ander, s); if (window.__sitz) window.__sitz.fuerBlick(s); schattenFuer(s); } };
+/* Each half shows only the figure across from its player, so each has a shadow picture of its own: otherwise the arm of a figure nobody sees there would still throw its shadow. */
+const schattenBild = [null, null], schattenAlt = [true, true]; let schattenSeite = 0;
+function schattenFuer(s) { const q = lamp.shadow; if (s !== schattenSeite) { schattenBild[schattenSeite] = q.map; schattenSeite = s; q.map = schattenBild[s]; } if (schattenAlt[s] || !q.map) { schattenAlt[s] = false; renderer.shadowMap.needsUpdate = true; } }
 let frameDt = 0.016, lastT = 0;
 function render() {
   if (replay) schattenNeu();
   cam.updateMatrixWorld(); if (stube.sicht(cam, geteilt)) shadowFrames = Math.max(shadowFrames, 1);      // other decorations came into the picture
   seitSchatten++;
-  if (shadowFrames > 0 || (figurSoll && seitSchatten >= figurSoll)) { if (shadowFrames > 0) shadowFrames--; figurSoll = seitSchatten = 0; renderer.shadowMap.needsUpdate = true; }
+  if (shadowFrames > 0 || (figurSoll && seitSchatten >= figurSoll)) { if (shadowFrames > 0) shadowFrames--; figurSoll = seitSchatten = 0; if (geteilt) schattenAlt.fill(true); else renderer.shadowMap.needsUpdate = true; }
   seite();
   for (let i = 0; i < 3; i++) ofen.schritt();
   stube.pxH.value = renderer.domElement.height / 2 * cam.projectionMatrix.elements[5];
