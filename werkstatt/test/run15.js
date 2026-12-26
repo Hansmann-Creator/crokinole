@@ -51,7 +51,7 @@ const THREE_FILE = path.resolve(__dirname, '../vendor/node_modules/three/build/t
     if (a.phase === 'matchEnd' && b.phase === 'matchEnd') break;
     if (a.phase !== 'play' || b.phase !== 'play') {
       const open = async (p) => p.evaluate(() => document.getElementById('round').classList.contains('open'));
-      if (a.phase === b.phase && a.v === b.v && await open(pages[0]) && await open(pages[1])) { rounds++; if (rounds === 1) { await pages[1].evaluate(() => window.__crok.render()); await pages[1].screenshot({ path: path.resolve(__dirname, '../shots/m3-round.png') }); } await pages[rounds % 2].click('#roundGo'); }
+      if (a.phase === b.phase && a.v === b.v && await open(pages[0]) && await open(pages[1])) { rounds++; if (rounds === 1) { await pages[1].evaluate(() => window.__crok.render()); await pages[1].screenshot({ path: path.resolve(__dirname, '../shots/m3-round.png') }); } await pages[rounds % 2].click('#roundGo'); await pages[1 - rounds % 2].click('#roundGo'); }
       await both(pages, 20); continue;
     }
     if (!(a.aim && b.aim && a.g === 'aim' && b.g === 'aim' && a.v === b.v)) { await both(pages, 6); continue; }
@@ -87,7 +87,7 @@ const THREE_FILE = path.resolve(__dirname, '../vendor/node_modules/three/build/t
   await pages[1].evaluate(() => window.__crok.render());
   await pages[1].screenshot({ path: path.resolve(__dirname, '../shots/m4-end.png') });
   // rematch from the end screen
-  await pages[0].click('#roundGo'); for (let i = 0; i < 30; i++) { await both(pages, 6); }
+  await pages[0].click('#roundGo'); await pages[1].click('#roundGo'); for (let i = 0; i < 30; i++) { await both(pages, 6); }
   a = await info(pages[0]); b = await info(pages[1]); need(a.phase === 'play' && b.phase === 'play' && a.round === 1 && b.round === 1 && a.turn === 1 && String(a.pts) === '0,0', 'rematch starts on both phones, the other player begins');
   // the opponent leaves: the strip says so
   await pages[1].evaluate(() => window.__fake.drop()); await both(pages, 30);

@@ -90,9 +90,9 @@ function ergebnis(p, M) {
   const r = M.res, ich = p.s, er = 1 - ich, ende = M.phase === 'matchEnd', w = r.add[0] === r.add[1] ? -1 : r.add[0] > r.add[1] ? 0 : 1, gw = r.gw >= 0 ? r.gw : -1, sieger = ende ? S.Modi.sieger(M) : gw >= 0 ? gw : w;
   const titel = ende ? name(p, sieger) + ' ' + verb(p, sieger) + (M.modus === 'match' ? ' das Match!' : ' die Partie!') : gw >= 0 ? name(p, gw) + ' ' + verb(p, gw) + ' das ' + S.Modi.spielNr(M) + '. Spiel' : w < 0 ? 'Runde ' + M.round + ': unentschieden' : name(p, w) + ' ' + verb(p, w) + ' Runde ' + M.round;
   const erg = teil('div', 'tErg'); erg.append(teil('span', r.tot[ich] > r.tot[er] ? 'vorn' : '', r.tot[ich]), teil('small', '', 'zu'), teil('span', r.tot[er] > r.tot[ich] ? 'vorn' : '', r.tot[er]));
-  const wahl = teil('div', 'tWahl'); if (ende) wahl.append(knopf('Zum Menü', () => $('roundMenu').click())); wahl.append(knopf(S.Modi.knopf(M), S.nextRound, 'haupt'));
+  const wahl = teil('div', 'tWahl'); if (ende) wahl.append(knopf('Zum Menü', () => $('roundMenu').click())); const ok = S.TI.ok, los = knopf(ok[ich] ? 'Warte auf ' + S.nameOf(er) : S.Modi.knopf(M), () => S.tischOk(ich), 'haupt'); los.disabled = ok[ich]; wahl.append(los);      // weiter geht es, wenn beide Enden zugestimmt haben
   const stand = M.modus === 'match' ? ' Zähler ' + M.pts[ich] + ' : ' + M.pts[er] + '.' : '';
-  return [teil('h3', sieger < 0 ? '' : sieger === ich ? 'i' : 'e', titel), erg, teil('p', '', S.Modi.ergebnis(gedreht(M, ich), (s) => name(p, s ? er : ich)) + (ende || gw >= 0 ? '' : stand)), wahl];
+  return [teil('h3', sieger < 0 ? '' : sieger === ich ? 'i' : 'e', titel), erg, teil('p', '', S.Modi.ergebnis(gedreht(M, ich), (s) => name(p, s ? er : ich)) + (ende || gw >= 0 ? '' : stand) + (ok[er] && !ok[ich] ? ' ' + S.nameOf(er) + ' ist bereit.' : '')), wahl];
 }
 /* Dieselbe Partie, vom Platz ich aus erzählt: das Eigene zuerst */
 function gedreht(M, ich) { if (!ich) return M; const k = (a) => [a[1], a[0]]; return { ...M, pts: k(M.pts), games: k(M.games), res: { ...M.res, add: k(M.res.add), tot: k(M.res.tot), gw: M.res.gw >= 0 ? 1 - M.res.gw : -1 } }; }
@@ -105,7 +105,7 @@ function pause(p) {
 function male(p, M, brett) {
   const { q } = p, ich = p.s, er = 1 - ich, play = M.phase === 'play', dran = play && M.turn === ich, ende = S.TI.ende && !!M.res, blatt = p.offen === 'pause' ? 'pause' : ende ? 'ende' : '', frei = !S.replay();
   const jetzt = [0, 1].map((s) => (play || !M.res ? brett[s] + 20 * M.tw[s] : M.res.tot[s])), satt = performance.now() - p.emoAt < S.EMO_PAUSE;
-  const an = S.Modi.anzeige(gedrehtStand(M, ich)), klein = an.mitte, k = JSON.stringify([jetzt, M.left, M.turn, M.phase, M.v, klein, p.offen, blatt, frei, S.G.mode, satt, S.canReplay(), S.geteilt(), S.G.phase === 'moving', figur(0), ende, S.nameOf(0), S.nameOf(1)]);
+  const an = S.Modi.anzeige(gedrehtStand(M, ich)), klein = an.mitte, k = JSON.stringify([jetzt, M.left, M.turn, M.phase, M.v, klein, p.offen, blatt, frei, S.G.mode, satt, S.canReplay(), S.geteilt(), S.G.phase === 'moving', figur(0), ende, S.TI.ok, S.nameOf(0), S.nameOf(1)]);
   if (k === p.key) return; const erst = p.key === ''; p.key = k;
   if (dran && !p.el.classList.contains('dran') && !erst) { p.el.classList.remove('wechsel'); void p.el.offsetWidth; p.el.classList.add('wechsel'); }
   p.el.classList.toggle('dran', dran);

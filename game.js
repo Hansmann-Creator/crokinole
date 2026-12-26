@@ -549,7 +549,7 @@ function placeCamera() {
    (vonSeite), always with the measures of the whole screen, so that toScreen, toBoard and every finger go on working in the
    coordinates of the screen. Between two such steps it belongs to the player whose turn it is. cs is that player's view,
    TI.ander the view of the one who waits; when the turn passes, the two change places. */
-const HOCH = Math.PI / 2, TI = { seite: 0, dreh: 0, fest: null, D: 125, R: 150, blick: [null, null], ende: false, ander: null, wart: null, en: 0, anker: 108, F: 500, el: 0.45, fig: true };      // ende: a round is over and its result lies at both ends
+const HOCH = Math.PI / 2, TI = { seite: 0, dreh: 0, fest: null, D: 125, R: 150, blick: [null, null], ende: false, ok: [false, false], ander: null, wart: null, en: 0, anker: 108, F: 500, el: 0.45, fig: true };      // ende: a round is over and its result lies at both ends
 const elMin = () => (geteilt ? 0.36 : tisch ? 0.45 : EL_MIN), elMax = () => (tisch ? HOCH : EL_MAX), rad = (g) => g * Math.PI / 180;
 const drehung = (s) => (TI.dreh + 180 * s) % 360;                 // for the player s, degrees clockwise on the screen
 const platz = () => (tisch ? TI.seite : seat);                    // from which end the camera looks
@@ -1394,11 +1394,24 @@ function showRound() {
       b.textContent = nameOf(s) + ': ' + (parts.length ? parts.join(' + ') + ' = ' + r.tot[s] : '0');
       row.className = 'i' + s; row.append(b); calc.append(row);
     } }
-  $('roundGo').querySelector('b').textContent = Modi.knopf(M);
-  $('roundMenu').hidden = !end;
+  TI.ok = [false, false]; rundeUi();
   if (M.tisch) { TI.ende = true; closeOv(); } else openOv('round');          // at the table each player has the result at their own end (tisch.js)
   scoreHud();
   if (end) { snd.twenty(3); confettiFrom(0, 0, 60); }
+}
+/* The next round begins once both have seen the result and said so: on two phones each on their own, at the table each at
+   their own end (tisch.js). Passing one device back and forth, or against the computer, one tap is enough. */
+function weiter() { if (M && M.mode === 'online') net.bestaetige(); else nextRound(); }
+function tischOk(s) { if (!M || M.phase === 'play' || !TI.ende) return; TI.ok[s] = true; if (TI.ok[0] && TI.ok[1]) nextRound(); }
+function rundeUi() {                           // the button and the line above it: who is ready, who is waited for
+  if (!M || M.phase === 'play' || !M.res) return;
+  const an = M.mode === 'online', ich = an && net.okIch(), er = an && net.okEr(), weg = an && !net.opp, b = $('roundGo'), w = $('roundWart');
+  const t = ich ? 'Warte auf ' + gegner() : Modi.knopf(M), satz = weg ? gegner() + ' ist nicht verbunden.' + (ich ? ' Sobald das Gerät zurück ist, geht es weiter.' : '') : er && !ich ? gegner() + ' ist bereit' : '';
+  if (b.firstElementChild.textContent !== t) b.firstElementChild.textContent = t;
+  if (b.disabled !== ich) b.disabled = ich;
+  if (w.hidden === an) w.hidden = !an;
+  if (w.textContent !== satz) w.textContent = satz;
+  $('roundMenu').hidden = !(M.phase === 'matchEnd' || weg);
 }
 function nextRound() {
   if (!M || M.phase === 'play') return;
@@ -1660,7 +1673,7 @@ function codeFrom(text) {
 }
 const modusSatz = () => 'Modus „' + Modi.MODI[M.modus].name + '“: ' + Modi.MODI[M.modus].kurz;
 const net = {
-  room: null, status: 'off', on: false, cid: '', peers: [], others: [], opp: null, oppAim: 0, pending: null, pendT: 0, since: 0, acc: 0, dev: 0, holt: null, hol: null, fresh: true, waiting: false, link: false, code: '', invited: false, gast: false, oppName: '',
+  room: null, status: 'off', on: false, cid: '', peers: [], others: [], opp: null, oppAim: 0, pending: null, pendT: 0, since: 0, acc: 0, dev: 0, holt: null, hol: null, ok: null, okT: 0, fresh: true, waiting: false, link: false, code: '', invited: false, gast: false, oppName: '',
   async connect() {
     if (this.status !== 'off') return;
     this.status = 'connecting';
@@ -1686,6 +1699,19 @@ const net = {
     lobbyUi();
   },
   set(patch, eilig) { if (this.room) this.room.presence(patch, eilig).catch(() => {}); },      // eilig: at once, not with the next bundle
+  /* The end of a round, confirmed by both. What is sent names the match and its state, so a word from an earlier round never
+     counts for a later one; after a reload it is simply asked for again. The first player's phone then deals; should it be asleep,
+     the other one does after a moment. A page from before this existed cannot confirm: there one tap goes on, as it used to. */
+  okKey: () => M.id + '.' + M.v,
+  okIch() { return !!M && this.ok === this.okKey(); },
+  okEr() { return !!M && !!this.opp && this.opp.presence.ok === this.okKey(); },
+  bestaetige() { if (!M || M.phase === 'play') return; this.ok = this.okKey(); this.okT = 0; this.set({ ok: this.ok }, true); rundeUi(); this.beide(); },
+  beide() {
+    if (!M || M.mode !== 'online' || M.phase === 'play' || !this.opp || !this.okIch()) return;
+    const alt = this.opp.presence.bs !== 1; if (!alt && !this.okEr()) return;
+    if (!this.okT) this.okT = performance.now();
+    if (alt || seat === 0 || performance.now() - this.okT > 1500) nextRound();
+  },
   leitung() { return this.room && this.opp && this.room.leitung ? this.room.leitung(this.opp.peer) : null; },
   info() {                                       // in the settings: how the two phones are connected at the moment
     const l = M && M.mode === 'online' ? this.leitung() : null, el = $('netzInfo'), t = l ? 'Verbindung: ' + (l.direkt ? 'direkt von Gerät zu Gerät' : 'über Vermittler') + (l.weg === null ? '' : ', ' + Math.round(l.weg / 2) + ' ms') : '';
@@ -1696,7 +1722,7 @@ const net = {
     const an = M && M.mode === 'online' && ptr.mode === 'stroke' && ptr.id !== null && mineDisc() ? M.id + '.' + M.v : null;
     if (an !== this.hol) { this.hol = an; this.set({ hol: an }, true); }
   },
-  announce() { this.set({ on: true, cid: this.cid, fig: settings.fig || 'frida', name: nameRein(settings.name) || null, modus: settings.modus, stein: settings.stein, katze: settings.katze, gast: this.gast, st: M && M.mode === 'online' ? packState() : null, shot: null, hol: null, aim: 0 }); },
+  announce() { this.set({ on: true, bs: 1, ok: null, cid: this.cid, fig: settings.fig || 'frida', name: nameRein(settings.name) || null, modus: settings.modus, stein: settings.stein, katze: settings.katze, gast: this.gast, st: M && M.mode === 'online' ? packState() : null, shot: null, hol: null, aim: 0 }); },
   /* "two phones" chosen in the menu, or someone is waiting and this phone joins. Whoever joins is the guest (gast): the
      match is played in the mode the other one has chosen. */
   enter(gast) {
@@ -1715,7 +1741,7 @@ const net = {
     try { history.replaceState(null, '', location.href.split('#')[0] + '#spiel-' + code); } catch (e) { location.hash = 'spiel-' + code; }
     this.connect();
   },
-  leave() { this.on = false; this.opp = null; this.pending = null; this.set({ on: false, st: null, shot: null, hol: null }); },
+  leave() { this.on = false; this.ok = null; this.opp = null; this.pending = null; this.set({ on: false, st: null, shot: null, hol: null, ok: null }); },
   saved() {
     try { const s = JSON.parse(matchStore().getItem(SAVE) || 'null'); return validState(s) && Date.now() - s.t < 30 * 60000 && s.seats.includes(this.cid) ? s : null; } catch (e) { return null; }
   },
@@ -1776,6 +1802,7 @@ const net = {
     const was = this.opp;
     this.opp = others.find((p) => p.presence.cid === M.seats[1 - seat]) || others.find((p) => { const s = stOf(p); return s && s.id === M.id && s.seats[seat] === this.cid && s.seats[1 - seat] === p.presence.cid; }) || null;
     if (!!was !== !!this.opp) scoreHud();
+    rundeUi();
     if (this.opp) {
       const n = nameRein(this.opp.presence.name);
       if (n !== this.oppName) { this.oppName = n; scoreHud(); if (was && this.link) rooms.keep(this.code, this.opp.presence.fig, n); }
@@ -1793,7 +1820,7 @@ const net = {
     if (window.__sitz && G.phase === 'aim' && G.aimDisc && G.aimDisc.owner !== seat && !this.holt) { const an = pr.hol === M.id + '.' + M.v; if (an) regung = performance.now(); window.__sitz.holtVor(G.aimDisc, an); }
     if (this.holt) return;                    // the figure is drawing back for the shot: what came of it is read afterwards
     const st = stOf(o);
-    if (!st || st.id !== M.id || st.v <= M.v) return;
+    if (!st || st.id !== M.id || st.v <= M.v) return this.beide();
     if (st.seats[seat] !== this.cid) return;
     if (st.v === M.v + 1 && st.sum && st.sum.v === M.v && world.shot && world.shot.shooter !== seat) {       // the result of the shot this board is watching
       if (!this.pending) this.pendT = 0;
@@ -2403,7 +2430,7 @@ click('appBack', () => { openOv('menu'); lobbyUi(); });
 click('appGo', () => { if (install) { install.prompt(); install = null; $('appGo').hidden = true; } });
 click('lobbyBack', () => { net.leave(); resumeUi(); openOv('menu'); lobbyUi(); });
 click('passGo', () => { if (!M) return; seat = M.turn; resetView(); cs.sx = cs.sxT; cs.el = cs.elT; cs.fw = cs.fwT; closeOv(); beginTurn(); emoDrueben(); });
-click('roundGo', nextRound);
+click('roundGo', weiter);
 click('roundMenu', () => { leaveMatch(); wipeBoard(); resumeUi(); openOv('menu'); lobbyUi(); });
 click('btnView', resetView);
 click('modeBtn', () => setMode(G.mode === 'view' ? 'flick' : 'view'));
@@ -2587,7 +2614,7 @@ if (hot && hot.ready) hot.ready(start); else start();
 
 window.__szene = { THREE, scene, cam, renderer, stube, nach, ofen, TABLE_Y, RAIL_TOP, R_OUT, discGeo, discMat, shadowGeo, shadowMat, G, cs, view, M: () => M, world: () => world, dirty: () => { shadowFrames = 20; }, figurRegt: (n) => { figurSoll = figurSoll ? Math.min(figurSoll, n) : n; },
   sg, C, settings, saveSettings, farben: discHud, STEINE, steinMat, replay: () => replay,
-  tisch: () => tisch, geteilt: () => geteilt, teile(an) { if (!M || !M.tisch) return; M.geteilt = an; if (M.phase === 'play' && G.phase !== 'moving') lokal.merke(); tischPruefe(); }, vonSeite, tischLuft, platz, drehung, TI, setMode, ptr, askReplay, canReplay, nextRound, lobbyUi, EMO, EMO_NAME, EMO_PAUSE, UMZCH, snd, buzz, keepAwake,
+  tisch: () => tisch, geteilt: () => geteilt, teile(an) { if (!M || !M.tisch) return; M.geteilt = an; if (M.phase === 'play' && G.phase !== 'moving') lokal.merke(); tischPruefe(); }, vonSeite, tischLuft, platz, drehung, TI, setMode, ptr, askReplay, canReplay, tischOk, lobbyUi, EMO, EMO_NAME, EMO_PAUSE, UMZCH, snd, buzz, keepAwake,
   katze: { da: () => !!kz && !kz.p && !replay, streichle: () => streichle(), bild: () => katzbild }, K, Modi, ansage: { banner, toast, cue }, net, toScreen, resetView, nameOf, lokalName, seat: () => seat, hist: () => hist,
   kopf: () => headPose(cs.sx, cs.el, cs.fw, cs.fx, cs.fz, cs.px, cs.pz), heimKopf: () => headPose(SX0, EL_HOME, FW0, 0, 0),
   heim: (c) => { c.copy(cam, false); const p = headPose(SX0, EL_HOME, FW0, 0, 0); c.position.set(p[0], p[1], p[2]); c.lookAt(p[3], 0, p[4]); c.setViewOffset(view.W, view.H, 0, -view.shift, view.W, view.H); c.updateMatrixWorld(true); } };      // for the figure opposite

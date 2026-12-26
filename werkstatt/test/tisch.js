@@ -42,7 +42,7 @@ await p.click('#mResume');await E(()=>go(1));ok('weiter am Tisch',await E(()=>__
 // Runde zu Ende spielen
 for(let k=0;k<20&&await E(()=>__crok.M().phase==='play');k++){const r=await schuss(1300+(k*337)%900);if(!r)console.log('kein Schuss',k);await E(()=>go(7))}
 await E(()=>go(3));await shot('ende');ok('Ergebnis an beiden Enden',await p.locator('.tBlatt h3').count()===2&&!(await p.isVisible('#round')),(await p.locator('.tBlatt').allTextContents()).join(' | '));
-await p.locator('.tS.s1 .tWahl .haupt').click();await E(()=>go(2));ok('nächste Runde, Rot beginnt',await E(()=>__crok.M().round===2&&__crok.M().turn===1&&__crok.TI.seite===1));
+await p.locator('.tS.s1 .tWahl .haupt').click();await E(()=>go(.2));await shot('wartet');ok('eine Seite allein geht nicht weiter',await E(()=>__crok.M().phase==='roundEnd')&&/^Warte auf /.test(await p.textContent('.tS.s1 .tWahl .haupt'))&&/ist bereit/.test(await p.textContent('.tS.s0 .tBlatt')));await p.locator('.tS.s0 .tWahl .haupt').click();await E(()=>go(2));ok('nächste Runde, Rot beginnt',await E(()=>__crok.M().round===2&&__crok.M().turn===1&&__crok.TI.seite===1));
 await E(()=>{const M=__crok.M();M.round=4;M.pts=[4,2];M.left=[0,0];M.phase='play';__crok.finishRound();__crok.showRound();go(1)});await shot('sieg');
 await p.locator('.tS.s0 .tWahl button',{hasText:'Menü'}).click();await E(()=>go(1));ok('Menü nach Ende',await p.isVisible('#menu'));
 await p.click('#mNeu'); await p.click('#mLocal');await E(()=>go(2));ok('Im Wechsel wie bisher',await E(()=>!__szene.tisch()&&__crok.G.phase==='aim'&&__crok.cs.el<.5));await shot('wechsel');

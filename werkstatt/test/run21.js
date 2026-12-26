@@ -28,7 +28,7 @@ const path = require('path');
     a = await info(pages[0]); let b = await info(pages[1]);
     if (a.phase === 'matchEnd' && b.phase === 'matchEnd') break;
     if (a.phase !== 'play' || b.phase !== 'play') {
-      if (a.phase === b.phase && a.v === b.v && a.ov === 'round' && b.ov === 'round') await pages[shots % 2].click('#roundGo');
+      if (a.phase === b.phase && a.v === b.v && a.ov === 'round' && b.ov === 'round') { await pages[shots % 2].click('#roundGo'); await pages[1 - shots % 2].click('#roundGo'); }
       await until(pages, async () => { const x = await info(pages[0]), y = await info(pages[1]); return x.phase === 'play' && y.phase === 'play' && x.v === y.v; }, 300); continue;
     }
     const ready = await until(pages, async () => { const x = await info(pages[0]), y = await info(pages[1]); return (x.phase !== 'play' && y.phase !== 'play') || (x.aim && y.aim && x.g === 'aim' && y.g === 'aim' && x.v === y.v); }, 500);

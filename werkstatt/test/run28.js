@@ -57,7 +57,7 @@ const path = require('path'), fake = require('./fakeroom.js'), out = process.arg
       for (const p of [A, B]) await p.evaluate(() => { const c = window.__crok, d = c.G.aimDisc; if (c.M().turn !== c.seat() || !d || c.G.phase !== 'aim') return; const L = Math.hypot(d.x, d.z); c.launch(d, -d.x / L * 104, -d.z / L * 104, 0); });
       await bis(() => (a.v > v && b.v > v), 60); }
       await bis(() => a.phase === 'roundEnd' && b.phase === 'roundEnd'); need(JSON.stringify(a) === JSON.stringify(b) && a.phase === 'roundEnd', 'Runde zu Ende, gleicher Stand auf beiden', JSON.stringify([a, b]));
-      await step(A, 90); await step(B, 90); await A.click('#roundGo'); need(await bis(() => a.v === b.v && a.nr === 2 && b.nr === 2), 'Runde 2 auf beiden', JSON.stringify([a, b])); 
+      await step(A, 90); await step(B, 90); await A.click('#roundGo'); await B.click('#roundGo'); need(await bis(() => a.v === b.v && a.nr === 2 && b.nr === 2), 'Runde 2 auf beiden', JSON.stringify([a, b])); 
       need(await A.evaluate(() => window.__fake.max()) < 4096, 'Zustand passt in die Verbindung'); 
       await B.reload(); await B.waitForFunction(() => !!window.__crok); await bis(() => b.nr === 2); need(b && b.modus === wahl && b.nr === 2, 'nach Neuladen derselbe Modus und Stand', JSON.stringify(b)); }
     await ctx.close();

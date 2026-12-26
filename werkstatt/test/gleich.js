@@ -73,7 +73,7 @@ const mitte = (a) => { const s = a.slice().sort((x, y) => x - y); return s.lengt
     for (let k = 0; k < 120 && !da; k++) { await warte(100); da = await fertig(A) && await fertig(B); }
     if (!da) { ok('Schuss ' + (n + 1) + ' kommt auf beiden an', false, JSON.stringify(await Promise.all(S.map((p) => p.evaluate(() => [window.__crok.G.phase, window.__crok.M().v]))))); break; }
     await warte(1800);
-    if (await A.evaluate(() => window.__crok.M().phase !== 'play')) { await A.evaluate(() => document.getElementById('roundGo').click()); await warte(1500); }
+    if (await A.evaluate(() => window.__crok.M().phase !== 'play')) { for (const p of S) await p.evaluate(() => document.getElementById('roundGo').click()); await warte(1500); }
     const [la, lb] = await Promise.all([A, B].map((p) => p.evaluate(() => window.__log.slice()))), t = (l, e, w) => { const q = l.filter((x) => x.e === e && x.v === w).pop(); return q ? q.t : NaN; };
     los.push(t(lb, 'moving', v) - t(la, 'moving', v)); const ruhe = (l) => { const m = t(l, 'moving', v), q = l.find((x) => x.e === 'wait' && x.t > m); return q ? q.t : NaN; };
     still.push(ruhe(lb) - ruhe(la)); lauf.push(ruhe(la) - t(la, 'moving', v)); dran.push(t(lb, 'stein', v + 1) - ruhe(la));

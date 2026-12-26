@@ -673,6 +673,8 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 #roundCalc div,#roundCalc .i0,#roundCalc .i1{padding:0;margin:0;background:none}
 #roundCalc .i0{color:var(--i0)}#roundCalc .i1{color:var(--i1)}
 #round .big{margin-top:6px}
+#roundWart{min-height:20px;margin:4px 0 0;font-size:18px;line-height:20px;text-align:center;color:var(--cream)}
+#roundGo:disabled,.tWahl .haupt:disabled{filter:saturate(.35) brightness(.97);box-shadow:none;opacity:.8;cursor:default}
 /* Hilfe und Verlauf */
 #helpText h3{font:400 23px/1.1 var(--hand);color:var(--i0)}
 #helpText p,#helpText ul{font-size:18px;line-height:1.25}#helpText b{color:var(--i1)}#helpText a,#webHint a{color:var(--i0)}
@@ -926,6 +928,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
   </tbody></table>
   <div id="roundCalc"></div>
   <p id="roundWie"></p>
+  <p id="roundWart" role="status" hidden></p>
   <button class="big go" id="roundGo"><b>Nächste Runde</b></button>
   <button class="big" id="roundMenu" hidden><b>Zum Menü</b></button>
 </div></div>

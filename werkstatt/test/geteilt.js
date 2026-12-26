@@ -44,7 +44,7 @@ await p.click('.tS.s0 .tMenu');await E(()=>go(.1));await p.locator('.tS.s0 .tWah
 // Runde zu Ende
 for(let k=0;k<20&&await E(()=>__crok.M().phase==='play');k++){const r=await schuss(1300+(k*337)%900);if(!r)console.log('kein Schuss',k);await E(()=>go(7))}
 await E(()=>go(3));await shot('ende');ok('Ergebnis in beiden Hälften',await p.locator('.tBlatt h3').count()===2);
-await p.locator('.tS.s1 .tWahl .haupt').click();await E(()=>go(2));ok('nächste Runde',await E(()=>__crok.M().round===2&&__crok.G.phase==='aim'&&__crok.TI.en<.01));
+await p.locator('.tS.s1 .tWahl .haupt').click();await E(()=>go(.2));await shot('wartet');ok('eine Seite allein geht nicht weiter',await E(()=>__crok.M().phase==='roundEnd')&&/^Warte auf /.test(await p.textContent('.tS.s1 .tWahl .haupt'))&&/ist bereit/.test(await p.textContent('.tS.s0 .tBlatt')));await p.locator('.tS.s0 .tWahl .haupt').click();await E(()=>go(2));ok('nächste Runde',await E(()=>__crok.M().round===2&&__crok.G.phase==='aim'&&__crok.TI.en<.01));
 await schuss(1500);await E(()=>go(8));await p.reload();await p.waitForFunction(()=>window.__crok&&window.__sitz&&window.__tisch);await E(()=>{for(let i=0;i<60;i++)__crok.tick(1/60)});
 await p.click('#mResume');await E(()=>{for(let i=0;i<60;i++)__crok.tick(1/60)});ok('nach dem Neuladen weiter, geteilt',await E(()=>__szene.geteilt()&&__crok.G.phase==='aim'));
 await end();console.log(schlecht?schlecht+' FEHLER':'alles ok');process.exit(schlecht?1:0)})().catch(e=>{console.log(String(e).slice(0,700));process.exit(1)});
