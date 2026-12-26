@@ -58,6 +58,7 @@ try {
   const st = JSON.parse(localStorage.getItem(SKEY) || '{}');
   Object.assign(settings, st);
   if (st.stein === undefined && Number.isInteger(st.set)) settings.stein = st.set * 2; delete settings.set;      // until December 2026 one chose a pair for both sides
+  if (window.__frisch && settings.fig !== window.__frisch) { if (settings.fig) settings.figVorher = settings.fig; settings.fig = window.__frisch; }      // who welcomes you at a fresh start: index.html
   if (!Modi.gibt(settings.modus)) settings.modus = 'spiel';
   for (const [k, a, b, sonst] of [['sens', 10, 300, 100], ['mu', 1, 95, 10], ['e', 1, 100, 80], ['off', 0, 100, 0], ['stein', 0, 9, 0], ['brett', 0, BRETTER.length - 1, 0], ['katze', 0, 4, 2], ['katzeVor', 1, 4, 2]]) if (!(Number.isFinite(settings[k]) && settings[k] >= a && settings[k] <= b)) settings[k] = sonst;      // one spoilt value must not keep the game from starting
   /* Up to version 5 a stroke that passed a little beside the middle of the disc sent it off to the side. On a phone the
@@ -1693,11 +1694,12 @@ function validState(s) {                      // what another phone sends is che
    fetched, the menu offers to go on with it. The latest one only, for half a day. */
 const LSAVE = 'crokinole.lokal.v1', LSEATS = ['seite0', 'seite1'];
 const lokal = {
-  merke() { try { localStorage.setItem(LSAVE, JSON.stringify({ ...packState(), seats: LSEATS, tisch: !!M.tisch, geteilt: !!M.geteilt, ki: M.ki, kiFig: M.kiFig })); } catch (e) { /* no storage */ } },
+  merke() { try { localStorage.setItem(LSAVE, JSON.stringify({ ...packState(), seats: LSEATS, tisch: !!M.tisch, geteilt: !!M.geteilt, ki: M.ki, kiFig: M.kiFig, fig: settings.fig })); } catch (e) { /* no storage */ } },
   weg() { try { localStorage.removeItem(LSAVE); } catch (e) { /* no storage */ } },
   da() { try { const s = JSON.parse(localStorage.getItem(LSAVE) || 'null'); return validState(s) && s.seats[0] === LSEATS[0] && Date.now() - s.t < 12 * 3600000 ? s : null; } catch (e) { return null; } },
   weiter(st) {
     net.fresh = false; leaveMatch(); wipeBoard(); resetView();
+    if (st.fig && st.fig !== settings.fig && figName(st.fig)) { settings.fig = st.fig; saveSettings(); if (window.__sitz) window.__sitz.knoepfe(); }      // one goes on as the figure one began with
     newMatch('local', { id: st.id, v: st.v, round: st.round, first: st.first, starter: st.starter, turn: st.turn, left: st.left, tw: st.tw, pts: st.pts, phase: st.phase, res: st.res, phys: st.phys, won: Array.isArray(st.won) ? st.won : [], steine: steineVon(st), ...modusOf(st), ...(st.tisch === true ? { tisch: true, geteilt: st.geteilt === true } : kiGibt(st.ki) ? { ki: st.ki, kiFig: st.kiFig } : null) });
     seat = M.ki ? 0 : M.turn; enterMatch();
     for (const [u, o, x, z] of st.discs) { const d = K.addDisc(world, o, x, z); d.uid = u; addMesh(d); }
@@ -2751,6 +2753,7 @@ function uebersetze() {
 }
 function start() {
   grafikAn(); grafikUi(); layout(); setSoundIcon(); setFullIcon(); hud(); setMode('view');
+  if (window.__frisch) saveSettings();
   rooms.load(); net.connect(); resumeUi();
   if (TEST && !window.__CROK_MENU) startSolo();           // tests of the flick itself skip the menu
   setTimeout(() => snd.prepare(), 400);            // compute the sounds before the first touch needs them

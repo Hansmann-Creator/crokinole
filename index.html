@@ -79,8 +79,16 @@
 <link rel="modulepreload" href="computer.js">
 <link rel="modulepreload" href="katze.js">
 <script>
+/* Frisch gestartet? Dann sitzt BEGRUESST als eigene Figur da und winkt, sobald der Ladebildschirm weg ist. Nicht beim Neuladen, auch nicht für
+   eine neue Version, und nicht, wenn zu zweit gerade eine Partie läuft: Dort sieht der andere die Figur. null: die zuletzt gewählte bleibt. */
+window.__frisch = (function () {
+  var BEGRUESST = 'fuchs', j = function (w) { try { return JSON.parse(w.getItem('crokinole.match.v1') || 'null'); } catch (e) { return null; } }, m;
+  if (window.__CROK_TEST && !window.__CROK_FRISCH) return null;
+  try { if (sessionStorage.getItem('crok-da')) return null; m = j(localStorage) || j(sessionStorage); if (m && Date.now() - m.t < 18e5) return null; } catch (e) { /* ohne Speicher ist jeder Start frisch */ }
+  return BEGRUESST;
+})();
 /* Auch die eigene Figur schon jetzt; sie ist die größte Datei. */
-(function () { try { var f = (JSON.parse(localStorage.getItem('crokinole.settings.v5') || '{}').fig) || 'frida', l; if (!/^[a-z]{3,10}$/.test(f)) return; l = document.createElement('link'); l.rel = 'modulepreload'; l.href = 'film-' + f + '.js'; document.head.appendChild(l); } catch (e) { /* kommt später */ } })();
+(function () { try { var f = window.__frisch || (JSON.parse(localStorage.getItem('crokinole.settings.v5') || '{}').fig) || 'frida', l; if (!/^[a-z]{3,10}$/.test(f)) return; l = document.createElement('link'); l.rel = 'modulepreload'; l.href = 'film-' + f + '.js'; document.head.appendChild(l); } catch (e) { /* kommt später */ } })();
 </script>
 <style>
 /* Die beiden Schriften liegen beim Spiel (SIL Open Font License): kein fremder Server beim Start, und ohne ihn kein Warten. */
@@ -192,6 +200,8 @@ button,input{font:inherit;color:inherit}
   }
   function weg() {
     if (zu) return; zu = true; clearTimeout(uhr); el.classList.add('weg'); $('app').inert = false; W.__laden = false; if (W.__szene) W.__szene.pace.neu();
+    try { sessionStorage.setItem('crok-da', '1'); } catch (e) { /* ignore */ }
+    if (W.__frisch) setTimeout(function () { if (W.__sitz) W.__sitz.gruesse(); }, 350);
     setTimeout(function () { el.remove(); }, 600);
   }
   D.addEventListener('DOMContentLoaded', function () { if (!zu) $('app').inert = true; });

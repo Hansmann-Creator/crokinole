@@ -375,6 +375,8 @@ window.__sitz = {
   },
   protokoll(an) { return an === undefined ? protokoll : (protokoll = an ? [] : null); },
   nebenDa: () => !!neben && !!akt && akt !== neben, moods: () => { const a = [akt, neben].map((f) => f && f.mood); return S.platz() ? a : a.reverse(); },
-  schritt, aktuell: () => akt, scheitel: () => akt ? hoehe() * akt.group.scale.x : 62, zeige, wahl, andere, kiWahl
+  schritt, aktuell: () => akt, scheitel: () => akt ? hoehe() * akt.group.scale.x : 62, zeige, wahl, andere, kiWahl, knoepfe,
+  /* Nach dem Start: Wer im Menü sitzt, winkt; kommt das Modell erst später an, dann bei der Ankunft */
+  gruesse() { if (akt && wer === wahl()) this.emo(0); else gruss = wahl(); }
 };
 knoepfe(); besetze();      // schritt() ruft game.js einmal je Bild
