@@ -302,5 +302,5 @@ export function sammelfigur(THREE, wer, farbe, M) {
   const leben = belebe(THREE, { group, wurzel, knochen, wirbel: BAU.wirbel.length, orte, kopf, arme, augen, ketten, teile: T3, stimm, tropfen, mimik, HK, L1, L2, lid: A.lid, wesen: WESEN[wer], schulter: BAU.schulter, daumen: M.finger, blinzel: 0.9 + wer.length * 0.37, traene: AX, stirn: [9, 6], gesicht, flaeche: gesicht, beiwerk: beiwerk(THREE, { group, kopf, mund: [mundY, (tier ? 1.15 : 1.25) * (wer === 'hase' || wer === 'katze' ? 0.85 : 1), 0.3, mundY - 0.4], zunge: { baer: 1.7, hase: 1.5, rentier: 1.7, katze: 1.15, santa: 1.2, frida: 1.15 }[wer], flaeche: gesicht }) });
   /* Nur der rechte Arm, für die eigene Hand beim Handschlag (handschlag.js) */
   function nurArm(an) { wurzel.visible = !an; group.children.forEach((o) => { if (o !== wurzel && !armTeile.includes(o)) o.visible = !an; }); }
-  return Object.assign(leben, { group, setFarbe, kopf, arme, nurArm });      // kein Kopieren: leben.mood ist ein Getter
+  return Object.assign(leben, { group, setFarbe, kopf, arme, nurArm, handmass: BAU.arm.hand });      // kein Kopieren: leben.mood ist ein Getter
 }

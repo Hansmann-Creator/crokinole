@@ -154,7 +154,7 @@ function hand(now) {
    streichel(s, fn): Die Person s streichelt. Wer gegenüber sitzt, tut es mit seiner Figur; die eigene Hand kommt vom eigenen Rand ins Bild, so wie man sie selbst
    sieht: der Arm der eigenen Figur, mitten in der Szene, damit Hand und Katze sich richtig verdecken. fn(o, t) füllt je Bild in Weltkoordinaten: p Punkt auf dem
    Fell, n aus dem Fell heraus, hin Strichrichtung, druck und kraul (0 bis 1); false heißt fertig. Ein Schuss geht immer vor. */
-const pet = [null, null], PETAB = 0.55, NAH = 1.25, WEGIN = 0.5, V1 = new THREE.Vector3();
+const pet = [null, null], PETAB = 0.55, petMass = (f) => 1.25 * Math.min(1, 1.0 / (f.handmass || 1)), WEGIN = 0.5, V1 = new THREE.Vector3();
 function streichel(s, fn) {
   besetze(); if (S.G.phase === 'moving' || S.replay() || eigen.fest()) return false; const teil = S.geteilt(), ich = !teil && (S.tisch() || s === S.seat()); if (pet[s]) schlussPet(pet[s]);
   let f = null; const w = ich ? (S.tisch() ? werIst(s) : meine(s)) : '';
@@ -162,13 +162,13 @@ function streichel(s, fn) {
   else { f = s === S.platz() && neben ? neben : akt; if (!f || (!teil && s === S.seat())) return false; }
   const q = pet[s] = { s, f, fn, ich, t0: performance.now(), t: 0, weg: 0, o: { art: 'streichelt', p: new THREE.Vector3(), n: new THREE.Vector3(0, 1, 0), hin: new THREE.Vector3(0, 0, 1), druck: 1, kraul: 0, t0: PETAB }, g: { art: 'streichelt', p: new THREE.Vector3(), n: new THREE.Vector3(), hin: new THREE.Vector3(), druck: 0, kraul: 0 }, von: new THREE.Vector3() };
    if (fn(q.o, 0) === false) { pet[s] = null; return false; }
-  if (ich) { q.halter = new THREE.Group(); scene.add(q.halter); q.halter.add(f.group); f.group.position.set(0, S.TABLE_Y, KANTE); f.group.scale.setScalar(GROSS * NAH); f.group.visible = true; f.setMood('ruhig'); f.setGreif(null); f.nurArm(true); q.halter.rotation.y = Math.PI + (S.tisch() ? -S.drehung(s) * Math.PI / 180 : 0); woher(q); f.setIch(q.von); }
+  if (ich) { q.halter = new THREE.Group(); scene.add(q.halter); q.halter.add(f.group); f.group.position.set(0, S.TABLE_Y, KANTE); f.group.scale.setScalar(GROSS * petMass(f)); f.group.visible = true; f.setMood('ruhig'); f.setGreif(null); f.nurArm(true); q.halter.rotation.y = Math.PI + (S.tisch() ? -S.drehung(s) * Math.PI / 180 : 0); woher(q); f.setIch(q.von); }
   S.dirty(); return true;
 }
 /* Woher der eigene Arm kommt: unten rechts neben dem eigenen Bildrand, niedrig über dem Tisch. So sieht man den Handrücken, und der Ärmel verdeckt die Katze nicht. */
 function woher(q) {
   const { W, H } = S.view, w = S.tisch() ? S.drehung(q.s) * Math.PI / 180 : 0, r = S.tisch() ? Math.max(W, H) * 0.62 : H * 0.16, b = S.tisch() ? Math.min(W, H) * 0.24 : (H > W ? Math.min(W * 0.95, H * 0.6) : W * 0.6), x = -Math.sin(w) * r + Math.cos(w) * b, y = Math.cos(w) * r + Math.sin(w) * b;
-  const c = S.cam.position; V1.set(x / W * 2, -y / H * 2, 0.5).unproject(S.cam).sub(c).normalize(); const d = V1.y < -0.05 ? (4 - c.y) / V1.y : 1e3; q.von.copy(c).addScaledVector(V1, Math.max(8, Math.min(d, c.distanceTo(q.o.p) * 0.95))).sub(q.o.p); const l = q.von.length(); q.von.multiplyScalar(Math.max(1, 36 * GROSS * NAH / l)).add(q.o.p);
+  const c = S.cam.position; V1.set(x / W * 2, -y / H * 2, 0.5).unproject(S.cam).sub(c).normalize(); const d = V1.y < -0.05 ? (4 - c.y) / V1.y : 1e3; q.von.copy(c).addScaledVector(V1, Math.max(8, Math.min(d, c.distanceTo(q.o.p) * 0.95))).sub(q.o.p); const l = q.von.length(); q.von.multiplyScalar(Math.max(1, 36 * GROSS * petMass(q.f) / l)).add(q.o.p);
   q.f.group.updateWorldMatrix(true, false); q.f.group.worldToLocal(q.von);
 }
 function schlussPet(q) { if (pet[q.s] === q) pet[q.s] = null; q.f.setGreif(null); if (q.ich) { q.f.setIch(null); q.f.nurArm(false); scene.remove(q.halter); q.halter.remove(q.f.group); q.f.setMood('ruhig'); } S.dirty(); }
@@ -180,6 +180,8 @@ function petTakt(now) {
     else { woher(q); if (q.weg && t - q.weg > WEGIN) { schlussPet(q); continue; } }
     const auf = Math.min(1, Math.max(0, (t - 0.32) / 0.28)); g.p.copy(q.o.p); g.n.copy(q.o.n); g.hin.copy(q.o.hin); g.druck = q.o.druck * auf * auf * (3 - 2 * auf); g.kraul = q.o.kraul;
     if (q.weg) { const k = (t - q.weg) / WEGIN; g.druck = 0; V1.copy(q.von); q.f.group.localToWorld(V1); g.p.lerp(V1, k * k * 0.9); }
+    /* Geteilt: Die Figur wird im Stand des zuletzt gezeichneten Blicks bewegt, aber vielleicht im anderen gezeigt (fuerBlick dreht den Halter) */
+    if (!q.ich && S.geteilt() && (halter.rotation.y !== 0) !== ((q.f === akt ? S.platz() : 1 - S.platz()) === 1)) { g.p.set(-g.p.x, g.p.y, HINTER - g.p.z); for (const v of [g.n, g.hin]) { v.x = -v.x; v.z = -v.z; } }
     q.f.setGreif(g); if (q.ich) { q.f.update((q.uhr = (q.uhr || now / 1000) + dt), g.p); S.figurRegt(1); S.dirty(); }
   }
 }

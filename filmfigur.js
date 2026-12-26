@@ -218,5 +218,5 @@ export function filmfigur(THREE, wer, farbe, M, bild) {
   const leben = belebe(THREE, { group, wurzel, knochen, wirbel: BAU.wirbel.length, orte, kopf, arme, augen, ketten, teile: {}, stimm, tropfen, mimik, HK, L1, L2, lid: null, wesen, schulter: BAU.schulter, blinzel: 0.9 + wer.length * 0.37, traene: E.k[0] * M.fk[0], stirn: [9, 6], gesicht: flaeche, flaeche, beiwerk: beiwerk(THREE, { group, kopf, mund: A.mund, zunge: A.zunge, flaeche: gesicht }) });
   /* Nur die Arme, für die eigene Hand beim Handschlag (handschlag.js) */
   function nurArm(an) { u.uAb.value = an ? armAb : -1; kopf.visible = !an; }
-  return Object.assign(leben, { group, setFarbe, kopf, arme, nurArm, scheitel: M.scheitel });
+  return Object.assign(leben, { group, setFarbe, kopf, arme, nurArm, handmass: HK, scheitel: M.scheitel });
 }
