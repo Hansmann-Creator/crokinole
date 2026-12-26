@@ -40,3 +40,9 @@ anders ist (Skelett, Dreiecke, Haarbüschel), steht in `angaben.py`.
    Was ein anderes Teil verdeckt, kommt schwarz aus dem Rechner; `packen.py` führt dort die Farbe von nebenan weiter.
 
 Finger im Modell brauchen Luft dazwischen (Radius kleiner als der halbe Abstand), sonst wachsen sie zu Schwimmhäuten zusammen.
+
+## Schauspiel (regie.js)
+
+`regie.js` im Spielordner enthält je Figur und Stimmung ein Blatt: `k` Körperposen über die Zeit, `h` Hände, `m` Gesichter, `l` Lider, `b` Blick, `w` stetige Bewegung, `rund` Schleife, `alt` Anteil der Grundbewegung aus wesen.js. `bewegung.js` zieht die Federn dorthin. Alles ansehen mit
+`node streifen.js <Spielordner> <Figur> aus.jpg jubelt schade ...` (Bildfolge je Stimmung, `schuss` zeigt den ganzen Schuss). `hfkurz.js` zeigt den High Five, `petkatze.js` das Streicheln.
+`hub` (so hoch reicht der Körper, ohne dass sein unterer Rand über den Tisch steigt) und `eifer` (Mitfiebern beim eigenen Schuss) stehen am Ende von regie.js.

@@ -12,7 +12,7 @@ FIG = dict(
     oskar=dict(handton=(.98, .90, .82), wirbel=[[0, -6, -5], [0, 8, -5], [0, 19, -5]], hals=[[0, 28, -4]], team=('muetze',), kinnhell=1, halsschmal=.06,
         gr=dict(kopf=('kopf',), mantel=('mantel', 'traeger', 'knopf', 'kragen', 'unterhemd'), muetze=('kappe', 'bund', 'bommelkern')), zl=dict(kopf=9000, mantel=4200, traeger=260, knopf=70, kragen=160, unterhemd=300, bommelkern=300, arm=2000, hand=4200),
         kq=dict(kopf=[('bart', 1500, .5, 0), ('schnurrbart', 180, .4, 0), ('haar', 220, .5, 0), ('brauen', 100, .3, 0)], muetze=[('muetzfl', 200, .42, 2), ('bommel', 220, .34, 0)], mantel=[('mantelfl', 220, .42, 2)], arm=[('armfl', 140, .42, 2)])),
-    hase=dict(wirbel=[[0, -8, -4], [0, 4, -4]], hals=[[0, 14, -3.6]], ohrab=(.3, 4.4), nase=([0, -.8, 5.75], .85), team=('schal',), halsschmal=-.26, halslang=1.6, kinnhell=.9,
+    hase=dict(ohrrampe=(1.9, 4.5), wirbel=[[0, -8, -4], [0, 4, -4]], hals=[[0, 14, -3.6]], ohrab=(.3, 4.4), nase=([0, -.8, 5.75], .85), team=('schal',), halsschmal=-.26, halslang=1.6, kinnhell=.9,
         gr=dict(kopf=('kopf', 'nase', 'zahn'), mantel=('kleid', 'kragen2', 'kante'), schal=('schleife',)), zl=dict(kopf=9000, nase=260, zahn=60, kleid=3000, kragen2=1300, kante=300, schleife=1800, arm=1300, hand=3200),
         kq=dict(kopf=[('filz', 900, .40, 2), ('schopf', 160, .5, 0), ('schnurr', 0, .1, 1)], mantel=[('kleidfl', 80, .3, 2)], schal=[('schleifefl', 80, .3, 2)], hand=[('handfilz', 200, .24, 2)])),
     katze=dict(wirbel=[[0, -8, -4], [0, 6, -4], [0, 16, -4]], hals=[[0, 24.5, -3.4]], ohrab=(1.6, 3.4), nase=([0, -.8, 4.6], .75), team=('schal',), halsschmal=.05,

@@ -36,13 +36,15 @@ function grund(s, g, mitte, sieg) {
 
 /* ---------- Ablauf ---------- */
 let A = null, ganz = false;                      // A: der laufende Auftritt { art, t, a, weg, da: [Figur je Seite], … }
-const sitz = () => window.__sitz, alpha = () => A.a, sanft = (v) => v * v * (3 - 2 * v);
+const sitz = () => window.__sitz, alpha = () => A.a;
 const flach = () => S.tisch();
 /* Wo die Figur der Person s steht. h: Höhe ihres Bildes. */
+/* Hereinkommen: schnell los, ein Stück zu weit, zurück an den Platz */
+const herein = (t, dauer, zuviel = 1.3) => { const v = Math.min(1, Math.max(0, t / dauer)) - 1; return 1 + (zuviel + 1) * v * v * v + zuviel * v * v; };
 function ortVs(s) {
   const { W, H } = S.view, vorn = s === A.ich, quer = W > H;
   if (A.flach) { const w = S.drehung(s) * Math.PI / 180, r = Math.max(W, H) / 2, k = Math.min(W, H); return [{ x: W / 2 - Math.sin(w) * r, y: H / 2 + Math.cos(w) * r, h: Math.min(k * 0.86, r * 0.84), w }]; }
-  const rein = (1 - sanft(Math.min(1, A.t / 0.45))) * W * 0.5; let h, x, y;
+  const rein = (1 - herein(A.t - (vorn ? 0.12 : 0), 0.5, 0.9)) * W * 0.55; let h, x, y;
   if (quer) { h = H * 0.92; x = vorn ? W * 0.27 : W * 0.73; y = H * 1.02; }
   else { h = Math.min(W * (vorn ? 0.98 : 1.08), H * 0.52); x = vorn ? W * 0.31 : W * 0.68; y = vorn ? H * 1.015 : Math.max(H * 0.02 + h, H * 0.522); }      // die hintere Figur reicht unten bis an die Grenze, sonst schwebt ihr Rand
   return [{ x: x + (vorn ? -rein : rein), y, h, w: 0 }];
@@ -62,10 +64,11 @@ function startVs() {
   if (!A.fig[0] || !A.fig[1]) schluss(true);
 }
 function ortSieg(gross) {
+  const auf = 1 - herein(A.t - (gross ? 0 : 0.18), 0.5, 1.1);
   const { W, H } = S.view, quer = W > H, unten = $('round').classList.contains('sieg') ? $('round').querySelector('.card').getBoundingClientRect() : { top: H * 0.66, left: W };
   if (A.flach) return [0, 1].map((s) => { const w = S.drehung(s) * Math.PI / 180, r = Math.max(W, H) / 2, k = Math.min(W, H), dx = gross ? 0 : k * 0.33; return { x: W / 2 - Math.sin(w) * r + Math.cos(w) * dx, y: H / 2 + Math.cos(w) * r + Math.sin(w) * dx, h: Math.min(k * 0.8, r * 0.74) * (gross ? 1 : 0.5), w }; });
-  if (quer) { const b = unten.left; return [{ x: b * (gross ? 0.42 : 0.82), y: H, h: gross ? H * 0.88 : H * 0.5, w: 0 }]; }
-  const oben = 58 * S.view.g, h = Math.min(W * 1.04, unten.top + 26 - oben); return [{ x: W * (gross ? 0.42 : 0.84), y: unten.top + 26, h: gross ? h : h * 0.52, w: 0 }];
+  if (quer) { const b = unten.left; return [{ x: b * (gross ? 0.42 : 0.82), y: H + auf * H * 0.3, h: gross ? H * 0.88 : H * 0.5, w: 0 }]; }
+  const oben = 58 * S.view.g, h = Math.min(W * 1.04, unten.top + 26 - oben); return [{ x: W * (gross ? 0.42 : 0.84), y: unten.top + 26 + auf * h * 0.35, h: gross ? h : h * 0.52, w: 0 }];
 }
 function startSieg() {
   if (!A.da[0] || !A.da[1]) return;
@@ -105,6 +108,7 @@ window.__auftritt = {
     A.a = A.weg ? A.a - dt / 0.3 : Math.min(1, A.a + dt / 0.2); wurzel.style.opacity = Math.max(0, A.a); if (A.weg && A.a <= 0) return schluss(true);
     ganz = A.a >= 1;
     if (A.art === 'sieg' && !A.ruhig && A.t > 2.4) { A.ruhig = 1; A.fig[1 - A.sieger].setMood('klatscht'); }
-    if (A.art === 'sieg' && A.ruhig === 1 && A.t > 5.5) { A.ruhig = 2; for (const f of A.fig) f.setMood('ruhig'); }
+    if (A.art === 'sieg' && A.ruhig === 1 && !A.stolz && A.t > 3) { A.stolz = true; A.fig[A.sieger].setMood('bizeps'); }
+    if (A.art === 'sieg' && A.ruhig === 1 && A.t > 5.8) { A.ruhig = 2; for (const f of A.fig) f.setMood('ruhig'); }
   }
 };

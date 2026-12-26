@@ -81,7 +81,7 @@ for g, t in teile.items():
         if OHR and g == 'kopf':
             ob, oh = A_['ohrab']
             for s in (0, 1):
-                a, b, c = [np.array(q) for q in OHR[s]]; m = (r[:, 0] * (1 if s else -1) > ob) & (r[:, 1] > oh); d = (c - a) / np.linalg.norm(c - a); l = (r - a) @ d; k0 = stufe(-.6, 1.6, l) * m; k1 = stufe(-1.6, 1.6, (r - b) @ d) * m; W[:, iK] -= k0; W[:, iO + s * 2] += k0 * (1 - k1); W[:, iO + s * 2 + 1] += k0 * k1
+                a, b, c = [np.array(q) for q in OHR[s]]; m = (r[:, 0] * (1 if s else -1) > ob) & (r[:, 1] > oh); d = (c - a) / np.linalg.norm(c - a); l = (r - a) @ d; k0 = stufe(*A_.get('ohrrampe', (-.6, 1.6)), l) * m; k1 = stufe(-1.6, 1.6, (r - b) @ d) * m; W[:, iK] -= k0; W[:, iO + s * 2] += k0 * (1 - k1); W[:, iO + s * 2 + 1] += k0 * k1
         if g == 'kopf':
             ax = np.abs(p[:, 0]); y, z = p[:, 1], p[:, 2]; ky, mz = MU['y'] - .05, MU['z']; (_, kx), (ku_, ko_) = E['kast']
             S[:, 0] = stufe(kx - .3, kx - 1.1, ax) * stufe(ku_ + .3, ku_ + 1.3, y) * stufe(ko_ - .4, ko_ - 1.1, y) * stufe(-.5, 1.0, z)
