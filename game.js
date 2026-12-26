@@ -5,6 +5,7 @@ import { baueStube, TISCH } from './stube.js';
 import { backofen, nachbild, tempo, WIRFT } from './optik.js';
 import { denke, streue, STAERKEN } from './computer.js';
 import * as Ruf from './sprueche.js';
+import { BRETTER, gibtBrett, brettBilder } from './bretter.js';
 import { zug as katzenZug, STUFEN as KATZE_STUFEN, katzenbild, laut, platz as katzenPlatz, spiel as katzenSpiel, denkpause, bahnFrei, sitzFrei, ERST, NOCH, MAL } from './katze.js';
 
 const K = window.CrokCore, C = K.C;
@@ -52,19 +53,19 @@ const SET_HEX = '255,201,74';
 
 /* ---------- settings and statistics (this device only) ---------- */
 const SKEY = 'crokinole.settings.v5', Modi = window.CrokModi;
-const settings = { sound: true, sens: 100, mu: 10, e: 80, off: 0, run: false, xmas: true, stein: 0, modus: 'spiel', katze: 2, katzeVor: 2, grafik: 'auto', linse: true, glanz: true, spar: false, ver: 6 };   // mu and e in hundredths, off in per cent
+const settings = { sound: true, sens: 100, mu: 10, e: 80, off: 0, run: false, xmas: true, stein: 0, brett: 0, modus: 'spiel', katze: 2, katzeVor: 2, grafik: 'auto', linse: true, glanz: true, spar: false, ver: 6 };   // mu and e in hundredths, off in per cent
 try {
   const st = JSON.parse(localStorage.getItem(SKEY) || '{}');
   Object.assign(settings, st);
   if (st.stein === undefined && Number.isInteger(st.set)) settings.stein = st.set * 2; delete settings.set;      // until December 2026 one chose a pair for both sides
   if (!Modi.gibt(settings.modus)) settings.modus = 'spiel';
-  for (const [k, a, b, sonst] of [['sens', 10, 300, 100], ['mu', 1, 95, 10], ['e', 1, 100, 80], ['off', 0, 100, 0], ['stein', 0, 9, 0], ['katze', 0, 4, 2], ['katzeVor', 1, 4, 2]]) if (!(Number.isFinite(settings[k]) && settings[k] >= a && settings[k] <= b)) settings[k] = sonst;      // one spoilt value must not keep the game from starting
+  for (const [k, a, b, sonst] of [['sens', 10, 300, 100], ['mu', 1, 95, 10], ['e', 1, 100, 80], ['off', 0, 100, 0], ['stein', 0, 9, 0], ['brett', 0, BRETTER.length - 1, 0], ['katze', 0, 4, 2], ['katzeVor', 1, 4, 2]]) if (!(Number.isFinite(settings[k]) && settings[k] >= a && settings[k] <= b)) settings[k] = sonst;      // one spoilt value must not keep the game from starting
   /* Up to version 5 a stroke that passed a little beside the middle of the disc sent it off to the side. On a phone the
      disc is some 6 mm across and lies under the fingertip: nobody can steer by which side of it the finger passes, so
      that only made shots wander. It is off unless switched on by hand, also for those who had the old default stored. */
   if (!['auto', 'schoen', 'fluessig'].includes(settings.grafik)) settings.grafik = 'auto';
   for (const [k, sonst] of [['linse', true], ['glanz', true], ['spar', false]]) if (typeof settings[k] !== 'boolean') settings[k] = sonst;
-  settings.stein = Math.floor(settings.stein);
+  settings.stein = Math.floor(settings.stein); settings.brett = Math.floor(settings.brett);
   settings.katze = Math.round(settings.katze); settings.katzeVor = Math.round(settings.katzeVor);
   if (st.ver !== 6) { settings.off = 0; settings.ver = 6; }
 } catch (e) { /* storage unavailable */ }
@@ -172,59 +173,6 @@ function grain(ctx, S, rnd, n, cols, aMin, aMax, wMax, ampMax) {      // hair-fi
   }
   ctx.globalAlpha = 1;
 }
-const MAPLE = { along: 3, across: 64, rings: 19, warp: 1.1, warpF: 2.2, wobble: 0.7, ringMix: 0.42, pore: 0.14 };
-
-/* The playing surface: one piece of maple, as on a real board. All three scoring fields are the same wood and their
-   numbers are equally strong: a disc may come to rest in any of them. Only the narrow band outside the outer line is
-   stained a shade darker, because a disc touching that line is out. */
-const boardField = woodField(1024, 1024, 1876, MAPLE);
-const boardTex = (() => {
-  const S = 2048, c = canvasOf(S, S), ctx = c.getContext('2d'), rnd = K.mulberry(77), pp = S / (2 * C.R_SURF), m = S / 2;
-  const ring = (r) => { ctx.beginPath(); ctx.arc(m, m, r * pp, 0, 6.2832); };
-  ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(paintWood(boardField, 1024, 1024, '#c79a5c', '#efd09a'), 0, 0, S, S);
-  let y = 0;                                                    // the boards the surface is glued from
-  while (y < S) {
-    const h = S * (0.1 + rnd() * 0.08);
-    ctx.fillStyle = rnd() < 0.5 ? '#b98a4c' : '#f6dcae'; ctx.globalAlpha = 0.05 + rnd() * 0.1; ctx.fillRect(0, y, S, h);
-    ctx.globalAlpha = 0.16; ctx.fillStyle = '#7a5226'; ctx.fillRect(0, y, S, 1.5);
-    y += h;
-  }
-  ctx.globalAlpha = 1;
-  grain(ctx, S, rnd, 520, ['#9a6c34', '#7d5226', '#f7e2b8'], 0.04, 0.16, 1.8, 7);
-  ctx.save(); ring(C.R_SURF + 1); ring(C.R_LINE + C.LINE_W / 2); ctx.clip('evenodd'); ctx.fillStyle = 'rgba(92,52,20,.3)'; ctx.fillRect(0, 0, S, S); ctx.restore();      // outside the outer line
-  let g = ctx.createRadialGradient(m, m, (C.R_SURF - 1.6) * pp, m, m, C.R_SURF * pp);        // the surface darkens a little towards its edge
-  g.addColorStop(0, 'rgba(40,20,6,0)'); g.addColorStop(1, 'rgba(40,20,6,.3)');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, S, S);
-  ctx.strokeStyle = '#1d1008'; ctx.lineCap = 'butt';
-  ctx.lineWidth = Math.max(4, C.LINE_W * pp);
-  for (const r of [C.R_15, C.R_10, C.R_LINE]) { ring(r); ctx.stroke(); }
-  for (let k = 0; k < 4; k++) {
-    const a = (45 + 90 * k) * Math.PI / 180, sx = Math.sin(a), cz = Math.cos(a);
-    ctx.beginPath(); ctx.moveTo(m + C.R_10 * pp * sx, m + C.R_10 * pp * cz); ctx.lineTo(m + C.R_LINE * pp * sx, m + C.R_LINE * pp * cz); ctx.stroke();
-  }
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(46,24,8,.62)';
-  ctx.font = '700 ' + (2.1 * pp).toFixed(0) + 'px Georgia, "Times New Roman", serif';
-  for (const [t, r] of [['5', (C.R_10 + C.R_LINE) / 2], ['10', (C.R_15 + C.R_10) / 2], ['15', 6.1]]) for (const s of [-1, 1]) ctx.fillText(t, m + s * r * pp, m);
-  ctx.font = '700 ' + (1.5 * pp).toFixed(0) + 'px Georgia, "Times New Roman", serif';
-  for (const s of [-1, 1]) ctx.fillText('20', m, m + s * 3.9 * pp);          // above and below the hole
-  for (const p of K.PEGS) {                                      // each post stands in a soft shadow of its own
-    const px = m + p.x * pp, pz = m + p.z * pp;
-    g = ctx.createRadialGradient(px, pz, C.R_PEG * pp * 0.8, px, pz, C.R_PEG * pp * 3.2);
-    g.addColorStop(0, 'rgba(20,9,2,.6)'); g.addColorStop(1, 'rgba(20,9,2,0)');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, pz, C.R_PEG * pp * 3.2, 0, 6.2832); ctx.fill();
-  }
-  g = ctx.createRadialGradient(m, m, C.R_HOLE * pp, m, m, (C.R_HOLE + 1.1) * pp);              // and the rim of the hole is worn a little darker
-  g.addColorStop(0, 'rgba(30,14,4,.55)'); g.addColorStop(1, 'rgba(30,14,4,0)');
-  ctx.fillStyle = g; ring(C.R_HOLE + 1.1); ctx.fill();
-  return texOf(c);
-})();
-const boardBump = (() => {            // the grain can be felt under the lacquer: light catches it at a low angle
-  const c = canvasOf(1024, 1024), ctx = c.getContext('2d'), im = ctx.createImageData(1024, 1024), p = im.data;
-  for (let i = 0, j = 0; i < boardField.length; i++, j += 4) { const v = 255 * boardField[i]; p[j] = p[j + 1] = p[j + 2] = v; p[j + 3] = 255; }
-  ctx.putImageData(im, 0, 0);
-  return texOf(c, { data: true });
-})();
 const discFace = (dark, light, seed, stone) => {
   const S = 256, c = paintWood(woodField(S, S, seed, stone ? { along: 4, across: 6, rings: 2.5, warp: 3, warpF: 3, wobble: 1.8, ringMix: 0.8, pore: 0.08 } : { along: 2, across: 30, rings: 11, warp: 0.7, warpF: 2, wobble: 0.6, ringMix: 0.35, pore: 0.3 }), S, S, dark, light, stone || 1);
   const ctx = c.getContext('2d'), g = ctx.createRadialGradient(S / 2, S / 2, S * 0.3, S / 2, S / 2, S * 0.5);
@@ -234,22 +182,6 @@ const discFace = (dark, light, seed, stone) => {
   ctx.beginPath(); ctx.arc(S / 2, S / 2, S * 0.5 * (C.R_DISC - 0.47) / C.R_DISC, 0, 6.2832); ctx.stroke();
   return texOf(c);
 };
-const railTex = texOf(paintWood(woodField(1024, 128, 23, { along: 2.2, across: 15, rings: 5.5, warp: 0.9, warpF: 1.6, wobble: 0.8, ringMix: 0.45, pore: 0.26 }), 1024, 128, '#3f1a0c', '#8f4a28', 1.25), { repeat: [4, 1], mirror: true });
-const ditchTex = (() => {
-  const S = 512, c = paintWood(woodField(S, S, 11, { along: 3, across: 40, rings: 12, warp: 1, warpF: 2, wobble: 0.7, ringMix: 0.45, pore: 0.2 }), S, S, '#1c0f08', '#4a2a17');
-  const ctx = c.getContext('2d'), m = S / 2, pp = S / (2 * (C.R_DITCH + 0.4));
-  for (const [r, w] of [[C.R_SURF, 2.2], [C.R_DITCH, 2.2]]) {     // darker where floor meets wall
-    const g = ctx.createRadialGradient(m, m, (r - w) * pp, m, m, (r + w) * pp);
-    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(0,0,0,.6)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, S, S);
-  }
-  return texOf(c);
-})();
-const plyTex = (() => {               // the edge of the playing surface shows its layers
-  const c = canvasOf(8, 64), ctx = c.getContext('2d');
-  ['#e2bd82', '#b98a50', '#e6c48c', '#a87a44', '#dcb67c', '#b08048', '#e2bd82'].forEach((col, i, a) => { ctx.fillStyle = col; ctx.fillRect(0, i * 64 / a.length, 8, 64 / a.length + 1); });
-  return texOf(c, { repeat: [1, 1] });
-})();
 function spriteTex(draw) { const c = canvasOf(128, 128); draw(c.getContext('2d')); return texOf(c); }
 const glowTex = spriteTex((ctx) => {
   const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -273,30 +205,40 @@ const shadowMat = new THREE.MeshBasicMaterial({ map: shadowTex, transparent: tru
 const flameMat = new THREE.SpriteMaterial({ map: flameTex, color: new THREE.Color(2.4, 2.0, 1.6), blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
 const haloMat = new THREE.SpriteMaterial({ map: glowTex, color: 0xff9a3c, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, transparent: true, opacity: 0.2 });
 const arc = (cx, cy, r, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return new THREE.Vector2(cx + r * Math.cos(a), cy + r * Math.sin(a)); });
-const brettMat = [], wirft = [];
+const brettMat = [], wirft = [];         // brettMat: field, ditch, wall and floor of the hole, edge of the field, rail, posts; legeBrett() gives them their look
 (function buildScene() {
   const flat = (geo) => geo.rotateX(-Math.PI / 2);
   const add = (geo, mat, y = 0, cast = false, recv = true) => {
     const m = new THREE.Mesh(geo, mat); m.position.y = y; m.castShadow = cast; m.receiveShadow = recv; scene.add(m); wirft.push(m); return m;
   };
   const std = (o) => new THREE.MeshStandardMaterial(o), phys = (o) => new THREE.MeshPhysicalMaterial(o);
-  // the playing surface: lacquered maple
-  add(flat(new THREE.RingGeometry(C.R_HOLE, C.R_SURF, 160, 1)), brettMat[0] = phys({ map: boardTex, bumpMap: boardBump, bumpScale: 0.035, roughness: 0.52, clearcoat: 0.45, clearcoatRoughness: 0.28 }));
-  add(new THREE.CylinderGeometry(C.R_HOLE, C.R_HOLE, C.HOLE_DEPTH, 48, 1, true), std({ color: 0x8a5d30, roughness: 0.75, side: THREE.BackSide }), -C.HOLE_DEPTH / 2);
-  add(flat(new THREE.CircleGeometry(C.R_HOLE, 48)), std({ color: 0x3a2110, roughness: 0.85 }), -C.HOLE_DEPTH);
-  add(new THREE.CylinderGeometry(C.R_SURF, C.R_SURF, C.DITCH_DROP, 160, 1, true), std({ map: plyTex, roughness: 0.6 }), -C.DITCH_DROP / 2, true);
-  add(flat(new THREE.RingGeometry(C.R_SURF - 0.4, C.R_DITCH + 0.4, 160, 1)), brettMat[1] = std({ map: ditchTex, roughness: 0.7 }), -C.DITCH_DROP);
+  add(flat(new THREE.RingGeometry(C.R_HOLE, C.R_SURF, 160, 1)), brettMat[0] = phys({ bumpScale: 0.035, roughness: 0.52, clearcoat: 0.45, clearcoatRoughness: 0.28 }));
+  add(new THREE.CylinderGeometry(C.R_HOLE, C.R_HOLE, C.HOLE_DEPTH, 48, 1, true), brettMat[2] = std({ roughness: 0.75, side: THREE.BackSide }), -C.HOLE_DEPTH / 2);
+  add(flat(new THREE.CircleGeometry(C.R_HOLE, 48)), brettMat[3] = std({ roughness: 0.85 }), -C.HOLE_DEPTH);
+  add(new THREE.CylinderGeometry(C.R_SURF, C.R_SURF, C.DITCH_DROP, 160, 1, true), brettMat[4] = std({ roughness: 0.6 }), -C.DITCH_DROP / 2, true);
+  add(flat(new THREE.RingGeometry(C.R_SURF - 0.4, C.R_DITCH + 0.4, 160, 1)), brettMat[1] = std({ roughness: 0.7 }), -C.DITCH_DROP);
   // the rail: rounded on top, stained and lacquered
   const prof = [new THREE.Vector2(R_OUT, TABLE_Y), new THREE.Vector2(R_OUT, RAIL_TOP - 0.7)]
     .concat(arc(R_OUT - 0.7, RAIL_TOP - 0.7, 0.7, 0, Math.PI / 2, 6), arc(C.R_DITCH + 0.7, RAIL_TOP - 0.7, 0.7, Math.PI / 2, Math.PI, 6), [new THREE.Vector2(C.R_DITCH, -C.DITCH_DROP)]);
-  add(new THREE.LatheGeometry(prof, 160), phys({ map: railTex, roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.25, side: THREE.DoubleSide }), 0, true);
-  // the posts: turned brass with a small foot and a domed head
-  const brass = std({ color: 0xe6c06a, metalness: 0.9, roughness: 0.34, envMapIntensity: 2.6 });
+  add(new THREE.LatheGeometry(prof, 160), brettMat[5] = phys({ roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.25, side: THREE.DoubleSide }), 0, true);
+  // the posts: turned metal with a small foot and a domed head
+  const brass = brettMat[6] = std({ metalness: 0.9, roughness: 0.34, envMapIntensity: 2.6 });
   const pegProf = [new THREE.Vector2(C.R_PEG + 0.13, 0), new THREE.Vector2(C.R_PEG + 0.13, 0.07), new THREE.Vector2(C.R_PEG, 0.17), new THREE.Vector2(C.R_PEG, C.H_PEG - C.R_PEG)]
     .concat(arc(0, C.H_PEG - C.R_PEG, C.R_PEG, 0, Math.PI / 2, 6));
   const pegGeo = new THREE.LatheGeometry(pegProf, 20);
   for (const p of K.PEGS) { const a = add(pegGeo, brass, 0, true); a.position.x = p.x; a.position.z = p.z; }
 })();
+/* Which board lies on the table (bretter.js). They differ in looks only. Just the one in use is painted and kept: another one takes
+   its place in the same materials, so it costs neither more memory nor more drawing. */
+let brettDa = -1;
+function legeBrett(i) {
+  if (i === brettDa) return;
+  const B = BRETTER[i], t = brettBilder(i, { K, canvasOf, texOf, woodField, paintWood, grain }), [feld, rinne, wand, boden, kante, rand, stift] = brettMat;
+  for (const [m, k, neu] of [[feld, 'map', t.feld], [feld, 'bumpMap', t.relief], [rinne, 'map', t.rinne], [kante, 'map', t.kante], [rand, 'map', t.rand]]) { if (m[k]) m[k].dispose(); m[k] = neu; }
+  wand.color.set(B.loch[0]); boden.color.set(B.loch[1]); stift.color.set(B.stift);
+  brettDa = i; shadowFrames = Math.max(shadowFrames, 2);
+}
+legeBrett(settings.brett);
 
 /* ---------- the table and the Christmas room round it: stube.js; the light on table and board: optik.js ---------- */
 const stube = baueStube({ K, C, TABLE_Y, R_OUT, canvasOf, texOf, noise2, woodField, paintWood, grain });
@@ -1292,6 +1234,21 @@ function katzeTakt(dt) {
   if (kz) for (const q of world.discs) if (q.st === BOARD) frei = Math.min(frei, Math.hypot(q.x - kz.x, q.z - kz.z));      // room to lie down
   katzbild.dreh(tisch && platz() === 1 ? Math.PI : 0); katzbild.takt(dt, ziel && { x: ziel.x * sg(), z: ziel.z * sg(), v: rollt }, frei);
 }
+/* The board: on one device it changes as soon as another one is chosen; on two devices both see the choice of whoever invited (M.kw),
+   M.kb is the last that was heard of it. Never while discs are running or a finger is down, and a moment late, so that the tap shows first. */
+let brettWart = 0;
+function brettSoll() {
+  if (!M || M.mode !== 'online') return settings.brett;
+  const p = net.opp && net.opp.presence.brett;
+  if (net.opp && !gibtBrett(p)) return 0;                      // an older version over there knows only the maple board
+  if (M.kw === seat) M.kb = settings.brett; else if (gibtBrett(p)) M.kb = p;
+  return gibtBrett(M.kb) ? M.kb : 0;
+}
+function brettTakt() {
+  const i = brettSoll();
+  if (i === brettDa || G.phase === 'moving' || replay || ptr.id !== null) { brettWart = 0; return; }
+  if (++brettWart > 4) { brettWart = 0; legeBrett(i); regung = performance.now(); }
+}
 /* The slider in the settings and the switch in the menu. */
 function katzeUi() {
   const fremd = !!M && M.mode === 'online' && M.kw !== seat, n = fremd ? haeufig() : settings.katze, r = $('katze'), satz = fremd ? 'Zu zweit gilt die Wahl der Person, die eingeladen hat.' : 'Wie oft sie sich aufs Brett setzt. Streicheln oder anschnipsen, dann geht sie.';
@@ -1659,7 +1616,7 @@ const ki = {
 const SAVE = 'crokinole.match.v1';
 function packState() {
   return { id: M.id, v: M.v, t: Date.now(), seats: M.seats, round: M.round, first: M.first, starter: M.starter, turn: M.turn, left: M.left, tw: M.tw, pts: M.pts, phase: M.phase,
-    modus: M.modus, nr: M.nr, games: M.games, phys: M.phys, sum: M.sum, res: M.res, won: M.won, steine: M.steine, set: M.steine[0] >> 1, kz: kz ? [kz.x, kz.z, kz.n, kz.p ? 1 : 0] : null, kzg: kz && kz.g || 0, kg: kgNr(), kt: kgNr() ? M.kt : null, kw: M.kw, kf: M.kf, discs: world.discs.filter((d) => d.st === BOARD && d !== G.aimDisc && d.uid).map((d) => [d.uid, d.owner, d.x, d.z]) };
+    modus: M.modus, nr: M.nr, games: M.games, phys: M.phys, sum: M.sum, res: M.res, won: M.won, steine: M.steine, set: M.steine[0] >> 1, kz: kz ? [kz.x, kz.z, kz.n, kz.p ? 1 : 0] : null, kzg: kz && kz.g || 0, kg: kgNr(), kt: kgNr() ? M.kt : null, kw: M.kw, kf: M.kf, kb: M.kb, discs: world.discs.filter((d) => d.st === BOARD && d !== G.aimDisc && d.uid).map((d) => [d.uid, d.owner, d.x, d.z]) };
 }
 const modusOf = (s) => ({ modus: s.modus || 'spiel', nr: s.nr || s.round, games: s.games ? s.games.slice() : [0, 0] });      // a page from before there were modes sends none of these
 const uids = (a) => Array.isArray(a) && a.length <= 2 * DISCS && a.every((u) => int(u, 1, 999));
@@ -1678,7 +1635,7 @@ function validState(s) {                      // what another phone sends is che
   if ((s.set !== undefined && !int(s.set, 0, 4)) || (s.steine !== undefined && !pair(s.steine, 0, STEINE.length - 1))) return false;
   if (s.kz !== undefined && s.kz !== null && !kzGut(s.kz)) return false;
   if ((s.kg !== undefined && !int(s.kg, 0, 1e4)) || (s.kzg !== undefined && !int(s.kzg, 0, 1e4)) || (s.kt && (typeof s.kt !== 'object' || (s.kt.u !== undefined && !int(s.kt.u, 1, 999))))) return false;
-  if ((s.kw !== undefined && !int(s.kw, 0, 1)) || (s.kf !== undefined && !int(s.kf, 0, 4))) return false;
+  if ((s.kw !== undefined && !int(s.kw, 0, 1)) || (s.kf !== undefined && !int(s.kf, 0, 4)) || (s.kb !== undefined && !int(s.kb, 0, 99))) return false;      // kb: a newer version may know more boards
   if (s.won !== undefined && !(Array.isArray(s.won) && s.won.length <= 60 && s.won.every((v) => int(v, 0, 2)))) return false;
   return true;
 }
@@ -1705,7 +1662,7 @@ const resumeUi = () => {                       // which match goes on: after a r
 function loadState(st) {
   wipeBoard();
   M = { mode: 'online', id: st.id, v: st.v, round: st.round, first: st.first, starter: st.starter, turn: st.turn, left: st.left.slice(), tw: st.tw.slice(), pts: st.pts.slice(),
-    phase: st.phase, sum: st.sum, res: st.res, seats: st.seats.slice(), phys: st.phys.slice(), waitT: 0, won: Array.isArray(st.won) ? st.won.slice() : [], steine: steineVon(st), kw: st.kw, kf: st.kf, ...modusOf(st) };
+    phase: st.phase, sum: st.sum, res: st.res, seats: st.seats.slice(), phys: st.phys.slice(), waitT: 0, won: Array.isArray(st.won) ? st.won.slice() : [], steine: steineVon(st), kw: st.kw, kf: st.kf, kb: st.kb, ...modusOf(st) };
   seat = Math.max(0, M.seats.indexOf(net.cid));
   for (const [u, o, x, z] of st.discs) { const d = K.addDisc(world, o, x, z); d.uid = u; addMesh(d); }
   net.pending = null;
@@ -1796,7 +1753,7 @@ const net = {
     const an = M && M.mode === 'online' && ptr.mode === 'stroke' && ptr.id !== null && mineDisc() ? M.id + '.' + M.v : null;
     if (an !== this.hol) { this.hol = an; this.set({ hol: an }, true); }
   },
-  announce() { this.set({ on: true, bs: 1, ok: null, cid: this.cid, fig: settings.fig || 'frida', name: nameRein(settings.name) || null, modus: settings.modus, stein: settings.stein, katze: settings.katze, gast: this.gast, st: M && M.mode === 'online' ? packState() : null, shot: null, hol: null, aim: 0 }); },
+  announce() { this.set({ on: true, bs: 1, ok: null, cid: this.cid, fig: settings.fig || 'frida', name: nameRein(settings.name) || null, modus: settings.modus, stein: settings.stein, brett: settings.brett, katze: settings.katze, gast: this.gast, st: M && M.mode === 'online' ? packState() : null, shot: null, hol: null, aim: 0 }); },
   /* "two phones" chosen in the menu, or someone is waiting and this phone joins. Whoever joins is the guest (gast): the
      match is played in the mode the other one has chosen. */
   enter(gast) {
@@ -1864,7 +1821,7 @@ const net = {
       const free = others.filter((p) => !stOf(p)).map((p) => p.presence.cid).sort();
       if (free.length && this.cid < free[0]) {              // two people waiting: the one with the smaller name sets up the board
         const o = others.find((p) => p.presence.cid === free[0]).presence, sein = Modi.gibt(o.modus) ? o.modus : 'spiel', gast = this.gast && !o.gast;
-        newMatch('online', { seats: [this.cid, free[0]], modus: o.modus === undefined || gast ? sein : settings.modus, steine: [settings.stein, gibtStein(o.stein) ? o.stein : settings.stein ^ 1], kw: gast ? 1 : 0, kf: gast ? (int(o.katze, 0, 4) ? o.katze : 0) : settings.katze });
+        newMatch('online', { seats: [this.cid, free[0]], modus: o.modus === undefined || gast ? sein : settings.modus, steine: [settings.stein, gibtStein(o.stein) ? o.stein : settings.stein ^ 1], kw: gast ? 1 : 0, kf: gast ? (int(o.katze, 0, 4) ? o.katze : 0) : settings.katze, kb: gast ? (gibtBrett(o.brett) ? o.brett : 0) : settings.brett });
         seat = 0; enterMatch(); this.publish();
         toast('Verbunden. Du beginnst, deine Steine: ' + deineSteine(0) + '. ' + modusSatz(), 4.5);
         after(0.4, beginTurn);
@@ -2407,7 +2364,7 @@ click('btnMenu', () => { net.fresh = false; $('joinChip').hidden = true; resumeU
 /* The start menu shows the figure and one or two buttons. Everything to choose lies in sheets on top of it: 'neu', 'steine', 'mehr'. */
 function menuBlatt(name) {
   $('mBlaetter').hidden = !name; for (const b of $('mBlaetter').children) { b.hidden = b.dataset.b !== name; b.scrollTop = 0; }
-  if (name === 'steine') { steinFuer = 0; zeigeSteine(); }
+  if (name === 'steine') { steinFuer = 0; zeigeBrett(); zeigeSteine(); }
 }
 click('mNeu', () => menuBlatt('neu')); click('mStein', () => menuBlatt('steine')); click('mMehr', () => menuBlatt('mehr'));
 for (const b of document.querySelectorAll('.mZu')) b.addEventListener('click', () => { snd.resume(); snd.ui(); menuBlatt(null); });
@@ -2524,7 +2481,17 @@ for (const [id, key] of SLIDERS) $(id).addEventListener('input', () => { setting
 click('btnDefaults', () => { Object.assign(settings, { sens: 100, mu: 10, e: 80, off: 0, run: false }); applyRun(); showSliders(); applyPhysics(); saveSettings(); });
 showSliders();
 function setBare(on) { $('app').classList.toggle('bare', on); $('bareBack').hidden = !on; if (on) { $('sensPanel').hidden = true; emoOffen(false); if (G.mode !== 'flick') setMode('flick'); } }      // with the mode button gone, flicking is what a finger does
-/* The sheet with the discs: one's own, and behind the second tab those of the second person on this device. */
+/* The sheet with the board and the discs. The board first: one for everybody at the table. */
+function zeigeBrett() {
+  for (const b of $('mBretter').children) b.setAttribute('aria-pressed', String(+b.dataset.brett === settings.brett));
+  $('mBrettSatz').textContent = M && M.mode === 'online' && M.kw !== seat ? 'In dieser Partie liegt das Brett der Person, die eingeladen hat.' : 'Auf zwei Geräten gilt das Brett der Person, die einlädt.';
+}
+BRETTER.forEach((B, i) => {
+  const b = document.createElement('button'), bild = document.createElement('img'); b.type = 'button'; b.dataset.brett = i; bild.src = 'ui/brett' + i + '.webp'; bild.alt = ''; b.title = B.name + ', ' + B.art;
+  b.append(bild, B.name); $('mBretter').appendChild(b);
+  b.addEventListener('click', () => { snd.resume(); snd.ui(); settings.brett = i; saveSettings(); zeigeBrett(); if (net.on) net.set({ brett: i }); });
+});
+/* The discs: one's own, and behind the second tab those of the second person on this device. */
 let steinFuer = 0;
 function zeigeSteine() {
   const wahl = steinFuer ? zweitStein() : settings.stein, ring = ringFarbe([settings.stein, zweitStein()]);
@@ -2613,7 +2580,7 @@ function tick(dt, echt = dt) {                  // echt: what the clock says has
   }
   if (ptr.mode === 'stroke' && ptr.pass && performance.now() - ptr.pass.wall > PEAK_WAIT + 30) strike();      // the finger stopped dead after the disc
   if (T) tutPoll();
-  net.tick(dt); ki.takt(dt); katzeTakt(dt);
+  net.tick(dt); ki.takt(dt); katzeTakt(dt); brettTakt();
   snd.ambient(dt);
   const fl = 0.86 + 0.1 * Math.sin(now / 90) + 0.07 * Math.sin(now / 37) + 0.05 * Math.sin(now / 13);
   candleLight.intensity = 900 * fl;
@@ -2712,11 +2679,11 @@ function start() {
 const hot = window.claude && window.claude.hot;
 if (hot && hot.ready) hot.ready(start); else start();
 
-window.__szene = { THREE, scene, cam, renderer, stube, nach, pace, ofen, TABLE_Y, RAIL_TOP, R_OUT, discGeo, discMat, shadowGeo, shadowMat, G, cs, view, M: () => M, world: () => world, dirty: () => { shadowFrames = 20; }, figurRegt: (n) => { figurSoll = figurSoll ? Math.min(figurSoll, n) : n; },
+window.__szene = { BRETTER, legeBrett, THREE, scene, cam, renderer, stube, nach, pace, ofen, TABLE_Y, RAIL_TOP, R_OUT, discGeo, discMat, shadowGeo, shadowMat, G, cs, view, M: () => M, world: () => world, dirty: () => { shadowFrames = 20; }, figurRegt: (n) => { figurSoll = figurSoll ? Math.min(figurSoll, n) : n; },
   sg, C, settings, saveSettings, farben: discHud, STEINE, steinMat, replay: () => replay,
   tisch: () => tisch, geteilt: () => geteilt, teile(an) { if (!M || !M.tisch) return; M.geteilt = an; if (M.phase === 'play' && G.phase !== 'moving') lokal.merke(); tischPruefe(); }, vonSeite, tischLuft, platz, drehung, TI, setMode, ptr, askReplay, canReplay, tischOk, lobbyUi, EMO, EMO_NAME, EMO_PAUSE, UMZCH, snd, buzz, keepAwake,
   katze: { da: () => !!kz && !kz.p && !replay, streichle: () => streichle(), bild: () => katzbild }, K, Modi, ansage: { banner, toast, cue }, net, toScreen, resetView, nameOf, lokalName, seat: () => seat, hist: () => hist,
   kopf: () => headPose(cs.sx, cs.el, cs.fw, cs.fx, cs.fz, cs.px, cs.pz), heimKopf: () => headPose(SX0, EL_HOME, FW0, 0, 0),
   heim: (c) => { c.copy(cam, false); const p = headPose(SX0, EL_HOME, FW0, 0, 0); c.position.set(p[0], p[1], p[2]); c.lookAt(p[3], 0, p[4]); c.setViewOffset(view.W, view.H, 0, -view.shift, view.W, view.H); c.updateMatrixWorld(true); } };      // for the figure opposite
-if (TEST) window.__crok = { TI, G, K, C, cs, view, settings, tick, render, toScreen, toBoard, discPx, ptr, setMode, world: () => world, launch, placeCamera, flickVector, snd, DISC_MAX, net, M: () => M, seat: () => seat, packState, validState, startLocal, startKi, ki, startSolo, nextRound, startTutorial, T: () => T, addMesh, scoreHud, panBy, replay: () => replay, lastShot: () => lastShot, askReplay, kz: () => kz, katzeStell, streichle, katzbild, haeufig, kzTat: () => kzTat, kzDenk: () => kzDenk, denkt, steinRutscht, strikeSpeed, pxPerCm, PX_PER_CM, hist: () => hist, showHist, finishRound, showRound };
+if (TEST) window.__crok = { brett: () => [brettDa, brettSoll()], TI, G, K, C, cs, view, settings, tick, render, toScreen, toBoard, discPx, ptr, setMode, world: () => world, launch, placeCamera, flickVector, snd, DISC_MAX, net, M: () => M, seat: () => seat, packState, validState, startLocal, startKi, ki, startSolo, nextRound, startTutorial, T: () => T, addMesh, scoreHud, panBy, replay: () => replay, lastShot: () => lastShot, askReplay, kz: () => kz, katzeStell, streichle, katzbild, haeufig, kzTat: () => kzTat, kzDenk: () => kzDenk, denkt, steinRutscht, strikeSpeed, pxPerCm, PX_PER_CM, hist: () => hist, showHist, finishRound, showRound };
 click('btnSens', () => { $('sensPanel').hidden = !$('sensPanel').hidden; });

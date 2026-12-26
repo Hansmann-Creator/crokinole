@@ -54,6 +54,7 @@
 <!-- Alle Teile auf einmal holen statt eines nach dem anderen. Die Zuordnung (importmap) muss davor stehen. -->
 <link rel="modulepreload" href="three.module.min.js">
 <link rel="modulepreload" href="game.js">
+<link rel="modulepreload" href="bretter.js">
 <link rel="modulepreload" href="stube.js">
 <link rel="modulepreload" href="suedseite.js">
 <link rel="modulepreload" href="optik.js">
@@ -609,6 +610,10 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 .mWrap h1,.d-stroh{transition:opacity .2s}#menu:has(.mBlatt:not([hidden])) :is(#mFigurZeile,.mPfeil){opacity:0}#menu.eng :is(.mWrap h1,.d-stroh,.d-lang){opacity:0}
 /* die Steine liegen in einer Leiste aus Ahorn, die Wahl in einer Mulde */
 #mSteine{margin-top:8px;padding:5px;border:3px solid #2e1104;border-radius:20px;background:url(ui/mapleBig.webp) center/110% 170% #dcb57c;box-shadow:inset 0 2px 0 rgba(255,246,222,.75),0 4px 10px rgba(10,3,0,.45)}
+#mBretter{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#mBretter button{min-width:0;padding:7px 2px 6px;border:0;border-radius:16px;background:rgba(20,7,2,.42);color:#eac9a0;font:500 15px/18px "Fredoka","Arial Rounded MT Bold",system-ui,sans-serif}
+#mBretter img{display:block;width:min(88px,92%);height:auto;margin:0 auto 4px}
+#mBretter button[aria-pressed=true]{background:rgba(255,226,170,.18);color:#fff3dc;box-shadow:inset 0 0 0 2px #ffc93f}
 #mSets{display:grid;grid-template-columns:repeat(5,1fr);gap:0}
 #mSets button{position:relative;height:58px;padding:0;border:0;border-radius:14px;background:none;font-size:0}
 #mSets img{position:relative;display:block;width:min(50px,100%);height:auto;margin:0 auto;transition:transform .2s}
@@ -815,7 +820,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
     <button class="mTaste haupt" id="mRuf" hidden><b>Mitspielen</b><small id="mRufSub"></small></button>
     <button class="mTaste haupt" id="mResume" hidden><b>Weiterspielen</b><small id="mResumeSub"></small></button>
     <button class="mTaste haupt" id="mNeu" aria-haspopup="dialog"><i class="deko d-schleife"></i><b id="mNeuText">Spielen</b></button>
-    <div class="mLeise"><button type="button" id="mStein" aria-haspopup="dialog"><img id="mSteinBild" src="ui/stein0.webp" alt="">Steine</button><button type="button" id="mMehr" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Mehr</button></div>
+    <div class="mLeise"><button type="button" id="mStein" aria-haspopup="dialog"><img id="mSteinBild" src="ui/stein0.webp" alt="">Brett &amp; Steine</button><button type="button" id="mMehr" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Mehr</button></div>
   </div>
 </div>
 <div id="mBlaetter" hidden>
@@ -831,7 +836,9 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
     </div>
     <div class="mPaar"><button type="button" class="mZeile" id="mKi">Gegen Computer</button><button type="button" class="mZeile" id="mSolo">Allein üben</button></div>
   </div>
-  <div class="mBlatt" data-b="steine" role="dialog" aria-label="Steine" hidden><button type="button" class="mZu" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2>Steine</h2>
+  <div class="mBlatt" data-b="steine" role="dialog" aria-label="Brett und Steine" hidden><button type="button" class="mZu" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2>Brett und Steine</h2>
+    <div id="mBretter" role="group" aria-label="Brett, sie unterscheiden sich nur im Aussehen"></div>
+    <p class="mSatz" id="mBrettSatz"></p>
     <div id="mWessen" role="group" aria-label="Wessen Steine"><button type="button" data-wer="0">Du</button><button type="button" data-wer="1">Zweite Person</button></div>
     <div id="mSteine"><i class="deko d-zweig2"></i><div id="mSets" role="group" aria-label="Steine, sie unterscheiden sich nur im Aussehen"></div></div>
     <p class="mSatz"><b id="nSteine" aria-live="polite"></b><br><span id="mSteinSatz"></span></p>
