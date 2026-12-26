@@ -4,7 +4,9 @@
 import { netz, fell, anbinden } from './modell.js';
 
 export const GROSS = 1.1;                        // Netz zu Brett
-/* Alle Werte einer Haltung im Stand. Orte in cm, Winkel in Bogenmaß; Pfoten v/h (vorn/hinten) l/r: x, y (über dem Brett), z, n (Neigung), b (0 = steht auf dem
+/* Mimik: lw Lidwinkel (1 grimmig, -1 flehend), ll ein Lid tiefer als das andere (skeptisch), gr Augen aufgerissen, mund Mundwinkel (1 lächelt, -1 schmollt),
+   nase kräuselt sich. dehn und kd: Körper und Kopf strecken (+) oder stauchen (-) sich, das Volumen bleibt gleich; zeh spreizt die Vorderpfoten.
+   Alle Werte einer Haltung im Stand. Orte in cm, Winkel in Bogenmaß; Pfoten v/h (vorn/hinten) l/r: x, y (über dem Brett), z, n (Neigung), b (0 = steht auf dem
    Brett, 1 = hängt am Körper, dann gelten die Orte relativ zum stehenden Körper). */
 export const STAND = {
   hx: 0, hy: 5.5, hz: -3, nick: 0, roll: 0, hg: 0, s1: 0, s2: 0, seit: 0, dreh: 0, hp: 0,
@@ -12,7 +14,8 @@ export const STAND = {
   vlx: -1.5, vly: 0, vlz: 2.5, vln: 0, vlb: 0, vrx: 1.5, vry: 0, vrz: 2.5, vrn: 0, vrb: 0,
   hlx: -1.8, hly: 0, hlz: -2.7, hln: 0, hlb: 0, hlf: 0, hrx: 1.8, hry: 0, hrz: -2.7, hrn: 0, hrb: 0, hrf: 0,
   tb: 0.5, tk: 0.12, ts: 0, tw: 0, tz: 0, puff: 0,
-  ol: 0, or: 0, od: 0, lid: 0, lu: 0, pup: 0.45, bx: 0, by: 0, maul: 0, zu: 0, bart: 0, platt: 0
+  ol: 0, or: 0, od: 0, lid: 0, lu: 0, pup: 0.45, bx: 0, by: 0, maul: 0, zu: 0, bart: 0, platt: 0,
+  lw: 0, ll: 0, gr: 0, mund: 0, nase: 0, dehn: 0, kd: 0, zeh: 0
 };
 
 /* Tigerstreifen, je Bildpunkt aus dem Ort im stehenden Körper; Weißes bleibt frei */
@@ -43,6 +46,7 @@ export function koerper(THREE, D, schattenGeo, schattenMat) {
     const a = new THREE.Group(), e = ORT[NR.kopf], p = kopfOrt(s * 1.45, 0.35, 2.36); a.position.set(p[0] - e[0], p[1] - e[1], p[2] - e[2]); a.rotation.set(-0.05, s * 0.24, s * 0.1); a.scale.set(G * 0.93, G * 0.91, G * 0.7); K('kopf').add(a); augen.push(a);
     for (const w of ['o', 'u']) { const b = new THREE.Bone(); a.add(b); NR['lid' + w + s] = kn.length; kn.push(b); inv.push(new THREE.Matrix4()); lider.push([b, w === 'o', s]); }
   }
+  const nase = mehr('nase', 'kopf', ...kopfOrt(0, -0.74, 3)), winkel = [-1, 1].map((s) => mehr('mund' + s, 'kopf', ...kopfOrt(s * 0.98, -1.5, 3)));
   const zunge = mehr('zunge', 'kiefer', ...kopfOrt(0, -1.72, 2.2)), barthaar = [-1, 1].map((s) => mehr('bart' + s, 'kopf', ...kopfOrt(s * 0.85, -1.25, 3.2))), glocke = mehr('glocke', 'hals', 0, 6.75, 5.25);
 
   /* ---------- Haut und alles Harte in einem Netz ---------- */
@@ -54,8 +58,10 @@ export function koerper(THREE, D, schattenGeo, schattenMat) {
   };
   /* vorderste Stelle der Haut am Kopf bei (x, y) */
   const vorn = (x, y) => { let z = 0; const X = KM[0] + G * x, Y = KM[1] + G * y, p = haut.attributes.position; for (let i = 0; i < p.count; i++) if (Math.abs(p.getX(i) - X) < 0.2 && Math.abs(p.getY(i) - Y) < 0.2) z = Math.max(z, p.getZ(i)); return z || KM[2] + G * 3; };
-  { const n = new THREE.SphereGeometry(1, 14, 10), q = n.attributes.position; for (let i = 0; i < q.count; i++) if (q.getY(i) < 0) q.setX(i, q.getX(i) * (1 + 0.66 * q.getY(i))); n.computeVertexNormals(); n.scale(0.36, 0.24, 0.2); n.translate(0, KM[1] - G * 0.74, vorn(0, -0.74) + 0.06); dazu(n, 'kopf', '#d9707a', 0.34); }
-  for (const s of [-1, 1]) { const n = new THREE.SphereGeometry(0.055, 6, 5); n.translate(s * 0.15, KM[1] - G * 0.8, vorn(0, -0.74) + 0.22); dazu(n, 'kopf', '#4a1a1c', 0.7); }
+  { const n = new THREE.SphereGeometry(1, 14, 10), q = n.attributes.position; for (let i = 0; i < q.count; i++) if (q.getY(i) < 0) q.setX(i, q.getX(i) * (1 + 0.66 * q.getY(i))); n.computeVertexNormals(); n.scale(0.36, 0.24, 0.2); nase.position.z += vorn(0, -0.74) - (KM[2] + G * 3); n.translate(0, 0, 0.06); dazu(n, 'nase', '#d9707a', 0.34); }
+  for (const s of [-1, 1]) { const n = new THREE.SphereGeometry(0.055, 6, 5); n.translate(s * 0.15, -G * 0.06, 0.22); dazu(n, 'nase', '#4a1a1c', 0.7); }
+  /* Mundwinkel: kleine Bögen, die sich heben und senken */
+  winkel.forEach((b, i) => { const s = i ? 1 : -1; b.position.z += vorn(s * 0.98, -1.5) - (KM[2] + G * 3); const g = new THREE.TorusGeometry(0.34, 0.032, 5, 10, 1.15); g.rotateZ(s > 0 ? -1.4 : -1.4 - 0.34 - 1.15 + 0.9); g.translate(0, 0.3, 0.05); dazu(g, 'mund' + s, '#4a1f18', 0.8); });
   { const a = kopfOrt(0, -1.05, 0), z = vorn(0, -1.2), g = new THREE.CapsuleGeometry(0.03, 0.3, 2, 6); g.translate(0, a[1] - 0.08, z - 0.01); dazu(g, 'kopf', '#5c2a22', 0.8); }
   for (const s of [-1, 1]) { const z = new THREE.ConeGeometry(0.075, 0.36, 6); z.rotateX(Math.PI); const p = kopfOrt(s * 0.42, -1.72, 3.0); z.translate(p[0], p[1] + 0.02, p[2] - 0.3); dazu(z, 'kopf', '#fffdf4', 0.25); }
   { const z = new THREE.SphereGeometry(1, 12, 8); z.scale(0.36, 0.075, 0.85); z.translate(0, 0, 0.1); dazu(z, 'zunge', '#e4727c', 0.45); }
@@ -121,22 +127,26 @@ export function koerper(THREE, D, schattenGeo, schattenMat) {
     richte(b.q[0], (b.v ? 'schulter' : 'schenkel') + b.L, d.copy(knie).sub(schulter), seite); richte(b.q[1], (b.v ? 'ellbogen' : 'knie') + b.L, d.copy(mittel).sub(knie), seite); lokal(b.k[0], EQ, b.q[0]); lokal(b.k[1], b.q[0], b.q[1]);
     if (b.v) lokal(b.k[2], b.q[1], qp); else { richte(b.q[2], 'ferse' + b.L, d.copy(ziel).sub(ferse), seite); lokal(b.k[2], b.q[1], b.q[2]); lokal(b.k[3], b.q[2], qp); }
   }
+  const WY = winkel[0].position.y;
   const schwanz = Array.from({ length: 8 }, (_, i) => K('schwanz' + i));
   /* P: Haltung (Schlüssel wie STAND); atem: -1 bis 1; zeit: für den Schwanz; luft: Sie springt gerade, die Pfoten dürfen tiefer als der Boden unter ihr */
-  function stelle(P, atem, zeit, luft) {
-    const sq = 1 + P.platt; pH.set(P.hx, P.hy * sq, P.hz); eul(HF, P.nick, P.hg, P.roll); LE.copy(HF).multiply(eul(qd, P.s1, P.seit * 0.5, P.dreh * 0.5)); BR.copy(LE).multiply(eul(qd, P.s2, P.seit * 0.5, P.dreh * 0.5));
+  function stelle(P, atem, zeit, luft, N = null) {
+    const sq = 1 + P.platt, dn = Math.min(0.24, Math.max(-0.2, P.dehn)); gruppe.scale.set(GROSS * (1 - dn * 0.45), GROSS * (1 + dn), GROSS * (1 - dn * 0.45)); pH.set(P.hx, P.hy * sq, P.hz); eul(HF, P.nick, P.hg, P.roll); LE.copy(HF).multiply(eul(qd, P.s1, P.seit * 0.5, P.dreh * 0.5)); BR.copy(LE).multiply(eul(qd, P.s2, P.seit * 0.5, P.dreh * 0.5));
     pL.copy(R.lende).sub(R.huefte).applyQuaternion(HF).add(pH); pB.copy(R.brust).sub(R.lende).applyQuaternion(LE).add(pL); pB.y *= sq; eul(KO, P.kn, P.kw, P.kr); HA.copy(BR).multiply(eul(qd, P.hp, 0, 0)).slerp(KO, 0.35);
     K('huefte').position.copy(pH); K('huefte').quaternion.copy(HF); lokal(K('lende'), HF, LE); lokal(K('brust'), LE, BR); lokal(K('hals'), BR, HA); lokal(K('kopf'), HA, KO);
-    { const b = K('lende'), u = 1 + 0.014 * atem; b.scale.set(u, u, 1); K('brust').scale.set(1 / u, 1 / u, 1); }
-    K('hals').position.copy(R.hals).sub(R.brust); K('kopf').position.copy(R.kopf).sub(R.hals); K('kopf').position.z += P.vor;
+    { const b = K('lende'), u = 1 + 0.02 * atem; b.scale.set(u, u, 1); K('brust').scale.set(1 / u, 1 / u, 1); }
+    K('hals').position.copy(R.hals).sub(R.brust); K('kopf').position.copy(R.kopf).sub(R.hals); K('kopf').position.z += P.vor; { const k = Math.min(0.2, Math.max(-0.2, P.kd)); K('kopf').scale.set(1 - k * 0.5, 1 + k, 1 - k * 0.5); }
     for (const b of beine) bein(b, P, luft);
+    for (const b of beine) if (b.v) b.k[2].scale.set(1 + 0.24 * P.zeh, 1 - 0.1 * P.zeh, 1 + 0.12 * P.zeh);
     /* Schwanz: Grundneigung ist waagerecht gemeint, unabhängig von der Hüfte; ts legt ihn seitlich herum, tw wippt, tz nur die Spitze */
-    schwanz.forEach((b, i) => { const u = i / 7, w = P.tw * Math.sin(zeit * 2.1 - i * 0.7) * (0.05 + 0.2 * u * u), sp = i > 4 ? P.tz * (0.35 + 0.35 * Math.sin(zeit * 3.4 - i * 0.8)) : 0; if (i) b.rotation.set(P.tk + (i > 4 ? P.tz * 0.12 : 0), P.ts + w + sp * 0.3, 0, 'YXZ'); else { eul(qe, P.tb, P.hg + P.ts * 0.6 + w, 0); lokal(b, HF, qe); } const d = i ? 1 : 1 + P.puff * 0.75; b.scale.set(d, d, 1); });
+    schwanz.forEach((b, i) => { const u = i / 7, w = P.tw * Math.sin(zeit * 2.1 - i * 0.7) * (0.05 + 0.2 * u * u), sp = i > 4 ? P.tz * (0.35 + 0.35 * Math.sin(zeit * 3.4 - i * 0.8)) : 0; const tk = N ? N[i].x : P.tk, ts = N ? N[i].y : P.ts; if (i) b.rotation.set(tk + (i > 4 ? P.tz * 0.12 : 0), ts + w + sp * 0.3, 0, 'YXZ'); else { eul(qe, P.tb, P.hg + ts * 0.6 + w, 0); lokal(b, HF, qe); } const d = i ? 1 : 1 + P.puff * 0.75; b.scale.set(d, d, 1); });
     [['ohrL', P.ol, 1], ['ohrR', P.or, -1]].forEach(([n, z, s]) => { K(n).rotation.set(-P.od * 0.7, s * (z * 0.75 + P.od * 0.7), s * (P.od * 0.62), 'YXZ'); });
     K('kiefer').rotation.x = P.maul * 0.68 - 0.05; zunge.position.set(0, (-1.72 * G + KM[1]) - ORT[NR.kiefer][1] + 0.28 * P.zu, (2.2 * G + KM[2]) - ORT[NR.kiefer][2] + 1.0 * P.zu); zunge.rotation.x = -0.1 - 0.35 * P.zu;
-    for (const [b, oben, s] of lider) { b.rotation.set(oben ? -0.8 + P.lid * 1.1 : 0.9 - Math.max(P.lu, P.lid * 0.6) * 0.9, 0, oben ? s * -0.16 * (1 - P.lid) : 0); }
+    for (const [b, oben, s] of lider) { const l = Math.min(1, Math.max(-0.12, P.lid + s * P.ll)), u = Math.max(P.lu, l * 0.6); b.rotation.set(oben ? -0.8 + l * 1.1 : 0.9 - u * 0.9, 0, oben ? s * (-0.16 * (1 - l) + 0.5 * P.lw * (1 - 0.6 * Math.max(0, l - 0.4))) : s * 0.12 * P.lw); }
+    { const k = 1 + 0.15 * P.gr; for (const a of augen) a.scale.set(G * 0.93 * k, G * 0.91 * k, G * 0.7 * (1 + 0.06 * P.gr)); }
+    nase.scale.set(1 + 0.12 * P.nase, 1 - 0.1 * P.nase, 1); nase.rotation.x = -0.25 * P.nase; winkel.forEach((b, i) => { b.rotation.z = (i ? 1 : -1) * (0.75 * P.mund - 0.1); b.position.y = WY + 0.1 * P.mund - 0.3 * P.maul; });
     bild.offset.set(Math.min(0.09, Math.max(-0.09, -P.bx * 0.09)), Math.min(0.08, Math.max(-0.08, P.by * 0.08))); pupille(Math.min(1, Math.max(0, P.pup)));
-    barthaar[0].rotation.set(0, -P.bart * 0.55, 0); barthaar[1].rotation.set(0, P.bart * 0.55, 0);
+    barthaar[0].rotation.set(0, -P.bart * 0.55 + (P.bw || 0), -0.18 * P.mund); barthaar[1].rotation.set(0, P.bart * 0.55 + (P.bw || 0), 0.18 * P.mund);
   }
   /* Wo eine Hand sie berührt: Punkte auf dem Fell der stehenden Katze, jeder an seinem Knochen. ruecken: vom Scheitel bis vor den Schwanz; bauch: von der Brust abwärts */
   const rand = (z0, unten) => { let m = unten ? 1e9 : -1e9; for (const g of [haut, haar.geometry]) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) if (Math.abs(p.getX(i)) < 0.5 && Math.abs(p.getZ(i) - z0) < 0.35) m = unten ? Math.min(m, p.getY(i)) : Math.max(m, p.getY(i)); } return m; };

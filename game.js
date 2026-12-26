@@ -471,12 +471,25 @@ function fitView() {
   const a = toScreen(-10, 0, 0), b = toScreen(10, 0, 0);
   view.pxPerCm = Math.hypot(b.x - a.x, b.y - a.y) / 20;          // flick strength is always measured against this seat view
 }
+/* Stroking the cat with one's own hand: the player leans over to it and sits back up afterwards. How they had chosen to look (cs) stays as it was; a finger
+   that begins anything else ends it. p: from where (e), at what (t), through which lens (fov), and k, how far they have leaned; v is the speed of that. */
+const beug = { k: 0, v: 0, p: null, an: false };
+function beuge(x, z) {
+  if (tisch || replay || beug.k > 0.05) return;
+  beug.p = { k: 0, e: [x + 3, 36, z + 52], t: [x, view.W > view.H ? 6 : 8, z], fov: view.W > view.H ? 27 : 36 }; beug.an = true;
+}
+function beugeTakt(dt) {
+  if (beug.an && (!kz || !kz.p || kz.t < 0.35 || replay || tisch || view.pose || (ptr.mode && ptr.moved > 12) || cs.zoom > 1.02)) beug.an = false;
+  if (!beug.an && !beug.k) return;
+  const w = 4.4, q = clamp(dt, 0, 0.05); beug.v += (((beug.an ? 1 : 0) - beug.k) * w * w - 2 * w * beug.v) * q; beug.k += beug.v * q;
+  if (!beug.an && beug.k < 0.002) beug.k = beug.v = 0; beug.p.k = beug.k; regung = performance.now();
+}
 function placeCamera() {
   if (tisch) return tischPose();
   const { W, H } = view;
-  const kopf = headPose(cs.sx, cs.el, cs.fw, cs.fx, cs.fz, cs.px, cs.pz), p = view.pose || view.nah, menue = p ? p.k : 0;
+  const kopf = headPose(cs.sx, cs.el, cs.fw, cs.fx, cs.fz, cs.px, cs.pz), p = view.pose || view.nah || (beug.k ? beug.p : null), menue = p ? p.k : 0;
   /* The menu looks at the same table from elsewhere: view.pose says from where (e), at what (t) and through which lens (stubenmenue.js);
-     k leads from the seat to there. view.nah is the same for a moment during a game: leaning in for the high five (handschlag.js). */
+     k leads from the seat to there. view.nah is the same for a moment during a game: leaning in for the high five (handschlag.js); beug.p while stroking the cat. */
   if (menue) {
     const mix = (a, b) => a + (b - a) * menue;
     cam.position.set(mix(kopf[0], p.e[0]), mix(kopf[1], p.e[1]), mix(kopf[2], p.e[2])); cam.lookAt(mix(kopf[3], p.t[0]), mix(0, p.t[1]), mix(kopf[4], p.t[2])); cam.updateMatrixWorld(true);
@@ -1171,13 +1184,14 @@ function katzeWieDrueben(k) {                     // the other phone's shot is a
 }
 /* Stroked by the player s: one's own hand comes in from below, or the figure opposite reaches out (__sitz.streichel); where on the fur the hand is and what the
    cat makes of it, both come from katzenleben.js. The cat turns its flank to the camera for it, head away from the arm. Stroked again while it lasts, it stays for another round (kz.r counts them, up to KZ_RUNDEN). */
-const KZ_LANG = 6.1, KZ_NOCH = 4.5, KZ_RUNDEN = 5;
+const KZ_LANG = 7, KZ_NOCH = 5.7, KZ_RUNDEN = 5;
 /* Which way the cat has to look to see the player s */
 const katzeSieht = (s) => (geteilt ? (s === platz() ? 0 : Math.PI) : tisch ? -rad(drehung(s)) : M && s !== seat ? Math.PI : 0);
 function streichle(vonDrueben, s = vonDrueben ? 1 - seat : seat) {
   if (!kz || replay || (G.phase === 'moving' && !vonDrueben)) return;
   if (kz.p) { if (!vonDrueben && (kz.t > 2.2 || kz.r >= KZ_RUNDEN || kz.t <= 0)) return; kz.t += KZ_NOCH; kz.r = (kz.r || 1) + 1; }
   else { kz.p = true; kz.t = KZ_LANG; kz.r = 1; kzTat = null; { const wo = katzeSieht(s); katzbild.genuss(geteilt || (!tisch && wo !== 0) ? wo + Math.PI + 1.15 : wo - 1.15, wo); } }
+  if (!vonDrueben && s === seat) beuge(kz.x * sg(), kz.z * sg());
   const wer = kz, { x, z } = kz, hand = kz.r === 1 && !!window.__sitz && !!window.__sitz.streichel && window.__sitz.streichel(s, (o) => kz === wer && !!kz.p && !replay && katzbild.streichel(o)); regung = performance.now();
   laut(snd, 'schnurrt', panOf(x, z)); after(2.6, () => { if (kz === wer) laut(snd, 'schnurrt', panOf(x, z)); }); buzz([0, 550, 12, 70, 10, 70, 8]); if (kz.r === 1 && !hand) addLabel('🤚', 'streichelt', x, 15.5, z, 2.4);
   for (let i = 0; i < 5; i++) after(0.9 + i * 0.8, () => { if (kz === wer) addLabel('❤️', 'herz', x + (i % 2 ? 4.4 : -4.4), 12 + i % 3, z, 1.2); });
@@ -1221,7 +1235,7 @@ function katzeDenkt(dt) {
   }
   if ((kz.m || 0) >= MAL || (kz.l || 0) < (kz.s || ERST) || !['sitzt', 'weg'].includes(katzbild.art())) return;
   const q = katzenSpiel(K, kz, world.discs, d, d.owner, (kz.m || 0) > 0 && rand() < 0.6, rand); if (!q) { kz.l -= 4; return; }
-  kzTat = { ...q, von: [q.d.x, q.d.z], t: 0 }; katzeZu(q.x, q.z, q.d); kzTat.t = kzDauer + 0.9; katzeSagt({ a: 'zu', u: q.d.uid });
+  kzTat = { ...q, von: [q.d.x, q.d.z], t: 0 }; katzeZu(q.x, q.z, q.d); kzTat.t = kzDauer + 2.3;      // time for a long look at the player first katzeSagt({ a: 'zu', u: q.d.uid });
 }
 function katzeZu(x, z, d) {
   kz.x = x; kz.z = z; setKz(kz); kzDauer = katzbild.zu(x * sg(), z * sg(), { x: d.x * sg(), z: d.z * sg() }); regung = performance.now();
@@ -2613,6 +2627,7 @@ function tick(dt, echt = dt) {                  // echt: what the clock says has
   { const kp = 1 - Math.exp(-dt * 26), m = Math.hypot(cs.pxT, cs.pzT), fM = Math.max(cs.fw, cs.fwT), lim = panMax(fM * fM * (3 - 2 * fM)) + 4;
     if (m > lim) { cs.pxT *= lim / m; cs.pzT *= lim / m; }       // sitting back up brings a far look back with it
     cs.px += (cs.pxT - cs.px) * kp; cs.pz += (cs.pzT - cs.pz) * kp; }      // the shift follows the fingers closely
+  beugeTakt(dt);
   const now = performance.now();
   for (const t of timers.slice()) {              // a copy: what a timer starts may clear the list or add to it
     t.t -= dt;
