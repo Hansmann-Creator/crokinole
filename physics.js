@@ -29,6 +29,7 @@
     E_DD: 0.8, MU_DD: 0.14,                         // wood on wood
     E_PEG: 0.6, MU_PEG: 0.25,                       // sleeved posts
     E_WALL: 0.3, MU_WALL: 0.3,
+    R_KATZE: 4.5, E_KATZE: 0.45, MU_KATZE: 0.3,     // the cat, when it sits on the board: a soft, heavy thing nobody moves
     EDGE: 0.1, RIM_DROP: 0.13,                      // the disc's lower edge is rounded by 1 mm; with the eased rim of the hole, a front that has sunk 1.3 mm no longer climbs out
     V_MAX: 520, PHI_MAX: Math.PI / 4, STEP: 1 / 720
   };
@@ -100,7 +101,11 @@
   })();
 
   var nextId = 1;
-  function makeWorld() { return { discs: [], ev: [], silent: false, shot: null, acc: 0, time: 0 }; }
+  function makeWorld() { return { discs: [], ev: [], silent: false, shot: null, acc: 0, time: 0, katze: null }; }
+  /* The cat: an obstacle at (x, z). Once a disc has struck it, it leaps up, and KATZE_WEG steps later the place is free.
+     Counted in steps, not in time on the clock, so that it is the same on every phone and in a replay. hit: steps since then, 0 = still sitting. */
+  var KATZE_WEG = 180;
+  function setKatze(w, x, z) { w.katze = { x: x, z: z, hit: 0 }; }
   function makeDisc(owner, x, z) {
     return { id: nextId++, owner: owner, x: x, z: z, vx: 0, vz: 0, w: 0, a: 0, st: BOARD,
       fall: 0, tip: null, out: false, chain: false, isShot: false, left: false };
@@ -144,7 +149,7 @@
       if (d.st === BOARD && d.owner !== disc.owner && d !== disc) opp++;
     }
     disc.chain = true; disc.isShot = true;
-    w.shot = { shooter: disc.owner, disc: disc, oppAtStart: opp, hitOpp: false };
+    w.shot = { shooter: disc.owner, disc: disc, oppAtStart: opp, hitOpp: false, katze: false };
   }
   function track(w, A, B) {
     var s = w.shot;
@@ -269,18 +274,33 @@
         }
       }
     }
+    var kz = w.katze, kMin = R + C.R_KATZE;
+    if (kz && kz.hit > 0) kz.hit++;
+    if (kz && kz.hit <= KATZE_WEG) for (i = 0; i < n; i++) {
+      d = ds[i];
+      if (d.st !== BOARD) continue;
+      var kx = kz.x - d.x, kzz = kz.z - d.z, kd2 = kx * kx + kzz * kzz;
+      if (kd2 >= kMin * kMin) continue;
+      var kd = Math.sqrt(kd2) || 1e-6;
+      d.x -= kx / kd * (kMin - kd); d.z -= kzz / kd * (kMin - kd);
+      cs.push({ a: d, b: null, nx: kx / kd, nz: kzz / kd, e: C.E_KATZE, mu: C.MU_KATZE, v: 0, k: 'katze' });
+    }
     // impulses, repeated until nothing is closing in any more
     for (var it = 0; it < 12; it++) {
       var any = false;
       for (i = 0; i < cs.length; i++) if (solve(w, cs[i])) any = true;
       if (!any) break;
     }
+    if (kz) for (i = 0; i < cs.length; i++) if (cs[i].k === 'katze' && cs[i].v > 2) {      // a disc merely lying against it does not bother it
+      if (w.shot && cs[i].a.chain) w.shot.katze = true;
+      if (!kz.hit) { kz.hit = 1; if (!w.silent) w.ev.push({ k: 'katze', t: w.time, v: cs[i].v, x: kz.x, z: kz.z }); }
+    }
     if (!w.silent) for (i = 0; i < cs.length; i++) {
       var c = cs[i];
       if (c.v <= 0) continue;
       if (c.k === 'dd') w.ev.push({ k: 'dd', t: w.time, v: c.v, x: (c.a.x + c.b.x) / 2, z: (c.a.z + c.b.z) / 2, ditch: c.a.st === DITCH, a: c.a.id, b: c.b.id });
       else if (c.k === 'peg') w.ev.push({ k: 'peg', t: w.time, v: c.v, x: c.x, z: c.z, a: c.a.id });
-      else w.ev.push({ k: 'wall', t: w.time, v: c.v, x: c.a.x, z: c.a.z, a: c.a.id });
+      else if (c.k === 'wall') w.ev.push({ k: 'wall', t: w.time, v: c.v, x: c.a.x, z: c.a.z, a: c.a.id });
     }
     // hole, edge of the surface, outer line
     for (i = 0; i < n; i++) {
@@ -368,6 +388,7 @@
      - With opposing discs on the board, the shot must strike one of them, directly or by way of one's own discs.
      - With none, the shooting disc, or one of one's own discs it struck, must end up touching or inside the 15 line.
      - Otherwise the shot is invalid: the shooting disc and every own disc it moved come off the board, 20s included.
+     - A shot that struck the cat is always valid: it only chases the cat away, and the disc stays where it comes to rest.
      - A disc lying in the hole counts 20 for its owner; a disc touching the outer line is out.
      Returns the discs concerned; removing them is the caller's business. */
   function resolve(w) {
@@ -385,6 +406,8 @@
       }
       if (!res.valid) res.reason = 'no15';
     }
+    if (s.katze) { res.valid = true; res.reason = null; }
+    res.katze = s.katze ? 2 : w.katze && w.katze.hit ? 1 : 0;      // 2: struck by the shooter's own disc, 1: by another one, 0: not at all
     for (i = 0; i < w.discs.length; i++) {
       d = w.discs[i];
       if (d.st === HOLE) { if (!res.valid && d.owner === sh && d.chain) res.foul.push(d); else res.scored.push(d); }
@@ -409,7 +432,7 @@
 
   root.CrokCore = {
     C: C, PEGS: PEGS, BOARD: BOARD, HOLE: HOLE, DITCH: DITCH, GONE: GONE, engine: 'own', dropsIn: dropsIn,
-    setParams: setParams, resolve: resolve, makeWorld: makeWorld, addDisc: addDisc, makeDisc: makeDisc, shotPos: shotPos,
+    setKatze: setKatze, setParams: setParams, resolve: resolve, makeWorld: makeWorld, addDisc: addDisc, makeDisc: makeDisc, shotPos: shotPos,
     placementFree: placementFree, freePhi: freePhi, beginShot: beginShot,
     advance: advance, atRest: atRest, maxSpeed: maxSpeed,
     zoneValue: zoneValue, boardScore: boardScore, countOnBoard: countOnBoard, mulberry: mulberry

@@ -14,8 +14,9 @@ export function streue(s, st, max, rnd) {
   return { phi: s.phi, x: s.x, z: s.z, ux: s.ux * Math.cos(a) - s.uz * Math.sin(a), uz: s.ux * Math.sin(a) + s.uz * Math.cos(a), v };
 }
 /* Liegt auf dem Weg von (x, z) nach (x + ux * l, z + uz * l) etwas im Weg? */
-function frei(K, steine, s, l, ziel) {
+function frei(K, steine, s, l, ziel, kz) {
   const quer = (px, pz, r) => { const dx = px - s.x, dz = pz - s.z, t = dx * s.ux + dz * s.uz; return t > 0 && t < l && Math.abs(dx * s.uz - dz * s.ux) < r; };
+  if (kz && quer(kz.x, kz.z, K.C.R_DISC + K.C.R_KATZE)) return false;
   for (const p of K.PEGS) if (quer(p.x, p.z, K.C.R_DISC + K.C.R_PEG)) return false;
   for (const d of steine) if (d !== ziel && quer(d.x, d.z, 2 * K.C.R_DISC)) return false;
   return true;
@@ -29,7 +30,7 @@ function ideen(K, welt, stein, st, max, rnd) {
   }
   const dazu = (p, zx, zz, ziel, v) => {
     const l = Math.hypot(zx - p.x, zz - p.z), s = { phi: p.phi, x: p.x, z: p.z, ux: (zx - p.x) / l, uz: (zz - p.z) / l, v: Math.min(max, v) };
-    (frei(K, steine, s, l, ziel) ? klar : rest).push(s);
+    (frei(K, steine, s, l, ziel, welt.katze) ? klar : rest).push(s);
   };
   for (const p of plaetze) {
     if (!fremde.length) for (const nach of [0, C.V_CAP * 0.4, C.V_CAP * 0.75]) dazu(p, 0, 0, null, tempoFuer(Math.hypot(p.x, p.z), nach));      // ins Loch
@@ -46,7 +47,7 @@ function ideen(K, welt, stein, st, max, rnd) {
 export function* denke(K, welt, stein, st, max, rnd = Math.random) {
   const C = K.C, ich = stein.owner, liegt = welt.discs.filter((d) => d.st === K.BOARD && d !== stein);
   function* spiele(s) {
-    const w = K.makeWorld(); w.silent = true;
+    const w = K.makeWorld(); w.silent = true; if (welt.katze) K.setKatze(w, welt.katze.x, welt.katze.z);
     for (const d of liegt) K.addDisc(w, d.owner, d.x, d.z);
     const d = K.addDisc(w, ich, s.x, s.z); d.vx = s.ux * s.v; d.vz = s.uz * s.v; K.beginShot(w, d);
     for (let i = 0; i < 180 && !K.atRest(w); i++) { K.advance(w, 0.1); yield null; }

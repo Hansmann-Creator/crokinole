@@ -15,6 +15,7 @@ und danach mit denselben Dateien in Claude, nie nur an eine der beiden Stellen.
 
 - `game.js` Spiel, Kamera, Partie · `physics.js` Steine und Regeln · `sound.js` Klang
 - `computer.js` der Computergegner: sucht seinen Schuss mit derselben Physik in einer Kopie des Bretts, Stärke in `STAERKEN` (nur Streuung von Richtung und Tempo). Ablauf seines Zuges: `ki` in `game.js`; die Partie ist `local` mit `M.ki`, ob jemand anders gegenüber spielt, sagt `gegenueber()`. Tests: `werkstatt/test/computer.test.mjs` (Stärke, ohne Browser) und `computer.js`
+- `katze.js` die Katze, die sich ab und zu aufs Brett setzt (Netz: `modell-brettkatze.js`): Häufigkeit in `STUFEN`, Platz, Bewegung. Ablauf in `game.js`, Abschnitt „the cat“; Abprallen und Regel in `physics.js` (`world.katze`). Zu zweit entscheidet der Schütze, wo sie sitzt (`k` am Schuss, `kz` im Stand); die Häufigkeit gilt nach der Wahl der einladenden Person (`kw`, `kf`)
 - `modi.js` die drei Spielmodi: Wertung, Ende der Partie, Texte
 - `stube.js` Tisch, Weihnachtsschmuck, Zimmer · `suedseite.js` die zweite Raumhälfte · `optik.js` Licht und Nachbearbeitung
 - `zettel.js` Zählzettel auf dem Tisch, Werte am Rundenende · `ui/`, Porträts (`frida.jpg` und so weiter), Bilder der Oberfläche

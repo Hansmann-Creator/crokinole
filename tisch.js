@@ -20,7 +20,7 @@ const seiten = [0, 1].map((s) => {
   const el = D.createElement('div'); el.className = 'tS s' + s;
   el.innerHTML = `<div class="tFig" aria-hidden="true"><img alt=""><i></i></div><div class="tInnen">
     <div class="tK"><div><button type="button" class="tUm" aria-label="Umsehen und Stein verschieben" aria-pressed="false"><span>${ZCH.flick}</span><span>${ZCH.blick}</span></button></div>
-      <div><button type="button" class="tR tEmoAuf" aria-label="Emote zeigen" aria-expanded="false">${ZCH.emo}</button><button type="button" class="tR tMenu" aria-label="Pause und Menü">${ZCH.menu}</button></div></div>
+      <div><button type="button" class="tR tKatze" aria-label="Katze streicheln" hidden><span aria-hidden="true">🐱</span><i aria-hidden="true">🤚</i></button><button type="button" class="tR tEmoAuf" aria-label="Emote zeigen" aria-expanded="false">${ZCH.emo}</button><button type="button" class="tR tMenu" aria-label="Pause und Menü">${ZCH.menu}</button></div></div>
     <div class="tEmo" hidden></div>
     <div class="tZ"><div class="tStand"><div class="tW"><img alt=""><div><b></b><i></i></div></div><div class="tM"><strong></strong><small class="stand" role="img"></small></div><div class="tW er"><img alt=""><div><b></b><i></i></div></div></div>
       <div class="tBlatt" hidden></div><div class="tSagt" role="status"></div></div></div>`;
@@ -32,6 +32,7 @@ function druck(knopf, fn) { knopf.addEventListener('click', () => { if (S.ptr.mo
 const seite = (p, was) => { p.offen = p.offen === was ? '' : was; p.key = ''; stille(p); };
 for (const p of seiten) {
   druck(p.q('.tUm'), () => { if (S.seat() === p.s) S.setMode(S.G.mode === 'view' ? 'flick' : 'view'); });
+  druck(p.q('.tKatze'), () => S.katze.streichle());
   druck(p.q('.tEmoAuf'), () => seite(p, 'emo')); druck(p.q('.tMenu'), () => seite(p, 'pause'));
   S.EMO.forEach((e, i) => { const b = D.createElement('button'); b.type = 'button'; b.textContent = e; b.setAttribute('aria-label', EMO_NAME[i]); druck(b, () => emote(p, i)); p.q('.tEmo').append(b); });
   for (let i = 0; i < 6; i++) { const b = D.createElement('button'); b.type = 'button'; b.className = 'wort'; druck(b, () => emote(p, AB + i)); p.q('.tEmo').append(b); }
@@ -127,7 +128,7 @@ let da = false;
 function takt() {
   const M = S.M(); if (!S.tisch() || !M) { if (da) { da = false; for (const p of seiten) { p.offen = ''; stille(p); } } return; }
   if (!da) { da = true; lage = ''; for (const p of seiten) p.key = ''; }
-  legen(); if (n++ % 3) return;
+  legen(); { const kz = S.katze.da() && M.phase === 'play'; for (const p of seiten) { const b = p.q('.tKatze'); if (b.hidden === kz) b.hidden = !kz; } } if (n++ % 3) return;
   const brett = S.K.boardScore(S.world()); for (const p of seiten) male(p, M, brett);
 }
 window.__tisch = { takt, sagt, emote: (s, i) => emote(seiten[s], i) };

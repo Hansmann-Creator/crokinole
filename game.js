@@ -5,6 +5,7 @@ import { baueStube, TISCH } from './stube.js';
 import { backofen, nachbild, tempo, WIRFT } from './optik.js';
 import { denke, streue, STAERKEN } from './computer.js';
 import * as Ruf from './sprueche.js';
+import { zug as katzenZug, STUFEN as KATZE_STUFEN, katzenbild, laut } from './katze.js';
 
 const K = window.CrokCore, C = K.C;
 const { BOARD, HOLE, DITCH, GONE } = K;
@@ -51,17 +52,18 @@ const SET_HEX = '255,201,74';
 
 /* ---------- settings and statistics (this device only) ---------- */
 const SKEY = 'crokinole.settings.v5', Modi = window.CrokModi;
-const settings = { sound: true, sens: 100, mu: 10, e: 80, off: 0, run: false, xmas: true, stein: 0, modus: 'spiel', ver: 6 };   // mu and e in hundredths, off in per cent
+const settings = { sound: true, sens: 100, mu: 10, e: 80, off: 0, run: false, xmas: true, stein: 0, modus: 'spiel', katze: 2, katzeVor: 2, ver: 6 };   // mu and e in hundredths, off in per cent
 try {
   const st = JSON.parse(localStorage.getItem(SKEY) || '{}');
   Object.assign(settings, st);
   if (st.stein === undefined && Number.isInteger(st.set)) settings.stein = st.set * 2; delete settings.set;      // until December 2026 one chose a pair for both sides
   if (!Modi.gibt(settings.modus)) settings.modus = 'spiel';
-  for (const [k, a, b, sonst] of [['sens', 10, 300, 100], ['mu', 1, 95, 10], ['e', 1, 100, 80], ['off', 0, 100, 0], ['stein', 0, 9, 0]]) if (!(Number.isFinite(settings[k]) && settings[k] >= a && settings[k] <= b)) settings[k] = sonst;      // one spoilt value must not keep the game from starting
+  for (const [k, a, b, sonst] of [['sens', 10, 300, 100], ['mu', 1, 95, 10], ['e', 1, 100, 80], ['off', 0, 100, 0], ['stein', 0, 9, 0], ['katze', 0, 4, 2], ['katzeVor', 1, 4, 2]]) if (!(Number.isFinite(settings[k]) && settings[k] >= a && settings[k] <= b)) settings[k] = sonst;      // one spoilt value must not keep the game from starting
   /* Up to version 5 a stroke that passed a little beside the middle of the disc sent it off to the side. On a phone the
      disc is some 6 mm across and lies under the fingertip: nobody can steer by which side of it the finger passes, so
      that only made shots wander. It is off unless switched on by hand, also for those who had the old default stored. */
   settings.stein = Math.floor(settings.stein);
+  settings.katze = Math.round(settings.katze); settings.katzeVor = Math.round(settings.katzeVor);
   if (st.ver !== 6) { settings.off = 0; settings.ver = 6; }
 } catch (e) { /* storage unavailable */ }
 const applyPhysics = () => K.setParams({ mu: settings.mu / 100, e: settings.e / 100 });
@@ -806,14 +808,14 @@ function addLabel(text, cls, x, y, z, ttl) { for (const s of blicke()) labelFuer
 function labelFuer(s, text, cls, x, y, z, ttl) {
   const el = document.createElement('span');
   el.textContent = text; if (cls) el.className = cls;
-  let l = { el, x, y, z };
+  const frei = cls === 'streichelt' || cls === 'herz'; let l = { el, x, y, z, frei };
   if (tisch) { const h = document.createElement('i'); h.style.rotate = drehung(geteilt ? s : seat) + 'deg'; h.appendChild(el); $('labels').appendChild(h); l = { el: h, x, y, z, s }; }      // upright for whoever has just shot
   else $('labels').appendChild(el);
   labels.push(l); placeLabel(l);
   setTimeout(() => { l.el.remove(); const i = labels.indexOf(l); if (i >= 0) labels.splice(i, 1); }, ttl * 1000);
 }
 /* The word rises by about 60 px; at the far rim it starts that much lower, so that it does not climb over the figure. */
-function placeLabel(l) { const s = geteilt && l.s !== undefined ? vonSeite(l.s, () => toScreen(l.x, l.y, l.z)) : toScreen(l.x, l.y, l.z), x = s.x, y = s.y, rim = tisch ? -1e4 : toScreen(0, RAIL_TOP, -R_OUT).y; l.el.style.left = x + 'px'; l.el.style.top = Math.max(y, rim + 62) + 'px'; if (geteilt) l.el.style.visibility = inHaelfte(x, y) === l.s ? '' : 'hidden'; }
+function placeLabel(l) { const s = geteilt && l.s !== undefined ? vonSeite(l.s, () => toScreen(l.x, l.y, l.z)) : toScreen(l.x, l.y, l.z), x = s.x, y = s.y, rim = tisch || l.frei ? -1e4 : toScreen(0, RAIL_TOP, -R_OUT).y; l.el.style.left = x + 'px'; l.el.style.top = Math.max(y, rim + 62) + 'px'; if (geteilt) l.el.style.visibility = inHaelfte(x, y) === l.s ? '' : 'hidden'; }
 const pop = (text, cls, x, z, ttl = 1.1) => addLabel(text, 'fly ' + cls, x, C.H_DISC, z, ttl);
 
 /* ---------- drawn over the 3D view: dust in the ditch and confetti for a 20. Nothing marks the disc or shows where a flick will go. ---------- */
@@ -960,6 +962,7 @@ function launch(d, vx, vz, w = 0, fromNet = false) {
   endReplay();                                  // the other phone may be done watching a moment earlier and shoot: the real discs must be seen
   d.vx = vx; d.vz = vz; d.w = w;
   if (tisch) TI.blick[d.owner] = [cs.sxT, cs.elT];
+  setKz(kz);                                   // the cat, as it sits right now, is part of the shot
   if (M && M.mode === 'online' && !fromNet) net.sendShot(d);
   keepShot(d);
   K.beginShot(world, d);
@@ -977,7 +980,7 @@ const RP_WINDOW = 10000;
 let lastShot = null, replay = null, rpOut = null, rpIn = null, rpSeen = null;
 const rpDone = new Set();
 function keepShot(d) {
-  lastShot = { key: (M ? M.id + '.' + (d.uid || 0) : 'p.' + G.shots), discs: world.discs.filter((x) => x.st !== GONE).map((x) => ({ o: x.owner, x: x.x, z: x.z, a: x.a, st: x.st, vx: x.vx, vz: x.vz, w: x.w, me: x === d })) };
+  lastShot = { key: (M ? M.id + '.' + (d.uid || 0) : 'p.' + G.shots), discs: world.discs.filter((x) => x.st !== GONE).map((x) => ({ o: x.owner, x: x.x, z: x.z, a: x.a, st: x.st, vx: x.vx, vz: x.vz, w: x.w, me: x === d })), katze: kz && [kz.x, kz.z] };
   rpOut = rpIn = null; $('rpChip').hidden = true;
 }
 const canReplay = () => !!lastShot && !replay && G.phase === 'aim' && (!M || M.phase === 'play') && !T;
@@ -1010,6 +1013,7 @@ function startReplay() {
     if (q.me) { d.vx = q.vx; d.vz = q.vz; d.w = q.w; K.beginShot(w, d); }
     const m = new THREE.Mesh(discGeo, discMat(q.o)); m.castShadow = m.receiveShadow = true; m.position.y = restY(d); scene.add(m); ms.push([d, m]);
   }
+  if (lastShot.katze) { K.setKatze(w, ...lastShot.katze); katzeSitzt(...lastShot.katze); } else katzbild.weg();
   for (const m of meshes.values()) { m.visible = false; m.userData.sh.visible = false; }
   replay = { w, ms, t: 0, rest: 0 };
   rpOut = rpIn = null; $('rpChip').hidden = true; $('rpTag').hidden = false;
@@ -1030,6 +1034,7 @@ function endReplay() {
   for (const [, m] of replay.ms) scene.remove(m);
   for (const m of meshes.values()) m.visible = true;
   replay = null; $('rpTag').hidden = true;
+  if (kz) katzeSitzt(kz.x, kz.z); else katzbild.weg();
 }
 function replayUi(now) {                       // once a frame: what of all this is on screen
   const btn = $('btnReplay'), chip = $('rpChip'), can = canReplay(), emo = !replay && !$('app').classList.contains('tutor') && (!M || M.phase === 'play');
@@ -1091,6 +1096,8 @@ function practiceSettle() {
       if (Math.hypot(sd.x, sd.z) < 5.5) after(0.2, () => { pop('Knapp!', '', 0, -3, 1.2); snd.near(); });
     }
   }
+  const kHit = world.katze && world.katze.hit;
+  if (kHit && world.shot.katze && sd.st === BOARD && !sd.out && sd.left) toast('Katze vertrieben. Der Stein bleibt liegen.', 2.6);
   if (T) tutShot({ hitOpp: !!world.shot.hitOpp, in20: sdIn20, zone: sd.st === BOARD ? K.zoneValue(sd) : 0 });
   for (const d of world.discs) { d.chain = false; d.isShot = false; d.out = d.st === DITCH; }
   world.shot = null;
@@ -1101,6 +1108,7 @@ function practiceSettle() {
   for (let i = 0; i < dit.length - 12; i++) { dit[i].st = GONE; removeMesh(dit[i]); }
   world.discs = world.discs.filter((d) => d.st !== GONE || d.anim);
   hud();
+  if (katzeZug(kHit)) delay = Math.max(delay, 1.3);
   after(delay, nextDisc);
 }
 function clearBoard() { if (M) return; wipeBoard(); after(0.15, nextDisc); }
@@ -1148,10 +1156,83 @@ function openOv(id) { if (id === 'menu' && !$('info').classList.contains('open')
 const closeOv = () => openOv(null);
 const lockSliders = (on) => { $('mu').disabled = on; $('rest').disabled = on; };
 
+/* ---------- the cat ----------
+   Now and then the cat from the sofa sits down in the middle of the board and wants attention (katze.js: how often, where, and what
+   it looks like). Stroke it, and it leaves after a moment; strike it with a disc, and it is off at once: that costs the disc's turn,
+   but the disc stays where it stops (physics.js). Left alone, it gets bored after four shots.
+   kz is the cat on the board: { x, z in the board's coordinates, n: the number of the shot it came after, p: it has been stroked, t }.
+   Two phones: it comes and goes only between shots, and whoever has just shot decides, along with everything else on the board
+   (packState). A shot carries where the cat sat (k), because one phone may hear of the stroking a little later than the other.
+   How often it comes is the choice of whoever invited (M.kw, that seat), as with the mode; M.kf is the last that was heard of it. */
+let kz = null, kzWeg = -9;
+const katzbild = katzenbild(THREE, scene, shadowGeo, shadowMat, (stark) => { if (stark) shadowFrames = Math.max(shadowFrames, 3); else figurSoll = figurSoll ? Math.min(figurSoll, 5) : 5; });
+const kzNr = () => (M ? M.v : G.shots), kzGut = (a) => Array.isArray(a) && a.length === 4 && a.every(Number.isFinite) && Math.hypot(a[0], a[1]) < 21 && int(a[2], 0, 1e6);
+function setKz(k) { kz = k; if (k) K.setKatze(world, k.x, k.z); else world.katze = null; }
+const katzeSitzt = (x, z) => katzbild.sitz(x * sg(), z * sg());
+function haeufig() {
+  if (T) return 0;
+  if (!M || M.mode !== 'online') return settings.katze;
+  const p = net.opp && net.opp.presence.katze;
+  if (net.opp && !int(p, 0, 4)) return 0;                      // an older version over there knows no cat
+  if (M.kw === seat) M.kf = settings.katze; else if (int(p, 0, 4)) M.kf = p;
+  return M.kf || 0;
+}
+/* After a shot. Returns true if it has just arrived: the next disc then waits until it sits. */
+function katzeZug(getroffen) {
+  const war = kz;
+  if (getroffen) kzWeg = kzNr();
+  return katzeStell(getroffen || (M && M.phase !== 'play') ? null : katzenZug(K, war, kzNr(), kzWeg, haeufig(), world.discs, rand), true);
+}
+function katzeStell(k, laeuft) {                  // the cat as it is to be now; laeuft: seen from the board, not after a reload
+  if (Array.isArray(k)) k = kzGut(k) ? { x: k[0], z: k[1], n: k[2], p: !!k[3], t: 0.6 } : null;
+  const war = kz; if (war && k && war.n === k.n) k.p = k.p || war.p, k.t = war.t === undefined ? k.t : war.t;
+  setKz(k || null);
+  if (!k) { if (war) { kzWeg = kzNr(); katzbild.geht(); } return false; }
+  if (war && war.x === k.x && war.z === k.z) return false;
+  if (!laeuft) { katzeSitzt(k.x, k.z); return false; }
+  katzbild.kommt(k.x * sg(), k.z * sg()); after(0.9, () => { laut(snd, 'miau', panOf(k.x, k.z)); snd.place(); });
+  if (kzHinweis-- > 0) after(1, () => { if (kz) toast('Die Katze will gestreichelt werden. Anschnipsen vertreibt sie auch, kostet aber den Stein.', 4.5); });
+  return true;
+}
+let kzHinweis = 2;
+function katzeWieDrueben(k) {                     // the other phone's shot is about to run here: the cat has to sit where it sat there
+  const da = Array.isArray(k) && kzGut([k[0], k[1], 0, 0]);
+  if (!da) { if (kz) { setKz(null); kzWeg = kzNr(); katzbild.geht(); } return; }
+  if (kz && kz.x === k[0] && kz.z === k[1]) return;
+  setKz({ x: k[0], z: k[1], n: kzNr(), p: false }); katzeSitzt(k[0], k[1]);
+}
+function streichle(vonDrueben) {
+  if (!kz || kz.p || replay || (G.phase === 'moving' && !vonDrueben)) return;
+  kz.p = true; kz.t = 2.7; katzbild.genuss(); laut(snd, 'schnurrt', panOf(kz.x, kz.z)); buzz([10, 60, 10, 60, 10]);
+  const { x, z } = kz; regung = performance.now(); addLabel('🤚', 'streichelt', x, 15.5, z, 2.4);
+  for (let i = 0; i < 4; i++) after(0.4 + i * 0.5, () => addLabel('❤️', 'herz', x + (i % 2 ? 3.4 : -3.4), 12 + i % 3, z, 1.2));
+  if (!vonDrueben && M && M.mode === 'online') net.set({ str: M.id + '.' + kz.n }, true);
+}
+function katzeHoert(pr) { if (kz && !kz.p && M && pr.str === M.id + '.' + kz.n) streichle(true); }
+function katzeTakt(dt) {
+  const d = G.aimDisc, b = $('btnKatze'), an = !!kz && !kz.p && !replay && !tisch && (!M || M.phase === 'play');
+  if (b.hidden === an) b.hidden = !an;
+  if (haeufig() > 0 || kz) katzbild.lade();
+  if (kz && !kz.p && haeufig() === 0 && (!M || M.mode !== 'online' || net.opp)) { kz.p = true; kz.t = 0; }      // switched off while it sits there
+  if (kz && kz.p && G.phase !== 'moving' && !replay && (kz.t -= dt) <= 0) { setKz(null); kzWeg = kzNr(); katzbild.geht(); }
+  let ziel = null;                               // what it watches: the fastest disc, else the one about to be shot
+  if (replay || G.phase === 'moving') { let v = 4; for (const q of (replay ? replay.w : world).discs) { const s = Math.hypot(q.vx, q.vz); if (q.st === BOARD && s > v) { v = s; ziel = q; } } } else if (d) ziel = d;
+  katzbild.dreh(tisch && platz() === 1 ? Math.PI : 0); katzbild.takt(dt, ziel && { x: ziel.x * sg(), z: ziel.z * sg() });
+}
+/* The slider in the settings and the switch in the menu. */
+function katzeUi() {
+  const fremd = !!M && M.mode === 'online' && M.kw !== seat, n = fremd ? haeufig() : settings.katze, r = $('katze'), satz = fremd ? 'Zu zweit gilt die Wahl der Person, die eingeladen hat.' : 'Wie oft sie sich aufs Brett setzt. Streicheln oder anschnipsen, dann geht sie.';
+  if (r.disabled !== fremd) r.disabled = fremd; if (+r.value !== n) r.value = n;
+  if ($('katzeOut').textContent !== KATZE_STUFEN[n].name) { $('katzeOut').textContent = KATZE_STUFEN[n].name; r.setAttribute('aria-valuetext', KATZE_STUFEN[n].name); }
+  if ($('katzeSatz').textContent !== satz) $('katzeSatz').textContent = satz;
+  $('mKatze').textContent = 'Katze auf dem Brett: ' + (settings.katze ? 'an' : 'aus'); $('mKatze').setAttribute('aria-pressed', String(settings.katze > 0));
+}
+function setKatzeOft(n) { settings.katze = n; if (n) settings.katzeVor = n; saveSettings(); katzeUi(); if (net.on) net.set({ katze: n }); }
+
 function wipeBoard() {
   endReplay(); lastShot = null; rpOut = rpIn = null;          // a cleared board has no last shot
   for (const d of world.discs) removeMesh(d);
-  timers.length = 0;
+  timers.length = 0; kz = null; kzWeg = -9; katzbild.weg();
   world = K.makeWorld(); G.aimDisc = null; G.phase = 'wait';
   ptr.id = null; ptr.mode = null;
   snd.slide(0);
@@ -1224,8 +1305,8 @@ function matchSettle() {
   resolveHere();
 }
 function resolveHere() {
-  const res = K.resolve(world), u = (d) => d.uid;
-  conclude({ v: M.v, s: res.shooter, valid: res.valid, reason: res.reason, scored: res.scored.map(u), foul: res.foul.map(u), line: res.line.map(u) }, null);
+  const war = world.shot.disc.uid, res = K.resolve(world), u = (d) => d.uid;
+  conclude({ v: M.v, s: res.shooter, valid: res.valid, reason: res.reason, k: res.katze, u: war, scored: res.scored.map(u), foul: res.foul.map(u), line: res.line.map(u) }, null);
 }
 /* The shooter's phone has decided where everything came to rest; make this board agree before the result is shown. */
 function alignBoard(list, sum) {
@@ -1254,6 +1335,7 @@ function conclude(sum, st) {
     toast(sum.reason === 'nohit' ? 'Ungültig: kein Gegner getroffen, Stein kommt weg' : 'Ungültig: nicht im 15er-Feld geblieben, Stein kommt weg', 3.6);
     snd.fail(); delay = 0.9;
   }
+  if (sum.k === 2 && !sum.scored.includes(sum.u) && !sum.line.includes(sum.u) && (byUid(sum.u) || {}).st === BOARD) toast('Katze vertrieben. Der Stein bleibt liegen.', 2.6);
   if (window.__sitz) window.__sitz.ergebnis(sum);                       // the figure opposite answers to how the shot went
   if (n20) { banner(n20 > 1 ? n20 + '× 20!' : '20!'); snd.twenty(1); buzz([14, 40, 14, 40, 30]); confettiFrom(0, 0, 40); delay = 1.3; }
   for (const d of world.discs) {
@@ -1265,6 +1347,7 @@ function conclude(sum, st) {
   M.left[sum.s] = Math.max(0, M.left[sum.s] - 1); M.turn = 1 - sum.s; M.sum = sum; M.v++;
   if (M.left[0] + M.left[1] === 0) finishRound();
   if (st) Object.assign(M, { v: st.v, round: st.round, starter: st.starter, turn: st.turn, left: st.left.slice(), tw: st.tw.slice(), pts: st.pts.slice(), phase: st.phase, res: st.res }, modusOf(st));
+  if (st && st.kz !== undefined) { if (katzeStell(st.kz, true)) delay = Math.max(delay, 1.3); } else if (katzeZug(sum.k)) delay = Math.max(delay, 1.3);
   if (M.mode === 'online') net.publish(); else lokal.merke();
   scoreHud();
   if (M.phase === 'play') after(delay, beginTurn); else after(delay + 0.5, showRound);
@@ -1490,7 +1573,7 @@ const ki = {
 const SAVE = 'crokinole.match.v1';
 function packState() {
   return { id: M.id, v: M.v, t: Date.now(), seats: M.seats, round: M.round, first: M.first, starter: M.starter, turn: M.turn, left: M.left, tw: M.tw, pts: M.pts, phase: M.phase,
-    modus: M.modus, nr: M.nr, games: M.games, phys: M.phys, sum: M.sum, res: M.res, won: M.won, steine: M.steine, set: M.steine[0] >> 1, discs: world.discs.filter((d) => d.st === BOARD && d !== G.aimDisc && d.uid).map((d) => [d.uid, d.owner, d.x, d.z]) };
+    modus: M.modus, nr: M.nr, games: M.games, phys: M.phys, sum: M.sum, res: M.res, won: M.won, steine: M.steine, set: M.steine[0] >> 1, kz: kz ? [kz.x, kz.z, kz.n, kz.p ? 1 : 0] : null, kw: M.kw, kf: M.kf, discs: world.discs.filter((d) => d.st === BOARD && d !== G.aimDisc && d.uid).map((d) => [d.uid, d.owner, d.x, d.z]) };
 }
 const modusOf = (s) => ({ modus: s.modus || 'spiel', nr: s.nr || s.round, games: s.games ? s.games.slice() : [0, 0] });      // a page from before there were modes sends none of these
 const uids = (a) => Array.isArray(a) && a.length <= 2 * DISCS && a.every((u) => int(u, 1, 999));
@@ -1506,6 +1589,8 @@ function validState(s) {                      // what another phone sends is che
   if (s.res !== null && !(typeof s.res === 'object' && pair(s.res.board, 0, 400) && pair(s.res.tw, 0, 2 * DISCS) && pair(s.res.tot, 0, 800) && pair(s.res.add, 0, 400) && (s.res.gw === undefined || int(s.res.gw, -1, 1)))) return false;
   if (s.phase !== 'play' && s.res === null) return false;
   if ((s.set !== undefined && !int(s.set, 0, 4)) || (s.steine !== undefined && !pair(s.steine, 0, STEINE.length - 1))) return false;
+  if (s.kz !== undefined && s.kz !== null && !kzGut(s.kz)) return false;
+  if ((s.kw !== undefined && !int(s.kw, 0, 1)) || (s.kf !== undefined && !int(s.kf, 0, 4))) return false;
   if (s.won !== undefined && !(Array.isArray(s.won) && s.won.length <= 60 && s.won.every((v) => int(v, 0, 2)))) return false;
   return true;
 }
@@ -1521,7 +1606,7 @@ const lokal = {
     newMatch('local', { id: st.id, v: st.v, round: st.round, first: st.first, starter: st.starter, turn: st.turn, left: st.left, tw: st.tw, pts: st.pts, phase: st.phase, res: st.res, phys: st.phys, won: Array.isArray(st.won) ? st.won : [], steine: steineVon(st), ...modusOf(st), ...(st.tisch === true ? { tisch: true, geteilt: st.geteilt === true } : kiGibt(st.ki) ? { ki: st.ki } : null) });
     seat = M.ki ? 0 : M.turn; enterMatch();
     for (const [u, o, x, z] of st.discs) { const d = K.addDisc(world, o, x, z); d.uid = u; addMesh(d); }
-    lokal.merke(); scoreHud();
+    katzeStell(st.kz); lokal.merke(); scoreHud();
     if (M.phase === 'play') after(0.3, beginTurn); else showRound();
   }
 };
@@ -1532,11 +1617,11 @@ const resumeUi = () => {                       // which match goes on: after a r
 function loadState(st) {
   wipeBoard();
   M = { mode: 'online', id: st.id, v: st.v, round: st.round, first: st.first, starter: st.starter, turn: st.turn, left: st.left.slice(), tw: st.tw.slice(), pts: st.pts.slice(),
-    phase: st.phase, sum: st.sum, res: st.res, seats: st.seats.slice(), phys: st.phys.slice(), waitT: 0, won: Array.isArray(st.won) ? st.won.slice() : [], steine: steineVon(st), ...modusOf(st) };
+    phase: st.phase, sum: st.sum, res: st.res, seats: st.seats.slice(), phys: st.phys.slice(), waitT: 0, won: Array.isArray(st.won) ? st.won.slice() : [], steine: steineVon(st), kw: st.kw, kf: st.kf, ...modusOf(st) };
   seat = Math.max(0, M.seats.indexOf(net.cid));
   for (const [u, o, x, z] of st.discs) { const d = K.addDisc(world, o, x, z); d.uid = u; addMesh(d); }
   net.pending = null;
-  enterMatch();
+  enterMatch(); katzeStell(st.kz);
   net.publish();
   if (M.phase === 'play') after(0.3, beginTurn); else showRound();
 }
@@ -1610,7 +1695,7 @@ const net = {
     const an = M && M.mode === 'online' && ptr.mode === 'stroke' && ptr.id !== null && mineDisc() ? M.id + '.' + M.v : null;
     if (an !== this.hol) { this.hol = an; this.set({ hol: an }, true); }
   },
-  announce() { this.set({ on: true, cid: this.cid, fig: settings.fig || 'frida', name: nameRein(settings.name) || null, modus: settings.modus, stein: settings.stein, gast: this.gast, st: M && M.mode === 'online' ? packState() : null, shot: null, hol: null, aim: 0 }); },
+  announce() { this.set({ on: true, cid: this.cid, fig: settings.fig || 'frida', name: nameRein(settings.name) || null, modus: settings.modus, stein: settings.stein, katze: settings.katze, gast: this.gast, st: M && M.mode === 'online' ? packState() : null, shot: null, hol: null, aim: 0 }); },
   /* "two phones" chosen in the menu, or someone is waiting and this phone joins. Whoever joins is the guest (gast): the
      match is played in the mode the other one has chosen. */
   enter(gast) {
@@ -1640,7 +1725,7 @@ const net = {
     try { matchStore().setItem(SAVE, JSON.stringify(st)); } catch (e) { /* no storage */ }
   },
   folgt() { const l = this.leitung(); return l && l.direkt ? 30 : 16; },      // how closely the disc over there follows: the more often news comes, the closer
-  sendShot(d) { this.hol = null; this.set({ hol: null, rp: null, shot: { id: M.id, v: M.v, x: d.x, z: d.z, vx: d.vx, vz: d.vz, w: d.w, t: Date.now() } }, true); },      // t: when, by this phone's clock
+  sendShot(d) { this.hol = null; this.set({ hol: null, rp: null, shot: { id: M.id, v: M.v, x: d.x, z: d.z, vx: d.vx, vz: d.vz, w: d.w, k: kz ? [kz.x, kz.z] : 0, t: Date.now() } }, true); },      // t: when, by this phone's clock
   /* Called whenever anything in the room changes, and a few times a second besides. */
   /* While this phone is in the menu or practising: is someone waiting for a second player (in the lobby, in a match
      that names this phone, or in a match with an empty chair)? A phone that has just opened the page joins at once,
@@ -1676,8 +1761,8 @@ const net = {
       }
       const free = others.filter((p) => !stOf(p)).map((p) => p.presence.cid).sort();
       if (free.length && this.cid < free[0]) {              // two people waiting: the one with the smaller name sets up the board
-        const o = others.find((p) => p.presence.cid === free[0]).presence, sein = Modi.gibt(o.modus) ? o.modus : 'spiel';
-        newMatch('online', { seats: [this.cid, free[0]], modus: o.modus === undefined || (this.gast && !o.gast) ? sein : settings.modus, steine: [settings.stein, gibtStein(o.stein) ? o.stein : settings.stein ^ 1] });
+        const o = others.find((p) => p.presence.cid === free[0]).presence, sein = Modi.gibt(o.modus) ? o.modus : 'spiel', gast = this.gast && !o.gast;
+        newMatch('online', { seats: [this.cid, free[0]], modus: o.modus === undefined || gast ? sein : settings.modus, steine: [settings.stein, gibtStein(o.stein) ? o.stein : settings.stein ^ 1], kw: gast ? 1 : 0, kf: gast ? (int(o.katze, 0, 4) ? o.katze : 0) : settings.katze });
         seat = 0; enterMatch(); this.publish();
         toast('Verbunden. Du beginnst, deine Steine: ' + deineSteine(0) + '. ' + modusSatz(), 4.5);
         after(0.4, beginTurn);
@@ -1702,7 +1787,7 @@ const net = {
       this.oppAim = clamp(pr.aim, -C.PHI_MAX, C.PHI_MAX);
       if (!this.holt && G.phase === 'aim' && G.aimDisc && G.aimDisc.owner !== seat && Math.abs(G.aimDisc.phi - this.oppAim) > 1e-4) { G.aimDisc.phiT = this.oppAim; regung = performance.now(); }      // tick() slides it there, so the hand on it moves like a hand
     }
-    heardReplay(pr.rp); heardExtras(pr);
+    heardReplay(pr.rp); heardExtras(pr); katzeHoert(pr);
     this.checkShot();                         // before the finger: a shot also takes the finger away
     if (window.__sitz && G.phase === 'aim' && G.aimDisc && G.aimDisc.owner !== seat && !this.holt) { const an = pr.hol === M.id + '.' + M.v; if (an) regung = performance.now(); window.__sitz.holtVor(G.aimDisc, an); }
     if (this.holt) return;                    // the figure is drawing back for the shot: what came of it is read afterwards
@@ -1735,7 +1820,7 @@ const net = {
     const hier = this.holt ? performance.now() - this.holt.seit : 0;
     this.holt = null;
     if (d !== G.aimDisc || G.phase !== 'aim' || !M || sh.id !== M.id || sh.v !== M.v) return;
-    d.anim = null; d.x = sh.x; d.z = sh.z;
+    d.anim = null; d.x = sh.x; d.z = sh.z; katzeWieDrueben(sh.k);
     launch(d, sh.vx, sh.vz, sh.w, true);
     G.rueck = this.alter(sh, hier);
   },
@@ -1747,7 +1832,7 @@ const net = {
   },
   tick(dt) {
     this.finger();
-    if (!$('sensPanel').hidden) this.info();
+    if (!$('sensPanel').hidden) { this.info(); katzeUi(); }
     const a = G.aimDisc;
     if (a && a.phiT !== undefined && G.phase === 'aim' && a.owner !== seat) { if (a.phiS === undefined) a.phiS = a.phi; const e = a.phiT - a.phiS, fertig = Math.abs(e) < 2e-4; a.phiS = fertig ? a.phiT : a.phiS + e * (1 - Math.exp(-dt * this.folgt())); setPhi(a, a.phiS); if (fertig) a.phiT = undefined; }
     if (this.holt && (this.holt.t -= dt) <= 0) this.shoot(this.holt.d, this.holt.sh);
@@ -2315,7 +2400,7 @@ for (let i = 0; i < 6; i++) { const b = document.createElement('button'); b.type
 { const b = document.createElement('button'); b.type = 'button'; b.id = 'emoUm'; b.innerHTML = UMZCH; $('emoBar').appendChild(b); b.addEventListener('click', () => emoWorte(!$('emoBar').classList.contains('worte'))); }
 click('btnEmo', () => { emoOffen($('emoBar').hidden); $('sensPanel').hidden = true; });      // flicking is the normal state; looking around and sliding the disc is switched on here
 const SLIDERS = [['sens', 'sens', (v) => v + ' %'], ['mu', 'mu', (v) => (v / 100).toFixed(2).replace('.', ',')], ['rest', 'e', (v) => v + ' %'], ['off', 'off', (v) => v + ' %']];
-function showSliders() { for (const [id, key, fmt] of SLIDERS) { $(id).value = settings[key]; $(id + 'Out').textContent = fmt(settings[key]); } }
+function showSliders() { katzeUi(); for (const [id, key, fmt] of SLIDERS) { $(id).value = settings[key]; $(id + 'Out').textContent = fmt(settings[key]); } }
 for (const [id, key] of SLIDERS) $(id).addEventListener('input', () => { settings[key] = +$(id).value; showSliders(); applyPhysics(); saveSettings(); });
 click('btnDefaults', () => { Object.assign(settings, { sens: 100, mu: 10, e: 80, off: 0, run: false }); applyRun(); showSliders(); applyPhysics(); saveSettings(); });
 showSliders();
@@ -2338,6 +2423,9 @@ STEINE.forEach((S, i) => {
 for (const b of $('mWessen').children) b.addEventListener('click', () => { snd.resume(); snd.ui(); steinFuer = +b.dataset.wer; zeigeSteine(); });
 zeigeSteine();
 click('btnReplay', askReplay);
+$('katze').addEventListener('input', () => setKatzeOft(+$('katze').value));
+click('mKatze', () => setKatzeOft(settings.katze ? 0 : settings.katzeVor));
+click('btnKatze', () => { emoOffen(false); streichle(); });
 click('rpChip', agreeReplay);
 click('btnBare', () => setBare(true));
 click('bareBack', () => setBare(false));
@@ -2362,6 +2450,7 @@ function drainEvents(dtSim, w = world, again = false) {
     else if (e.k === 'wall') { if (e.v >= 8) knocks.push({ name: 'wall', v: e.v * 0.8, at, pan: panOf(e.x, e.z), key: 'w' + e.a, tune: tuneOf(e.a) }); }
     else if (e.k === 'ditch') { snd.ditch(e.v, at, panOf(e.x, e.z)); if (!again) { dustAt(e.x, e.z); pop('Raus!', 'sad', e.x * 0.94, e.z * 0.94); } }
     else if (e.k === 'hole') { snd.hole(at); if (!again) buzz(22); }
+    else if (e.k === 'katze') { katzbild.flieht(); laut(snd, 'schreck', panOf(e.x, e.z)); if (!again) { kz = null; kzWeg = kzNr(); buzz([12, 40, 12]); } }
     else if (e.k === 'rim') snd.rim(at);          // skipped across the hole: the knock on the far rim says it
   }
   w.ev.length = 0;
@@ -2402,7 +2491,7 @@ function tick(dt, echt = dt) {                  // echt: what the clock says has
   }
   if (ptr.mode === 'stroke' && ptr.pass && performance.now() - ptr.pass.wall > PEAK_WAIT + 30) strike();      // the finger stopped dead after the disc
   if (T) tutPoll();
-  net.tick(dt); ki.takt(dt);
+  net.tick(dt); ki.takt(dt); katzeTakt(dt);
   snd.ambient(dt);
   const fl = 0.86 + 0.1 * Math.sin(now / 90) + 0.07 * Math.sin(now / 37) + 0.05 * Math.sin(now / 13);
   candleLight.intensity = 900 * fl;
@@ -2487,8 +2576,8 @@ if (hot && hot.ready) hot.ready(start); else start();
 window.__szene = { THREE, scene, cam, renderer, stube, nach, ofen, TABLE_Y, RAIL_TOP, R_OUT, discGeo, discMat, shadowGeo, shadowMat, G, cs, view, M: () => M, world: () => world, dirty: () => { shadowFrames = 20; }, figurRegt: (n) => { figurSoll = figurSoll ? Math.min(figurSoll, n) : n; },
   sg, C, settings, saveSettings, farben: discHud, STEINE, steinMat, replay: () => replay,
   tisch: () => tisch, geteilt: () => geteilt, teile(an) { if (!M || !M.tisch) return; M.geteilt = an; if (M.phase === 'play' && G.phase !== 'moving') lokal.merke(); tischPruefe(); }, vonSeite, tischLuft, platz, drehung, TI, setMode, ptr, askReplay, canReplay, nextRound, lobbyUi, EMO, EMO_PAUSE, UMZCH, snd, keepAwake,
-  K, Modi, ansage: { banner, toast, cue }, net, toScreen, resetView, nameOf, lokalName, seat: () => seat, hist: () => hist,
+  katze: { da: () => !!kz && !kz.p && !replay, streichle: () => streichle(), bild: () => katzbild }, K, Modi, ansage: { banner, toast, cue }, net, toScreen, resetView, nameOf, lokalName, seat: () => seat, hist: () => hist,
   kopf: () => headPose(cs.sx, cs.el, cs.fw, cs.fx, cs.fz, cs.px, cs.pz), heimKopf: () => headPose(SX0, EL_HOME, FW0, 0, 0),
   heim: (c) => { c.copy(cam, false); const p = headPose(SX0, EL_HOME, FW0, 0, 0); c.position.set(p[0], p[1], p[2]); c.lookAt(p[3], 0, p[4]); c.setViewOffset(view.W, view.H, 0, -view.shift, view.W, view.H); c.updateMatrixWorld(true); } };      // for the figure opposite
-if (TEST) window.__crok = { TI, G, K, C, cs, view, settings, tick, render, toScreen, toBoard, discPx, ptr, setMode, world: () => world, launch, placeCamera, flickVector, snd, DISC_MAX, net, M: () => M, seat: () => seat, packState, validState, startLocal, startKi, ki, startSolo, nextRound, startTutorial, T: () => T, addMesh, scoreHud, panBy, replay: () => replay, lastShot: () => lastShot, askReplay, strikeSpeed, pxPerCm, PX_PER_CM, hist: () => hist, showHist, finishRound, showRound };
+if (TEST) window.__crok = { TI, G, K, C, cs, view, settings, tick, render, toScreen, toBoard, discPx, ptr, setMode, world: () => world, launch, placeCamera, flickVector, snd, DISC_MAX, net, M: () => M, seat: () => seat, packState, validState, startLocal, startKi, ki, startSolo, nextRound, startTutorial, T: () => T, addMesh, scoreHud, panBy, replay: () => replay, lastShot: () => lastShot, askReplay, kz: () => kz, katzeStell, streichle, katzbild, haeufig, strikeSpeed, pxPerCm, PX_PER_CM, hist: () => hist, showHist, finishRound, showRound };
 click('btnSens', () => { $('sensPanel').hidden = !$('sensPanel').hidden; });
