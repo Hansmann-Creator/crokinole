@@ -970,7 +970,7 @@ function launch(d, vx, vz, w = 0, fromNet = false) {
   keepShot(d);
   K.beginShot(world, d);
   G.shots++;
-  G.aimDisc = null; G.phase = 'moving'; G.movingT = 0; G.rueck = 0;
+  G.aimDisc = null; G.phase = 'moving'; G.movingT = 0; G.klemmT = 0; G.rueck = 0;
   snd.flick(sp); buzz(Math.round(6 + 22 * clamp(sp / DISC_MAX, 0, 1)));
   hud();
 }
@@ -1111,7 +1111,7 @@ function practiceSettle() {
   for (let i = 0; i < dit.length - 12; i++) { dit[i].st = GONE; removeMesh(dit[i]); }
   world.discs = world.discs.filter((d) => d.st !== GONE || d.anim);
   hud();
-  if (katzeZug(kHit)) delay = Math.max(delay, 1.3);
+  if (katzeZug(kHit)) delay = Math.max(delay, kzDauer);
   after(delay, nextDisc);
 }
 function clearBoard() { if (M) return; wipeBoard(); after(0.15, nextDisc); }
@@ -1168,10 +1168,11 @@ const lockSliders = (on) => { $('mu').disabled = on; $('rest').disabled = on; };
    (packState). A shot carries where the cat sat (k), because one phone may hear of the stroking a little later than the other.
    How often it comes is the choice of whoever invited (M.kw, that seat), as with the mode; M.kf is the last that was heard of it. */
 let kz = null, kzWeg = -9;
-const katzbild = katzenbild(THREE, scene, shadowGeo, shadowMat, (stark) => { if (stark) shadowFrames = Math.max(shadowFrames, 3); else figurSoll = figurSoll ? Math.min(figurSoll, 5) : 5; });
+const katzbild = katzenbild(THREE, scene, shadowGeo, shadowMat, (n) => { if (n) figurSoll = figurSoll ? Math.min(figurSoll, n) : n; else shadowFrames = Math.max(shadowFrames, 2); }, (art, x) => laut(snd, art, panOf(x * sg(), 0)));
 const kzNr = () => (M ? M.v : G.shots), kzGut = (a) => Array.isArray(a) && a.length === 4 && a.every(Number.isFinite) && Math.hypot(a[0], a[1]) < 21 && int(a[2], 0, 1e6);
 function setKz(k) { kz = k; if (k) K.setKatze(world, k.x, k.z); else world.katze = null; }
-const katzeSitzt = (x, z) => katzbild.sitz(x * sg(), z * sg());
+const katzeSitzt = (x, z) => katzbild.sitz(x * sg(), z * sg(), kz ? kz.n : 0), kzSteine = () => world.discs.filter((q) => q.st === BOARD && q !== G.aimDisc).map((q) => ({ x: q.x * sg(), z: q.z * sg() }));
+let kzDauer = 1.3;                               // how long its arrival takes; the next disc waits that long
 function haeufig() {
   if (T) return 0;
   if (!M || M.mode !== 'online') return settings.katze;
@@ -1190,25 +1191,25 @@ function katzeStell(k, laeuft) {                  // the cat as it is to be now;
   if (Array.isArray(k)) k = kzGut(k) ? { x: k[0], z: k[1], n: k[2], p: !!k[3], t: 0.6 } : null;
   const war = kz; if (war && k && war.n === k.n) k.p = k.p || war.p, k.t = war.t === undefined ? k.t : war.t;
   setKz(k || null);
-  if (!k) { if (war) { kzWeg = kzNr(); katzbild.geht(); } return false; }
+  if (!k) { if (war) { kzWeg = kzNr(); katzbild.geht(kzSteine()); } return false; }
   if (war && war.x === k.x && war.z === k.z) return false;
   if (!laeuft) { katzeSitzt(k.x, k.z); return false; }
-  katzbild.kommt(k.x * sg(), k.z * sg()); after(0.9, () => { laut(snd, 'miau', panOf(k.x, k.z)); snd.place(); });
-  if (kzHinweis-- > 0) after(1, () => { if (kz) toast('Die Katze will gestreichelt werden. Anschnipsen vertreibt sie auch, kostet aber den Stein.', 4.5); });
+  kzDauer = katzbild.kommt(k.x * sg(), k.z * sg(), kzSteine(), k.n); after(0.78, () => snd.place());
+  if (kzHinweis-- > 0) after(kzDauer, () => { if (kz) toast('Die Katze will gestreichelt werden. Anschnipsen vertreibt sie auch, kostet aber den Stein.', 4.5); });
   return true;
 }
 let kzHinweis = 2;
 function katzeWieDrueben(k) {                     // the other phone's shot is about to run here: the cat has to sit where it sat there
   const da = Array.isArray(k) && kzGut([k[0], k[1], 0, 0]);
-  if (!da) { if (kz) { setKz(null); kzWeg = kzNr(); katzbild.geht(); } return; }
+  if (!da) { if (kz) { setKz(null); kzWeg = kzNr(); katzbild.geht(kzSteine()); } return; }
   if (kz && kz.x === k[0] && kz.z === k[1]) return;
   setKz({ x: k[0], z: k[1], n: kzNr(), p: false }); katzeSitzt(k[0], k[1]);
 }
 function streichle(vonDrueben) {
   if (!kz || kz.p || replay || (G.phase === 'moving' && !vonDrueben)) return;
-  kz.p = true; kz.t = 2.7; katzbild.genuss(); laut(snd, 'schnurrt', panOf(kz.x, kz.z)); buzz([10, 60, 10, 60, 10]);
+  kz.p = true; kz.t = 3.4; katzbild.genuss(); laut(snd, 'schnurrt', panOf(kz.x, kz.z)); buzz([10, 60, 10, 60, 10]);
   const { x, z } = kz; regung = performance.now(); addLabel('🤚', 'streichelt', x, 15.5, z, 2.4);
-  for (let i = 0; i < 4; i++) after(0.4 + i * 0.5, () => addLabel('❤️', 'herz', x + (i % 2 ? 3.4 : -3.4), 12 + i % 3, z, 1.2));
+  for (let i = 0; i < 5; i++) after(0.4 + i * 0.5, () => addLabel('❤️', 'herz', x + (i % 2 ? 3.4 : -3.4), 12 + i % 3, z, 1.2));
   if (!vonDrueben && M && M.mode === 'online') net.set({ str: M.id + '.' + kz.n }, true);
 }
 function katzeHoert(pr) { if (kz && !kz.p && M && pr.str === M.id + '.' + kz.n) streichle(true); }
@@ -1217,10 +1218,12 @@ function katzeTakt(dt) {
   if (b.hidden === an) b.hidden = !an;
   if (haeufig() > 0 || kz) katzbild.lade();
   if (kz && !kz.p && haeufig() === 0 && (!M || M.mode !== 'online' || net.opp)) { kz.p = true; kz.t = 0; }      // switched off while it sits there
-  if (kz && kz.p && G.phase !== 'moving' && !replay && (kz.t -= dt) <= 0) { setKz(null); kzWeg = kzNr(); katzbild.geht(); }
-  let ziel = null;                               // what it watches: the fastest disc, else the one about to be shot
-  if (replay || G.phase === 'moving') { let v = 4; for (const q of (replay ? replay.w : world).discs) { const s = Math.hypot(q.vx, q.vz); if (q.st === BOARD && s > v) { v = s; ziel = q; } } } else if (d) ziel = d;
-  katzbild.dreh(tisch && platz() === 1 ? Math.PI : 0); katzbild.takt(dt, ziel && { x: ziel.x * sg(), z: ziel.z * sg() });
+  if (kz && kz.p && G.phase !== 'moving' && !replay && (kz.t -= dt) <= 0) { setKz(null); kzWeg = kzNr(); katzbild.geht(kzSteine()); }
+  if (katzbild.art() === 'weg') return;
+  let ziel = null, frei = 99, rollt = 0;          // what it watches: the fastest disc, else the one about to be shot
+  if (replay || G.phase === 'moving') { let v = 4; for (const q of (replay ? replay.w : world).discs) { const s = Math.hypot(q.vx, q.vz); if (q.st === BOARD && s > v) { v = rollt = s; ziel = q; } } } else if (d) ziel = d;
+  if (kz) for (const q of world.discs) if (q.st === BOARD) frei = Math.min(frei, Math.hypot(q.x - kz.x, q.z - kz.z));      // room to lie down
+  katzbild.dreh(tisch && platz() === 1 ? Math.PI : 0); katzbild.takt(dt, ziel && { x: ziel.x * sg(), z: ziel.z * sg(), v: rollt }, frei);
 }
 /* The slider in the settings and the switch in the menu. */
 function katzeUi() {
@@ -1350,7 +1353,7 @@ function conclude(sum, st) {
   M.left[sum.s] = Math.max(0, M.left[sum.s] - 1); M.turn = 1 - sum.s; M.sum = sum; M.v++;
   if (M.left[0] + M.left[1] === 0) finishRound();
   if (st) Object.assign(M, { v: st.v, round: st.round, starter: st.starter, turn: st.turn, left: st.left.slice(), tw: st.tw.slice(), pts: st.pts.slice(), phase: st.phase, res: st.res }, modusOf(st));
-  if (st && st.kz !== undefined) { if (katzeStell(st.kz, true)) delay = Math.max(delay, 1.3); } else if (katzeZug(sum.k)) delay = Math.max(delay, 1.3);
+  if (st && st.kz !== undefined) { if (katzeStell(st.kz, true)) delay = Math.max(delay, kzDauer); } else if (katzeZug(sum.k)) delay = Math.max(delay, kzDauer);
   if (M.mode === 'online') net.publish(); else lokal.merke();
   scoreHud();
   if (M.phase === 'play') after(delay, beginTurn); else after(delay + 0.5, showRound);
@@ -2489,13 +2492,14 @@ function drainEvents(dtSim, w = world, again = false) {
     const at = clamp(e.t - t0, 0, 0.05);
     if (e.k === 'dd') {
       if (e.v < 3) continue;
+      if (e.v > 25) katzbild.knall(e.x * sg(), e.z * sg(), e.v);
       knocks.push({ name: e.ditch ? 'wall' : 'clack', v: e.v, at, pan: panOf(e.x, e.z), key: Math.min(e.a, e.b) + ':' + Math.max(e.a, e.b), tune: (tuneOf(e.a) + tuneOf(e.b)) / 2 });
       if (e.v > 150 && !again) buzz(8);
     } else if (e.k === 'peg') { if (e.v >= 3) knocks.push({ name: 'peg', v: e.v, at, pan: panOf(e.x, e.z), key: 'p' + e.a + ':' + Math.round(e.x) + ':' + Math.round(e.z), tune: 1 }); }
     else if (e.k === 'wall') { if (e.v >= 8) knocks.push({ name: 'wall', v: e.v * 0.8, at, pan: panOf(e.x, e.z), key: 'w' + e.a, tune: tuneOf(e.a) }); }
     else if (e.k === 'ditch') { snd.ditch(e.v, at, panOf(e.x, e.z)); if (!again) { dustAt(e.x, e.z); pop('Raus!', 'sad', e.x * 0.94, e.z * 0.94); } }
     else if (e.k === 'hole') { snd.hole(at); if (!again) buzz(22); }
-    else if (e.k === 'katze') { katzbild.flieht(); laut(snd, 'schreck', panOf(e.x, e.z)); if (!again) { kz = null; kzWeg = kzNr(); buzz([12, 40, 12]); } }
+    else if (e.k === 'katze') { katzbild.flieht(e.x * sg(), e.z * sg()); laut(snd, 'schreck', panOf(e.x, e.z)); if (!again) { kz = null; kzWeg = kzNr(); buzz([12, 40, 12]); } }
     else if (e.k === 'rim') snd.rim(at);          // skipped across the hole: the knock on the far rim says it
   }
   w.ev.length = 0;
@@ -2531,6 +2535,8 @@ function tick(dt, echt = dt) {                  // echt: what the clock says has
       if (Math.abs(d.w) > 1.5) spin = true;
     }
     snd.slide(clamp(sum / 400, 0, 1) * 0.05, sum);
+    /* Two discs in line with the middle can wedge each other in the ditch and tremble there for ever. What lies in the ditch no longer counts: if nothing else has moved for a while, it is stopped. */
+    if (world.discs.some((d) => d.st !== DITCH && (d.vx || d.vz || d.w))) G.klemmT = 0; else if ((G.klemmT += T) > 1.5) for (const d of world.discs) d.vx = d.vz = d.w = 0;
     if (G.movingT > 18) for (const d of world.discs) { d.vx = d.vz = 0; d.w = 0; }
     if (K.atRest(world) && !spin && G.movingT > 0.35) settle();
   }
