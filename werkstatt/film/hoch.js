@@ -1,0 +1,6 @@
+// node hoch.js ordner wer : Scheitel über dem Tisch bei Größe 1, in Ruhe
+const {chromium}=require('/opt/node22/lib/node_modules/playwright'),fs=require('fs');const [,,dir,w]=process.argv;
+(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage();
+await p.route('**/*',r=>{const u=new URL(r.request().url());if(u.host!='x.test')return r.abort();const f=dir+(u.pathname=='/'?'/index.html':u.pathname);return fs.existsSync(f)?r.fulfill({path:f}):r.fulfill({status:404})});
+await p.addInitScript(()=>{window.__CROK_TEST=1});await p.goto('http://x.test/');await p.waitForFunction(()=>window.__crok&&window.__sitz);
+console.log(w,await p.evaluate(async w=>{const F=await import('/figuren.js'),{THREE}=__szene;await F.lade(w);const f=F.figur(THREE,w,'#c2402e'),v=new THREE.Vector3(),o=new THREE.Vector3(0,40,100);let t=0,mx=-1e9,mn=1e9;f.setMood('ruhig');for(let i=0;i<240;i++){t+=1/30;f.update(t,o,!i);if(i%40==39){f.group.updateMatrixWorld(true);let m=-1e9;f.group.traverse(q=>{if(q.isSkinnedMesh){const n=q.geometry.attributes.position.count;for(let k=0;k<n;k+=2){q.getVertexPosition(k,v);v.applyMatrix4(q.matrixWorld);m=Math.max(m,v.y)}}});mx=Math.max(mx,m);mn=Math.min(mn,m)}}return [mn.toFixed(1),mx.toFixed(1)]},w));await b.close()})()

@@ -1,7 +1,9 @@
-/* Die neuen Figuren im Stil eines Animationsfilms (bisher Fips und Hannes).
+/* Die neuen Figuren im Stil eines Animationsfilms (bisher Hannes) und als handgebaute Puppe (Fips, der alte Seebär).
    Fell, Stoff, Haut und das weiche Licht sind vorab in der Werkstatt gerechnet und liegen als Bild auf einem kleinen Netz: von vorn und aus zwei
    Winkeln seitlich, je Punkt nach Blickrichtung gemischt. Jede Figur ist EIN Netz mit einem Skelett und EINEM Bild, also ein einziger Zeichenaufruf ohne
    Lichtberechnung. Das ist viel leichter als die Fellschalen der älteren Figuren.
+   Wo Daten für Haarbüschel dabei sind (karten), steht am Umriss echtes Fell: schmale Streifen mit gezeichneten Haaren, immer zum Betrachter gedreht. Sie
+   erscheinen nur dort, wo die Fläche vom Betrachter wegkippt, der Rest steckt schon im Bild. Das ist ein zweiter Zeichenaufruf.
    filmfigur(THREE, wer, farbe, daten, bild) gibt dasselbe zurück wie sammelfigur(). Bewegung: bewegung.js, Verhalten: wesen.js und regung.js.
    Daten: film-*.js und film-*.webp, erzeugt in werkstatt/film. */
 import { WESEN, beiwerk } from './gesten.js';
@@ -10,9 +12,9 @@ import { belebe, gelenke, MOODS, GES } from './bewegung.js';
 /* Was die Figuren unterscheidet. miene: je Gesicht [Bild, wie weit der Kiefer unten ist]; haut: Schlüsselfarbe, die zur Steinfarbe wird */
 const ART = {
   fuchs: {
-    finger: [[-2.5, 0.92, 0.92], null, [0, 1.0, 1.1], [2.5, 0.95, 1.04]], glied: [3, 2.1, 1.7], daumen: [3, -0.6, 2, 1.3, [2.9, 2.2, 1.5]],
-    mund: [-1.6, 1.5, 0.5, -4.4], zunge: 1.2, kiefer: { zielt: 0, jubelt: 2, autsch: 0.6, staunt: 1.7, weint: 0.9, mault: 0 }, stoff: { key: [-1, 0, 1], von: 0.05, bis: 0.2, hell: 0.36 },
-    lid: { ruhig: [-0.62, 0.62], jubelt: [-0.62, 0.0], winkt: [-0.62, 0.3], zielt: [-0.34, 0.26], verlegen: [-0.24, 0.3], klatscht: [-0.5, -0.02], lacht: [-0.2, -0.22], kichert: [-0.32, 0.02] }, k: [1, 3, -4]
+    finger: [[-2.65, 0.82, 0.92], [-0.9, 0.86, 1.04], [0.9, 0.87, 1.08], [2.65, 0.82, 0.98]], glied: [3, 2.1, 1.7], daumen: [3, -0.6, 2, 1.25, [2.7, 2.1, 1.5]],
+    mund: [-0.6, 1.5, 0.5, -2.7], zunge: 1.1, kiefer: { zielt: 0, jubelt: 1.7, autsch: 0.6, staunt: 1.45, weint: 0.75, mault: 0 }, stoff: { key: [-1, 0, 1], von: 0.0, bis: 0.12, hell: 0.36 }, wimper: 1, augmass: 0.8,
+    lid: { ruhig: [-0.5, 0.5], jubelt: [-0.62, 0.1], winkt: [-0.55, 0.3], zielt: [-0.3, 0.26], verlegen: [-0.22, 0.3], klatscht: [-0.5, 0.05], lacht: [-0.2, -0.16], kichert: [-0.3, 0.06], staunt: [-0.7, 0.6] }, k: [1, 1.5, -4]
   },
   oskar: {
     finger: [[-3.05, 1.12, 0.8], [-1.03, 1.2, 0.92], [1.05, 1.22, 0.95], [3.1, 1.17, 0.86]], glied: [3.4, 2.4, 1.9], daumen: [2.7, -0.5, 2.2, 1.6, [3.2, 2.5, 1.7]],
@@ -85,8 +87,69 @@ const FRAGMENT = `
     gl_FragColor = vec4(zurueck(clamp(c, 0., 1.)), uDeckt);
   }`;
 
+/* ---------- Haarbüschel ---------- */
+const HAAR_V = `
+  attribute vec3 tang, nor; attribute vec2 u0, u1, u2, ecke; attribute vec4 gew; attribute float breit;
+  varying vec2 vA, vB, vC, vT; varying vec3 vG; varying float vZeig;
+  uniform float uAb;
+  #include <skinning_pars_vertex>
+  void main(){
+    vA = u0; vB = u1; vC = u2; vG = gew.xyz; vT = ecke; vec3 transformed = position, objectNormal = nor;
+    #include <skinbase_vertex>
+    mat4 sk = skinWeight.x * boneMatX + skinWeight.y * boneMatY + skinWeight.z * boneMatZ + skinWeight.w * boneMatW; sk = bindMatrixInverse * sk * bindMatrix;
+    vec4 o = modelViewMatrix * sk * vec4(transformed, 1.); vec3 n = normalize(mat3(modelViewMatrix) * mat3(sk) * objectNormal), t = normalize(mat3(modelViewMatrix) * mat3(sk) * tang), b = normalize(-o.xyz);
+    float g = dot(n, b); vZeig = smoothstep(.62, .30, g) * smoothstep(-.75, -.35, g); vec3 q = cross(t, b); float l = length(q);
+    float dicke = length(mat3(modelViewMatrix)[0]) * breit; o.xyz += q / max(l, .25) * dicke;
+    gl_Position = projectionMatrix * o; if (vZeig < .01 || skinIndex.x < uAb) gl_Position = vec4(2., 2., 2., 1.);
+  }`;
+const HAAR_F = `
+  uniform sampler2D uBild, uHaar; uniform float uEx; uniform vec3 uTeam, uKey, uStoff; varying vec2 vA, vB, vC, vT; varying vec3 vG; varying float vZeig;
+  ${ZURUECK}
+  void main(){
+    vec4 h = texture2D(uHaar, vT); float d = h.a * vZeig; if (d < .02) discard;
+    vec4 a = texture2D(uBild, vA), b = texture2D(uBild, vB), e = texture2D(uBild, vC); vec3 w = (vG + 1e-3) * (vec3(a.a, b.a, e.a) + .02);
+    vec3 c = (w.x * a.rgb + w.y * b.rgb + w.z * e.rgb) / (w.x + w.y + w.z); c = mix(c, min(uTeam * dot(c, vec3(.3, .59, .11)) / uStoff.z, .82), smoothstep(uStoff.x, uStoff.y, dot(c, uKey)));
+    gl_FragColor = vec4(zurueck(clamp(c * (.62 + .62 * h.r / max(h.a, .01)), 0., 1.)), d);
+  }`;
+/* Die Haare selbst: ein kleines Bild, beim Laden gezeichnet. Drei Reihen (Fell, einzelne lange Haare, Wollfusseln), je acht Muster; Wurzel links, Spitze rechts. */
+let haarBild = null;
+function haare(THREE) {
+  if (haarBild) return haarBild; const Z = 64, B = 128, c = document.createElement('canvas'); c.width = B * 4; c.height = Z * 6; const x = c.getContext('2d'); let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; x.lineCap = 'round';
+  for (let art = 0; art < 3; art++) for (let m = 0; m < 8; m++) {
+    const X = (m % 4) * B, Y = (art * 2 + (m >> 2)) * Z; x.save(); x.beginPath(); x.rect(X, Y, B, Z); x.clip();
+    for (let i = 0, n = [34, 3, 13][art]; i < n; i++) {
+      const v = (r() - 0.5) * [0.62, 0.4, 0.8][art], L = B * (0.6 + 0.36 * r()) * (1 - Math.abs(v) * [0.55, 0, 0.2][art]), bieg = (r() - 0.5) * [16, 14, 44][art], zu = [0.75, 0.9, 1.05][art] * v, h = 120 + 135 * r() | 0, y0 = Y + Z / 2 + v * Z, dick = [3.1, 2.3, 1.7][art] * (0.75 + 0.5 * r()); x.strokeStyle = `rgb(${h},${h},${h})`; let px = X - 3, py = y0;
+      for (let k = 1; k <= 12; k++) { const u = k / 12, qx = X - 3 + L * u, qy = Y + Z / 2 + (v + (zu - v) * u) * Z + bieg * u * u * (art === 2 ? Math.cos(u * 2.4) : 1); x.lineWidth = Math.max(0.5, dick * (1 - u * 0.82)); x.beginPath(); x.moveTo(px, py); x.lineTo(qx, qy); x.stroke(); px = qx; py = qy; }
+    }
+    x.restore();
+  }
+  const t = haarBild = new THREE.CanvasTexture(c); t.flipY = false; t.premultiplyAlpha = true; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; return t;
+}
+/* Aus jedem Leithaar (drei Orte) wird ein Streifen aus sechs Punkten und vier Dreiecken. */
+function bueschel(THREE, K, u, skelett) {
+  const n = K.n, roh = (s, W = Uint8Array) => new W(bytes(s).buffer), P = roh(K.p, Uint16Array), N = roh(K.nor), b = roh(K.b), A = roh(K.art), U = roh(K.u, Uint16Array), G = roh(K.g), SI = roh(K.si), SW = roh(K.sw), g = new THREE.BufferGeometry(), m = n * 6;
+  const o = { position: new Float32Array(m * 3), tang: new Float32Array(m * 3), nor: new Float32Array(m * 3), ecke: new Float32Array(m * 2), breit: new Float32Array(m), u: [0, 1, 2].map(() => new Uint16Array(m * 2)), gew: new Uint8Array(m * 4), si: new Uint8Array(m * 4), sw: new Uint8Array(m * 4) }, I = new Uint16Array(n * 12), q = [];
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < 9; j++) q[j] = K.lo[j % 3] + P[j * n + i] / 65535 * (K.hi[j % 3] - K.lo[j % 3]);
+    const a = A[i], k = (i * 5) % 8, X = (k % 4) / 4, Y = (a * 2 + (k >> 2)) / 6, br = b[i] / 255 * 2;
+    for (let j = 0; j < 6; j++) {
+      const v = i * 6 + j, r = j >> 1, s = j & 1 ? 1 : -1;
+      for (let e = 0; e < 3; e++) { o.position[v * 3 + e] = q[r * 3 + e]; o.tang[v * 3 + e] = q[(r < 2 ? r + 1 : 2) * 3 + e] - q[(r ? r - 1 : 0) * 3 + e]; o.nor[v * 3 + e] = N[e * n + i] / 127.5 - 1; o.u[e][v * 2] = U[e * 2 * n + i]; o.u[e][v * 2 + 1] = U[(e * 2 + 1) * n + i]; o.gew[v * 4 + e] = G[e * n + i]; }
+      for (let e = 0; e < 4; e++) { o.si[v * 4 + e] = SI[e * n + i]; o.sw[v * 4 + e] = SW[e * n + i]; }
+      o.breit[v] = s * br; o.ecke[v * 2] = X + (0.012 + r * 0.488) / 4; o.ecke[v * 2 + 1] = Y + (0.5 + s * 0.48) / 6;
+    }
+    I.set([0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4].map((e) => i * 6 + e), i * 12);
+  }
+  const att = (name, a, k, norm) => g.setAttribute(name, new THREE.BufferAttribute(a, k, norm)); att('position', o.position, 3); att('tang', o.tang, 3); att('nor', o.nor, 3); att('ecke', o.ecke, 2); att('breit', o.breit, 1); o.u.forEach((a, i) => att('u' + i, a, 2, true)); att('gew', o.gew, 4, true); att('skinIndex', o.si, 4); att('skinWeight', o.sw, 4, true); g.setIndex(new THREE.BufferAttribute(I, 1));
+  const stoff = new THREE.ShaderMaterial({ uniforms: u, vertexShader: HAAR_V, fragmentShader: HAAR_F, side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
+  const netz = new THREE.SkinnedMesh(g, stoff); netz.bindMode = 'attached'; netz.skeleton = skelett; netz.frustumCulled = false; netz.renderOrder = 2;
+  /* Wie dicht: auf der besten Bildstufe alles, darunter weniger. Am Tisch bleibt das Alpha leer, freigestellt zählt es (optik.js, eigen.js). */
+  netz.onBeforeRender = () => { const s = window.__szene && window.__szene.nach ? window.__szene.nach.stufe : 3; g.setDrawRange(0, Math.floor(n * (s > 2 ? 1 : s > 1 ? 0.7 : 0.45)) * 12); stoff.blendSrcAlpha = u.uDeckt.value > 0.5 ? THREE.OneFactor : THREE.ZeroFactor; };
+  return netz;
+}
+
 export function filmfigur(THREE, wer, farbe, M, bild) {
-  const A = ART[wer], BAU = M.bau, V = (x, y, z) => new THREE.Vector3(x, y, z), T4 = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z), W0 = WESEN[wer], S = window.__szene;
+  const A = ART[wer], AM = A.augmass || 1, BAU = M.bau, V = (x, y, z) => new THREE.Vector3(x, y, z), T4 = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z), W0 = WESEN[wer], S = window.__szene;
   const group = new THREE.Group(), wurzel = new THREE.Group(); group.add(wurzel);
 
   /* ---------- Skelett: Wirbel, Hals, Kopf, Ohren, Schwanz, Arme, Hände, in der Reihenfolge der Daten ---------- */
@@ -119,6 +182,7 @@ export function filmfigur(THREE, wer, farbe, M, bild) {
   const stoff = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VERTEX, fragmentShader: FRAGMENT, side: THREE.DoubleSide, blending: THREE.NoBlending }); stoff.userData.film = u.uDeckt;      // Alpha 0 im Zwischenbild: siehe optik.js; eigen.js stellt es um
   const netz = new THREE.SkinnedMesh(g, stoff); netz.bindMode = 'attached'; netz.skeleton = new THREE.Skeleton(alle, ruhe); netz.castShadow = true; netz.frustumCulled = false; group.add(netz);
   netz.onBeforeRender = (r) => { u.uEx.value = r.toneMappingExposure; };
+  if (M.karten) { u.uHaar = { value: haare(THREE) }; const h = bueschel(THREE, M.karten, u, netz.skeleton); group.add(h); }
 
   /* ---------- Arme: Ober- und Unterarm folgen Schulter, Ellbogen und Handgelenk ---------- */
   const X = V(0, 0, 0), Y = V(0, 0, 0), Z = V(0, 0, 0), M4 = new THREE.Matrix4(), richt = (b, a, c, pol, l) => { Y.copy(c).sub(a); const d = Y.length() || 1; Y.divideScalar(d); Z.copy(pol).addScaledVector(Y, -pol.dot(Y)).normalize(); X.crossVectors(Y, Z); b.position.copy(a); b.quaternion.setFromRotationMatrix(M4.makeBasis(X, Y, Z)); b.scale.set(1, d / l, 1); };
@@ -131,7 +195,7 @@ export function filmfigur(THREE, wer, farbe, M, bild) {
     ges = LEIHT[ges] || ges; const ziel = ges === 'ruhig' ? '' : ges; if (ziel && fach[0].m !== ziel && fach[1].m !== ziel) { const f = fach[0].g <= fach[1].g ? fach[0] : fach[1]; f.m = ziel; f.g = 0; (f === fach[0] ? u.uM1 : u.uM2).value.set(...M.miene[ziel]); }
     k = Math.min(1, k * 1.5); let kz = 0; fach.forEach((f, i) => { f.g += ((f.m === ziel && ziel ? 1 : 0) - f.g) * k; if (f.g < 0.004) f.g = 0; const a = A.kiefer[f.m] || 0; kz += f.g * a; u.uMk.value.setComponent(i, a); u.uMg.value.setComponent(i, f.g); });
     kiefer = kz + (ges === 'jubelt' ? 0.16 * Math.sin(seit * 13) * Math.exp(-seit * 0.4) : 0); u.uKiefer.value = kiefer;
-    augen.forEach((a, i) => { const o = Math.min(E.auf[i], -a.oben.rotation.x), n = Math.min(o, Math.max(-E.ab, -a.unten.rotation.x)), zu = 1 - Math.min(1, Math.max(0, (o - n) / (E.auf[i] + E.ab) * 1.15)); if (i) { u.uLid.value.z = zu < 0.02 ? 9 : o; u.uLid.value.w = zu < 0.02 ? -9 : n; u.uOff.value.y = Math.min(1, zu * 2.2); } else { u.uLid.value.x = zu < 0.02 ? 9 : o; u.uLid.value.y = zu < 0.02 ? -9 : n; u.uOff.value.x = Math.min(1, zu * 2.2); } });
+    augen.forEach((a, i) => { const o = Math.min(E.auf[i], -a.oben.rotation.x * AM), n = Math.min(o, Math.max(-E.ab, -a.unten.rotation.x * AM)), zu = 1 - Math.min(1, Math.max(0, (o - n) / (E.auf[i] + E.ab) * 1.15)); if (i) { u.uLid.value.z = zu < 0.02 ? 9 : o; u.uLid.value.w = zu < 0.02 ? -9 : n; u.uOff.value.y = Math.min(1, zu * 2.2); } else { u.uLid.value.x = zu < 0.02 ? 9 : o; u.uLid.value.y = zu < 0.02 ? -9 : n; u.uOff.value.x = Math.min(1, zu * 2.2); } });
     u.uBlick.value.setFromMatrix4(BM.makeRotationFromEuler(augen[0].ball.rotation));
   }
 
