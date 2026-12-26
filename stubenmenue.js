@@ -130,8 +130,9 @@ function blickNeu(W, H, ki) {
   const passt = (d) => { let a = -60, b = 90; for (let i = 0; i < 24; i++) { z = (a + b) / 2; stell(d, z); let unten = 1; for (const q of R) unten = Math.min(unten, v.set(...q).project(probe).y); if (unten < -0.965) a = z; else b = z; } return R.every((q) => { v.set(...q).project(probe); return Math.abs(v.x) < 0.985 && v.y < rand; }); };
   const nah = () => { let d0 = 60, d1 = 600; for (let i = 0; i < 24; i++) { const d = (d0 + d1) / 2; if (passt(d)) d1 = d; else d0 = d; } passt(d1); return d1; };
   const versuch = (fov, g) => { probe.fov = fov; probe.updateProjectionMatrix(); w = g / grad; return nah(); }, wo = (y, z) => v.set(0, y, z).project(probe).y; let d1 = 0;
-  /* Auf hohen Schirmen so, dass gegenüber das ganze Gesicht zu sehen ist; die Überschrift hängt dann links daneben. Sonst so steil, dass sie nicht halb im Bild sitzt */
-  let hoch = false; if (quer) { d1 = versuch(30, 56); for (let g = 54; W / H < 1.6 && !hoch && g >= 40; g -= 2) { const d = versuch(34, g); if (wo(56, -66) < 0.99) { d1 = d; hoch = true; } } if (!hoch) d1 = versuch(30, 56); } else { for (const f of [36, 42, 48, 54]) for (let g = 52; g >= 42 && !d1; g -= 2) { const d = versuch(f, g); if (wo(56, -66) < 0.99) { d1 = d; hoch = true; } } for (let g = 54; !d1; g += 2) { const d = versuch(34, g); if (g >= 68 || wo(TY, -56) > 0.86) d1 = d; } }
+  /* Auf hohen Schirmen so, dass gegenüber das ganze Gesicht zu sehen ist; die Überschrift hängt dann links daneben. Sonst so steil, dass sie nicht halb im Bild sitzt.
+     Quer auf dem Tablet reicht die Höhe dafür nur mit etwas Abstand (weit) */
+  let hoch = false; if (quer) { if (H >= 600) for (const weit of [1, 1.1, 1.2, 1.3]) for (let g = 50; g >= 34 && !d1; g -= 2) { const d = versuch(46, g) * weit; passt(d); if (wo(64, -66) < 0.97) { d1 = d; hoch = true; } } if (!d1) d1 = versuch(30, 56); } else { for (const f of [36, 42, 48, 54]) for (let g = 52; g >= 42 && !d1; g -= 2) { const d = versuch(f, g); if (wo(56, -66) < 0.99) { d1 = d; hoch = true; } } for (let g = 54; !d1; g += 2) { const d = versuch(34, g); if (g >= 68 || wo(TY, -56) > 0.86) d1 = d; } }
   const da = { e: [x, d1 * Math.sin(w), z + d1 * Math.cos(w)], t: [x, 0, z], fov: probe.fov, hoch }; blicke.set(key, da); return da;
 }
 const setz = (q, x, z, s = 1, r = 0, y = TY) => { q.g.position.set(x, y, z); q.g.rotation.y = r; q.g.userData.s = s; };
@@ -212,7 +213,7 @@ function takt(dt) {
   if (!offen('menu')) return;
   if (zeigStart && um < 0.02) { for (const [id, q] of ORTE) if (q.g.visible) lege($(id), q); ort('mVor', -33, TY + 24, -58); ort('mNach', 41, TY + 24, -58); ort('mFigurZeile', 0, 3, -36); }
   if (N) D.querySelector('.mBlatt[data-b=neu]').classList.toggle('hoch', b.hoch);
-  if (zeigNeu && um > 0.5) { for (const [id, q] of ORTEN) if (q.g.visible) lege($(id), q); for (const n in marken) lege(markenKnopf[n], marken[n]); if (W > H) ort('mInfo', 101, TY + 9, gegner === 'mDa' ? -17.5 : gegner === 'mKi' ? -24.5 : -15); else ort('mInfo', 26.5, TY, gegner === 'mDa' ? 36.5 : gegner === 'mKi' ? 35 : 42); }
+  if (zeigNeu && um > 0.5) { for (const [id, q] of ORTEN) if (q.g.visible) lege($(id), q); for (const n in marken) lege(markenKnopf[n], marken[n]); if (W > H) ort('mInfo', 102, TY + 9, gegner === 'mDa' ? -23 : gegner === 'mKi' ? -30 : -16); else ort('mInfo', 26.5, TY, gegner === 'mDa' ? 36.5 : gegner === 'mKi' ? 35 : 42); }
 }
 for (const b of Object.values(markenKnopf)) b.addEventListener('click', () => S.dirty());
 if (D.fonts && D.fonts.load) Promise.all(['20px "Patrick Hand"', '600 20px Fredoka'].map((f) => D.fonts.load(f, 'Rü0'))).then(() => { schrift = 1; }, () => { schrift = schrift || 1; });
