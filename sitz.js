@@ -5,9 +5,9 @@ import { figur, lade, bereit, NAMEN } from './figuren.js';
 import * as R from './reaktion.js';
 import { spiegel } from './eigen.js';
 import { WARTET } from './gesten.js';
-import { vonSelbst, spruch, ruftDrueben } from './sprueche.js';
+import { vonSelbst, spruch, ruftDrueben, gibt, geste } from './sprueche.js';
 const S = window.__szene, { THREE, scene, C } = S, KANTE = -64, SEITE = 4, GROSS = 0.92, KLEIN = 0.5, LUFT = 1.03, $ = (i) => document.getElementById(i);
-const EMO = ['winkt', 'klatscht', 'staunt', 'verlegen', 'weint', 'jubelt', 'winkt', 'klatscht', 'kichert', 'staunt', 'knurrt', 'jubelt', 'kuss', 'zunge', 'duda', 'bizeps', 'five', 'schlag'], DAUER = [2.4, 2.4, 2.4, 2.6, 3.2, 2.6, 2.6, 2.6, 2.6, 2.4, 2.4, 2.8, 2.6, 2.6, 2.6, 2.8, WARTET + 1.6, 2.4];      // ab 6: die Bewegung zu den Sprüchen (sprueche.js); ab 12: gesten.js, die letzten beiden gehören zum High Five (handschlag.js)
+const EMO = ['winkt', 'klatscht', 'staunt', 'verlegen', 'weint', 'jubelt', , , , , , , 'kuss', 'zunge', 'duda', 'bizeps', 'five', 'schlag'], DAUER = [2.4, 2.4, 2.4, 2.6, 3.2, 2.6, , , , , , , 2.6, 2.6, 2.6, 2.8, WARTET + 1.6, 2.4];      // 6 bis 11 sind frei, Sprüche ab 100 bringen ihre Bewegung mit (sprueche.js); ab 12: gesten.js, die letzten beiden gehören zum High Five (handschlag.js)
 const licht = new THREE.SpotLight(0xffe2c4, 1.5, 0, 0.42, 0.9, 0); licht.position.set(-34, 78, 40); licht.target.position.set(SEITE, 30, KANTE - 10);
 const halter = new THREE.Group(); halter.add(licht, licht.target); scene.add(halter);      // liegt das Gerät zwischen beiden, geht die Kamera um den Tisch, und die Figur setzt sich ihr gegenüber
 
@@ -46,7 +46,8 @@ function setze(w, f) {
 function besetze() {
   if (S.tisch() && !S.geteilt() && S.cs.el >= 1.4 && eigen.laeuft()) return;            // von oben sieht niemand, wer dort sitzt: erst das Emote zu Ende
   const m = S.M(), s = S.platz(), f = S.farben(), menue = $('menu') && $('menu').classList.contains('open');
-  if (menue && (!m || m.mode !== 'online')) setze(wahl(), f[0]);
+  if (menue && S.view.gast !== undefined) { if (S.view.gast) { if (S.view.gast !== wer) gruss = S.view.gast; setze(S.view.gast, f[1]); } }      // „Neue Partie“: Hier sitzt schon, mit wem man spielen wird
+  else if (menue && (!m || m.mode !== 'online')) setze(wahl(), f[0]);
   else if (!m) setze(andere(wahl()), f[1]);
   else if (m.mode === 'online') setze(gegner || andere(wahl()), f[1 - s]);
   else setze(s === 0 ? andere(wahl()) : wahl(), f[1 - s]);
@@ -79,7 +80,8 @@ function vorwaermen(now) {
     const f = S.M() && s === S.seat() && w === wer ? zweite(w) : cache[w] || (cache[w] = figur(THREE, w)); if (!eigen.warm(f)) { eigen.waerme(f, ruhig); return; }
   }
 }
-function eigenes(i, s = S.seat()) { const q = EMO[i] && leihe(s); return !!q && eigen.zeige(q[0], EMO[i], DAUER[i], s, q[2], q[1]); }
+const regt = (i) => (gibt(i) ? geste(i) : EMO[i] ? [EMO[i], DAUER[i]] : null);      // Nummer eines Emotes oder Spruchs: Bewegung und Sekunden
+function eigenes(i, s = S.seat()) { const g = regt(i), q = g && leihe(s); return !!q && eigen.zeige(q[0], g[0], g[1], s, q[2], q[1]); }
 /* Im Menü schon holen, was beim Blättern als Nächstes kommt */
 function nachbarn() { const L = Object.keys(NAMEN), i = L.indexOf(wahl()); lade(L[i]).then(() => Promise.all([lade(L[(i + 1) % L.length]), lade(L[(i + L.length - 1) % L.length])])).catch(() => {}); }
 function zeige(m, sek, stark = 1) { if (!akt) return; if (akt.mood === m) akt.setMood('ruhig'); akt.setMood(m, stark); bis = performance.now() + sek * 1000; }
@@ -197,7 +199,7 @@ const liegt = () => S.world().discs.filter((d) => d.st === K.BOARD && d !== S.G.
 function ruehre(liste, stark, fall) {
   if (!akt || performance.now() < vorrang || eigen.laeuft(akt)) return;
   const m = R.waehle(liste, wer, zuletzt), k = Math.min(1.4, stark * R.laut(wer)); zuletzt = [m, zuletzt[0]]; geruehrt = performance.now();
-  zeige(m, R.dauer(m, k), k); if (S.M() && S.M().ki) { const i = vonSelbst(m, fall, geruehrt); if (i >= 0) ruftDrueben(spruch(wer, i)); }      // der Computer hat niemanden, der für ihn tippt
+  zeige(m, R.dauer(m, k), k); if (S.M() && S.M().ki) { const i = vonSelbst(m, fall, geruehrt, Math.random, wer); if (i >= 0) ruftDrueben(spruch(wer, i)); }      // der Computer hat niemanden, der für ihn tippt
   if (protokoll) protokoll.push({ fall, m, k: +k.toFixed(2), wer });
 }
 function antworte(now) {
@@ -295,7 +297,7 @@ function schritt(now) {
   if (kz) blick.copy(kz.g.p); if (bis && now > bis) { bis = 0; akt.setMood('ruhig'); }
   if (S.geteilt() && neben) return beide(now);
   /* Am Tisch: von ganz oben ist sie nicht im Bild, erst wenn sich jemand umsieht. */
-  const um = S.tisch() && S.platz() === 1, da = !S.tisch() || S.cs.el < 1.4; if (eigen.laeuft(akt)) { if (!da) return; eigen.ende(akt); } if (akt.group.visible !== da) { akt.group.visible = da; S.dirty(); } halter.rotation.y = um ? Math.PI : 0; halter.position.z = um ? HINTER : 0; if (um) { blick.x *= -1; blick.z *= -1; } if (!da) return;
+  const um = S.tisch() && S.platz() === 1, da = S.view.gast !== null && (!S.tisch() || S.cs.el < 1.4); if (eigen.laeuft(akt)) { if (!da) return; eigen.ende(akt); } if (akt.group.visible !== da) { akt.group.visible = da; S.dirty(); } halter.rotation.y = um ? Math.PI : 0; halter.position.z = um ? HINTER : 0; if (um) { blick.x *= -1; blick.z *= -1; } if (!da) return;
   if (akt.update((now - t0) / 1000, blick)) S.figurRegt(akt.mood === 'ruhig' && !stein ? 4 : 2);      // ihr weicher Schatten braucht nicht jedes Bild, beim Atmen noch weniger
   schild();
 }
@@ -318,9 +320,9 @@ function fuerBlick(s) {
 }
 /* Ein Emote der Person s: Ihre Figur sitzt der anderen gegenüber und spielt es sofort. */
 function emoVon(s, i) {
-  besetze(); if (!EMO[i] || (s === S.platz() ? S.TI.ander : S.cs).elT > (S.TI.fig ? 0.62 : 0.42)) return false;      // die andere Person schaut gerade steil aufs Brett und sieht sie nicht
+  besetze(); const g = regt(i); if (!g || (s === S.platz() ? S.TI.ander : S.cs).elT > (S.TI.fig ? 0.62 : 0.42)) return false;      // die andere Person schaut gerade steil aufs Brett und sieht sie nicht
   if (s !== S.platz()) return window.__sitz.emo(i);
-  if (!zeigeNeben(EMO[i], DAUER[i])) return false; nebenEmo = nebenBis; return true;
+  if (!zeigeNeben(g[0], g[1])) return false; nebenEmo = nebenBis; return true;
 }
 
 /* ---------- der Name des anderen: klein neben der Figur, auf Schulterhöhe ----------
@@ -356,7 +358,7 @@ window.__sitz = {
   },
   legtAuf, holtAus, holtVor, ergebnis,
   /* Ein selbst gewähltes Emote: löst ab, was gerade läuft, und bis es fertig ist, kommt keine eigene Regung dazwischen */
-  emo(i) { besetze(); if (!akt || !EMO[i]) return false; zeige(EMO[i], DAUER[i]); vorrang = bis; return true; },
+  emo(i) { besetze(); const g = regt(i); if (!akt || !g) return false; zeige(g[0], g[1]); vorrang = bis; return true; },
   /* High Five: die eigene Hand, wie man sie selbst sieht; trifft um treffer (performance.now) auf den Ort, den ziel nennt */
   eigeneHand(treffer, ziel) { const s = S.seat(), q = leihe(s); return !!q && eigen.hand(q[0], treffer, ziel, s, q[1]); },
   streichel, streichelt: (s) => !!pet[s],

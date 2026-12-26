@@ -349,7 +349,7 @@ let leer = false;
 const qYaw = new THREE.Quaternion(), qTilt = new THREE.Quaternion(), AX = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 function syncMeshes(dt) {
   const sgn = sg();
-  if (leer !== !!view.leeresBrett) { leer = !leer; for (const m of meshes.values()) m.visible = !leer; shadowFrames = 20; }      // put away while the menu lies on the board
+  if (leer !== !!view.leeresBrett) { leer = !leer; for (const m of meshes.values()) m.visible = !leer; katzenplatz.visible = !leer; shadowFrames = 20; }      // put away while the menu lies on the board
   if (replay && G.phase !== 'moving') return;      // the real discs wait unseen while the copies run
   for (const d of world.discs) {
     const m = meshes.get(d.id);
@@ -1126,7 +1126,8 @@ const lockSliders = (on) => { $('mu').disabled = on; $('rest').disabled = on; };
    (packState). A shot carries where the cat sat (k), because one phone may hear of the stroking a little later than the other.
    How often it comes is the choice of whoever invited (M.kw, that seat), as with the mode; M.kf is the last that was heard of it. */
 let kz = null, kzWeg = -9;
-const katzbild = katzenbild(THREE, scene, shadowGeo, shadowMat, (n) => { if (n) figurSoll = figurSoll ? Math.min(figurSoll, n) : n; else shadowFrames = Math.max(shadowFrames, 2); }, (art, x) => laut(snd, art, panOf(x * sg(), 0)));
+const katzenplatz = new THREE.Group(); scene.add(katzenplatz);
+const katzbild = katzenbild(THREE, katzenplatz, shadowGeo, shadowMat, (n) => { if (n) figurSoll = figurSoll ? Math.min(figurSoll, n) : n; else shadowFrames = Math.max(shadowFrames, 2); }, (art, x) => laut(snd, art, panOf(x * sg(), 0)));
 const kzNr = () => (M ? M.v : G.shots), kzGut = (a) => Array.isArray(a) && a.length === 4 && a.every(Number.isFinite) && Math.hypot(a[0], a[1]) < 21 && int(a[2], 0, 1e6);
 function setKz(k) { kz = k; if (k) K.setKatze(world, k.x, k.z); else world.katze = null; }
 const katzeSitzt = (x, z) => katzbild.sitz(x * sg(), z * sg(), kz ? kz.n : 0), kzSteine = () => world.discs.filter((q) => q.st === BOARD && q !== G.aimDisc).map((q) => ({ x: q.x * sg(), z: q.z * sg() }));
@@ -2286,7 +2287,7 @@ function setMode(m) {
    Both travel in what each phone tells the other anyway, as a small tag with a running number. A tap is shown where it
    was made on the board; a face appears small at the top, away from the board, so that it never covers a shot. */
 const EMO = ['👋', '👏', '😮', '😅', '😭', '🔥'], EMO_NAME = ['Winken', 'Klatschen', 'Staunen', 'Verlegen', 'Weinen', 'Jubeln'], EMO_PAUSE = 2500;
-/* 6 to 11 are the lines (sprueche.js), so the faces go on at 12. 16 holds out a hand for a high five, 17 slaps it (handschlag.js) and is not in the bar. */
+/* 6 to 11 were the first lines and stay unused; the lines are at 100 and up (sprueche.js), the faces go on at 12. 16 holds out a hand for a high five, 17 slaps it (handschlag.js) and is not in the bar. */
 [['😘', 'Kuss'], ['😝', 'Zunge rausstrecken'], ['👉', 'Du bist der Beste'], ['💪', 'Bizeps anspannen'], ['✋', 'High Five anbieten']].forEach(([e, n], i) => { EMO[12 + i] = e; EMO_NAME[12 + i] = n; });
 const HIN = 16, JA = 17, handschlag = () => window.__schlag;
 let tapN = 0, emoN = 0, tapAt = 0, emoAt = -1e4, tapSeen = null, emoSeen = null;
@@ -2341,11 +2342,12 @@ function sendEmo(i) {
   else if (M && !M.ki) emoWart[seat] = i;
   if (i === HIN && hs) hs.biete(!M || !!M.ki);
   ownEmo(i);                                   // practising: nobody else there to see it
+  return true;
 }
 /* The bar shows either the faces or the lines of one's own figure (sprueche.js); it opens on whichever was used last. */
 function emoWorte(an) {
   $('emoBar').classList.toggle('worte', an); $('emoUm').setAttribute('aria-label', an ? 'Gesichter zeigen' : 'Sprüche zeigen');
-  if (an && window.__sitz) { const w = window.__sitz.meine(seat); $('emoBar').querySelectorAll('.wort').forEach((b, i) => { b.textContent = Ruf.spruch(w, Ruf.AB + i); }); }
+  if (an && window.__sitz) { Ruf.beschrifte([...$('emoBar').querySelectorAll('.wort')], window.__sitz.meine(seat)); }
 }
 function emoOffen(auf) { if (auf) emoWorte($('emoBar').classList.contains('worte')); $('emoBar').hidden = !auf; $('btnEmo').setAttribute('aria-expanded', String(auf)); }
 function heardExtras(pr) {                     // each new tap and each new face of the other phone, once
@@ -2526,7 +2528,8 @@ click('roundMenu', () => { if (window.__auftritt) window.__auftritt.schluss(); l
 click('btnView', resetView);
 click('modeBtn', () => setMode(G.mode === 'view' ? 'flick' : 'view'));
 EMO.forEach((e, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = e; b.setAttribute('aria-label', EMO_NAME[i]); b.addEventListener('click', () => { snd.resume(); sendEmo(i); }); $('emoBar').appendChild(b); });
-for (let i = 0; i < 6; i++) { const b = document.createElement('button'); b.type = 'button'; b.className = 'wort'; b.addEventListener('click', () => { snd.resume(); sendEmo(Ruf.AB + i); }); $('emoBar').appendChild(b); }
+for (let i = 0; i < 6; i++) { const b = document.createElement('button'); b.type = 'button'; b.className = 'wort'; b.addEventListener('click', () => { snd.resume(); const w = window.__sitz ? window.__sitz.meine(seat) : 'frida', n = Ruf.nummer(w, i); if (sendEmo(n)) Ruf.gerufen(w, n); }); $('emoBar').appendChild(b); }
+{ const b = document.createElement('button'); b.type = 'button'; b.id = 'emoNeu'; b.textContent = '🎲'; b.setAttribute('aria-label', 'Andere Sprüche'); $('emoBar').appendChild(b); b.addEventListener('click', () => { if (window.__sitz) Ruf.wuerfle(window.__sitz.meine(seat)); emoWorte(true); }); }
 { const b = document.createElement('button'); b.type = 'button'; b.id = 'emoUm'; b.innerHTML = UMZCH; $('emoBar').appendChild(b); b.addEventListener('click', () => emoWorte(!$('emoBar').classList.contains('worte'))); }
 click('btnEmo', () => { if (handschlag() && handschlag().offen() && $('emoBar').hidden) { sendEmo(HIN); return; } emoOffen($('emoBar').hidden); $('sensPanel').hidden = true; });      // flicking is the normal state; looking around and sliding the disc is switched on here
 const SLIDERS = [['sens', 'sens', (v) => v + ' %'], ['mu', 'mu', (v) => (v / 100).toFixed(2).replace('.', ',')], ['rest', 'e', (v) => v + ' %'], ['off', 'off', (v) => v + ' %']];
