@@ -93,13 +93,13 @@ function male(p, M, brett) {
   for (const [e, s] of wer) { const bild = figur(s) + '.jpg', im = e.querySelector('img'); if (im.getAttribute('src') !== bild) im.src = bild; e.querySelector('b').textContent = jetzt[s]; e.querySelector('i').style.setProperty('--n', M.left[s]); }
   const zeile = q('.tM strong'), text = !frei ? 'Wiederholung' : !play ? 'Runde aus' : dran ? (S.G.mode === 'view' ? 'Umsehen' : 'Du bist dran') : S.nameOf(M.turn) + ' ist dran';
   zeile.textContent = text; zeile.style.fontSize = text.length > 14 ? (280 / text.length).toFixed(1) + 'px' : '';      // ein langer Name rückt nicht an die Zahlen
-  q('.tM small').textContent = klein;
+  q('.tM small').textContent = klein; q('.tM small').style.fontSize = klein.length > 20 ? (S.view.W < 380 ? 12.5 : 13.5) + 'px' : '';
   const um = q('.tUm'); um.setAttribute('aria-pressed', String(S.G.mode === 'view')); um.disabled = !dran;
   q('.tK').hidden = p.offen === 'emo' || !!blatt; q('.tEmo').hidden = p.offen !== 'emo' || !!blatt; q('.tEmoAuf').disabled = satt; q('.tEmoAuf').setAttribute('aria-expanded', String(p.offen === 'emo'));
   q('.tStand').hidden = !!blatt; const b = q('.tBlatt'); b.hidden = !blatt;
   if (blatt) { stille(p); b.replaceChildren(...(blatt === 'pause' ? pause(p) : ergebnis(p, M))); } else b.textContent = '';
 }
-const gedrehtStand = (M, ich) => (ich ? { ...M, pts: [M.pts[1], M.pts[0]], games: [M.games[1], M.games[0]] } : M);
+const gedrehtStand = (M, ich) => (ich ? { ...M, pts: [M.pts[1], M.pts[0]], games: [M.games[1], M.games[0]], won: (M.won || []).map((w) => (w === 2 ? 2 : 1 - w)) } : M);
 
 /* ---------- wo es liegt ---------- */
 const probe = D.createElement('div'); probe.style.cssText = 'position:absolute;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; wurzel.append(probe);

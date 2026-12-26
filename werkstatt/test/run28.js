@@ -25,7 +25,7 @@ const path = require('path'), fake = require('./fakeroom.js'), out = process.arg
     await p.click('#mInfo'); await step(p, 5); need((await text(p, 'infoTitel')).includes('Match'), 'i im Menü erklärt die Wahl'); await bild(p, 'info'); await p.click('#infoZu');
     need(await p.evaluate(() => document.getElementById('menu').classList.contains('open')), 'zurück im Menü');
     await p.click('#mLocal'); await step(p, 90);
-    need((await text(p, 'zPin')).includes('Spiel 1'), 'Stand oben zeigt das Match', await text(p, 'zPin')); await bild(p, 'spiel-match');
+    need((await text(p, 'zPin')).includes('Spiele'), 'Stand oben zeigt das Match', await text(p, 'zPin')); await bild(p, 'spiel-match');
     await p.click('#zPin'); await step(p, 3); need((await text(p, 'infoTitel')).includes('Match'), 'i am Stand erklärt den laufenden Modus'); await p.click('#infoZu'); await step(p, 3);
     need(await p.evaluate(() => !document.querySelector('.ov.open') && window.__crok.G.phase === 'aim'), 'danach geht es am Brett weiter');
     for (let i = 0; i < 4; i++) { await runde(p, 2, 1); if (i < 3) await los(p); }
