@@ -169,7 +169,7 @@ export function belebe(THREE, o) {
      greif: { art: 'streichelt', p: Punkt auf dem Fell, n: aus dem Fell heraus, hin: Strichrichtung, druck, kraul, ab: Sekunden bis zum Aufsetzen, weg: zieht sich zurück } */
   const NN = V(0, 0, 0), VO = V(0, 0, 0), FL = V(0, 0, 0);
   function amFell(a) {
-    NN.copy(greif.n).applyQuaternion(PQ.setFromRotationMatrix(MX.extractRotation(gInv))).normalize(); HIN.copy(greif.hin).applyQuaternion(PQ).normalize(); schulter(a.s, SCH); if (ich) { SCH.copy(ich.von).lerp(STEIN, 0.45); SCH.x += a.s * 20; }
+    NN.copy(greif.n).applyQuaternion(PQ.setFromRotationMatrix(MX.extractRotation(gInv))).normalize(); HIN.copy(greif.hin).applyQuaternion(PQ).normalize(); schulter(a.s, SCH); if (ich) { SCH.copy(ich.von).lerp(STEIN, 0.45); SCH.x += a.s * 20; if (NN.dot(VO.copy(STEIN).sub(ich.von).setY(0).normalize()) > 0) { const k = NN.dot(VO); NN.addScaledVector(VO, -k * 0.85); } NN.y += 0.35; NN.normalize(); }      // hinter dem Kopf bleibt das eigene Handgelenk unten: Die Finger greifen herum, statt dass der Arm darüberragt
     VO.copy(STEIN).sub(SCH); VO.addScaledVector(NN, -VO.dot(NN)).normalize(); const quer = HIN.dot(VO), zug = greif.druck; VO.addScaledVector(HIN, 0.35 * Math.sign(quer || 1)); if (!ich) VO.y -= 0.15; VO.normalize();
     /* Beim Streichen zieht das Handgelenk vor, die Finger schleifen nach; beim Kraulen steht es höher */
     const kipp = -0.1 + 0.16 * quer * zug - 0.3 * greif.kraul * zug - (1 - zug) * 0.16; Q.copy(VO); VO.multiplyScalar(Math.cos(kipp)).addScaledVector(NN, Math.sin(kipp)); dreh(ZQ, VO.x, VO.y, VO.z, NN.x, NN.y, NN.z);

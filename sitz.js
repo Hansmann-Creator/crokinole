@@ -167,7 +167,7 @@ function streichel(s, fn) {
 }
 /* Woher der eigene Arm kommt: unten rechts neben dem eigenen Bildrand, niedrig über dem Tisch. So sieht man den Handrücken, und der Ärmel verdeckt die Katze nicht. */
 function woher(q) {
-  const { W, H } = S.view, w = S.tisch() ? S.drehung(q.s) * Math.PI / 180 : 0, r = S.tisch() ? Math.max(W, H) * 0.62 : H * (H > W ? 0.4 : 0.62), b = S.tisch() ? Math.min(W, H) * 0.24 : Math.min(W * 0.72, H * 0.5), x = -Math.sin(w) * r + Math.cos(w) * b, y = Math.cos(w) * r + Math.sin(w) * b;
+  const { W, H } = S.view, w = S.tisch() ? S.drehung(q.s) * Math.PI / 180 : 0, r = S.tisch() ? Math.max(W, H) * 0.62 : H * 0.16, b = S.tisch() ? Math.min(W, H) * 0.24 : (H > W ? Math.min(W * 0.95, H * 0.6) : W * 0.6), x = -Math.sin(w) * r + Math.cos(w) * b, y = Math.cos(w) * r + Math.sin(w) * b;
   const c = S.cam.position; V1.set(x / W * 2, -y / H * 2, 0.5).unproject(S.cam).sub(c).normalize(); const d = V1.y < -0.05 ? (4 - c.y) / V1.y : 1e3; q.von.copy(c).addScaledVector(V1, Math.max(8, Math.min(d, c.distanceTo(q.o.p) * 0.95))).sub(q.o.p); const l = q.von.length(); q.von.multiplyScalar(Math.max(1, 36 * GROSS * NAH / l)).add(q.o.p);
   q.f.group.updateWorldMatrix(true, false); q.f.group.worldToLocal(q.von);
 }

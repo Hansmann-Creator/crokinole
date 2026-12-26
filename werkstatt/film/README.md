@@ -23,3 +23,5 @@ ohne Tiefe geschrieben, je nach Bildstufe 100, 70 oder 45 % davon.
 
 Prüfen: `flimmer.js` (stark flimmernde Bildpunkte), `hoch.js` (Scheitel für `HOCH` in `sitz.js`), `hf.js` (High Five auf zwei Geräten),
 `stage.js` (Menü, Gegenüberstellung, Siegesfeier).
+
+Hände prüfen: `node hand.js <Spielordner> fuchs bild.jpg 340 340 kuss:1:0:2` (Nahaufnahme der Hände), `stein.js` (Hand am Stein), `pet.js` (Streicheln an einem gedachten Rücken), `petkatze.js <Spielordner> <wer> <0 eigene Hand|1 Figur gegenüber> bild.jpg` (an der echten Katze).
