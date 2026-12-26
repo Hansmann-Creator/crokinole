@@ -4,9 +4,10 @@
 import { figur, lade, bereit, NAMEN } from './figuren.js';
 import * as R from './reaktion.js';
 import { spiegel } from './eigen.js';
+import { WARTET } from './gesten.js';
 import { vonSelbst, spruch, ruftDrueben } from './sprueche.js';
 const S = window.__szene, { THREE, scene, C } = S, KANTE = -64, SEITE = 4, GROSS = 0.92, KLEIN = 0.5, LUFT = 1.03, $ = (i) => document.getElementById(i);
-const EMO = ['winkt', 'klatscht', 'staunt', 'verlegen', 'weint', 'jubelt', 'winkt', 'klatscht', 'kichert', 'staunt', 'knurrt', 'jubelt'], DAUER = [2.4, 2.4, 2.4, 2.6, 3.2, 2.6, 2.6, 2.6, 2.6, 2.4, 2.4, 2.8];      // ab 6: die Bewegung zu den Sprüchen (sprueche.js)
+const EMO = ['winkt', 'klatscht', 'staunt', 'verlegen', 'weint', 'jubelt', 'winkt', 'klatscht', 'kichert', 'staunt', 'knurrt', 'jubelt', 'kuss', 'zunge', 'duda', 'bizeps', 'five', 'schlag'], DAUER = [2.4, 2.4, 2.4, 2.6, 3.2, 2.6, 2.6, 2.6, 2.6, 2.4, 2.4, 2.8, 2.6, 2.6, 2.6, 2.8, WARTET + 1.6, 2.4];      // ab 6: die Bewegung zu den Sprüchen (sprueche.js); ab 12: gesten.js, die letzten beiden gehören zum High Five (handschlag.js)
 const licht = new THREE.SpotLight(0xffe2c4, 1.5, 0, 0.42, 0.9, 0); licht.position.set(-34, 78, 40); licht.target.position.set(SEITE, 30, KANTE - 10);
 const halter = new THREE.Group(); halter.add(licht, licht.target); scene.add(halter);      // liegt das Gerät zwischen beiden, geht die Kamera um den Tisch, und die Figur setzt sich ihr gegenüber
 
@@ -55,12 +56,13 @@ function besetze() {
    abwechselnd gegenüber sitzt. Nur wenn sie gerade selbst dort zu sehen ist (beide haben dieselbe gewählt), braucht es eine zweite. */
 const meine = (s) => { const m = S.M(); return m && m.mode !== 'online' && s === 1 ? andere(wahl()) : wahl(); };
 function zweite(w) { return zweit[w] || (zweit[w] = figur(THREE, w)); }
-function eigenes(i, s = S.seat()) {
-  const w = meine(s); if (!EMO[i]) return false; if (!bereit(w)) { lade(w).catch(() => {}); return false; }
+function leihe(s) {                         // ihre Figur, und was zu tun ist, wenn sie wieder frei ist
+  const w = meine(s); if (!bereit(w)) { lade(w).catch(() => {}); return null; }
   const geliehen = w === wer && akt && !akt.group.visible, f = w === wer && !geliehen ? zweite(w) : cache[w] || (cache[w] = figur(THREE, w));
   f.setFarbe(S.farben()[S.M() ? s : 0]);
-  return eigen.zeige(f, EMO[i], DAUER[i], s, HOCH[w] || 70, () => { if (geliehen && f === akt) { halter.add(f.group); f.group.scale.setScalar(mass); f.group.visible = false; } S.dirty(); });
+  return [f, () => { if (geliehen && f === akt) { halter.add(f.group); f.group.scale.setScalar(mass); f.group.visible = false; } S.dirty(); }, HOCH[w] || 70];
 }
+function eigenes(i, s = S.seat()) { const q = EMO[i] && leihe(s); return !!q && eigen.zeige(q[0], EMO[i], DAUER[i], s, q[2], q[1]); }
 /* Im Menü schon holen, was beim Blättern als Nächstes kommt */
 function nachbarn() { const L = Object.keys(NAMEN), i = L.indexOf(wahl()); lade(L[i]).then(() => Promise.all([lade(L[(i + 1) % L.length]), lade(L[(i + L.length - 1) % L.length])])).catch(() => {}); }
 function zeige(m, sek, stark = 1) { if (!akt) return; if (akt.mood === m) akt.setMood('ruhig'); akt.setMood(m, stark); bis = performance.now() + sek * 1000; }
@@ -298,6 +300,8 @@ window.__sitz = {
   legtAuf, holtAus, holtVor, ergebnis,
   /* Ein selbst gewähltes Emote: löst ab, was gerade läuft, und bis es fertig ist, kommt keine eigene Regung dazwischen */
   emo(i) { besetze(); if (!akt || !EMO[i]) return false; zeige(EMO[i], DAUER[i]); vorrang = bis; return true; },
+  /* High Five: die eigene Hand, wie man sie selbst sieht; trifft um treffer (performance.now) auf den Ort, den ziel nennt */
+  eigeneHand(treffer, ziel) { const s = S.seat(), q = leihe(s); return !!q && eigen.hand(q[0], treffer, ziel, s, q[1]); },
   eigenes, eigen, fuerBlick, emoVon, meine,
   /* Für die Sprechblase: wessen Spruch, und wo auf dem Bildschirm der Kopf gegenüber gerade ist (null: nicht zu sehen) */
   werDrueben: () => { const m = S.M(); return m && m.mode === 'online' && gegner ? gegner : wer || wahl(); },

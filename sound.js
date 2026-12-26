@@ -106,6 +106,11 @@
       panel(o, sr, 0, rnd, { lo: 300, hi: 2600, gap: 66, fc: 900, width: 0.62, tau: tau, gain: 0.42, base: 30, loss: 0.06 });
       hiss(o, sr, at(sr, 2), rnd, [0.03, 0.05, 0.08][s], 1800, 5200, 6, [16, 22, 30][s]);
     } },
+    /* two hands meeting flat, a high five: the trapped air pops (a broad band around 1 kHz), the skin adds a short bright crack */
+    klatsch: { variants: 3, sec: 0.24, make: function (o, sr, rnd) {
+      tick(o, sr, 0, rnd, 1.0, 900, 6500, 2.2); tick(o, sr, at(sr, 1.2 + rnd()), rnd, 0.8, 500, 3200, 6);
+      hiss(o, sr, 0, rnd, 1.1, 420, 2400, 1.5, 17); hiss(o, sr, at(sr, 5), rnd, 0.16, 700, 3800, 6, 34);
+    } },
     /* a disc laid on the board */
     place: { variants: 3, sec: 0.2, make: function (o, sr, rnd) {
       tick(o, sr, 0, rnd, 0.22, 1200, 3600, 1.6);

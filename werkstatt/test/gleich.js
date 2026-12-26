@@ -2,7 +2,7 @@
 // Gemessen wird bei jedem Schuss: Wann läuft der Stein hier und dort los, wann liegt alles still, wann ist der andere dran, liegen die Steine gleich.
 // Aufruf: node werkstatt/test/gleich.js [Schüsse]. Umgebung: WEG = Verzögerung je Richtung in ms, ZITTERN = zufälliger Zuschlag in ms, DROP = Anteil
 // verlorener Nachrichten, DIREKT = Verzögerung der direkten Leitung in ms (ohne Angabe: keine direkte Leitung), ABRISS=1 = sie reißt mitten in der
-// Partie ab, UHR = Uhr des zweiten Handys geht so viele ms vor, ALT = Ordner mit einem älteren Stand für das zweite Handy, BEIDE = für beide, BILD = ms je Bild auf dem zweiten, LAUT=1 = alle Einzelwerte.
+// Partie ab, UHR = Uhr des zweiten Handys geht so viele ms vor, ALT = Ordner mit einem älteren Stand für das zweite Handy, BEIDE = für beide, BILD = ms je Bild auf dem zweiten, HANDSCHLAG=1 = statt der Schüsse der High Five, LAUT=1 = alle Einzelwerte.
 const { chromium } = require(process.env.PW || '/opt/node-tools/node_modules/playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const E = process.env, WEG = +E.WEG || 0, ZIT = +E.ZITTERN || 0, DROP = +E.DROP || 0, N = +process.argv[2] || 6, hier = path.resolve(__dirname, '../..'), TYP = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json', '.woff2': 'font/woff2' };
 const ordner = [E.BEIDE || hier, E.BEIDE || E.ALT || hier], warte = (n) => new Promise((r) => setTimeout(r, n));
@@ -48,6 +48,15 @@ const mitte = (a) => { const s = a.slice().sort((x, y) => x - y); return s.lengt
   const direkt = () => Promise.all(S.map((p) => p.evaluate(() => { const r = window.__crok.net.room, q = r.peers()[0]; return r.leitung && q ? r.leitung(q.peer) : null; })));
   console.log('Leitung', JSON.stringify(await direkt()));
   if (E.DIREKT !== undefined && !DROP && !E.ALT && !E.BEIDE) ok('direkte Leitung steht', (await direkt()).every((l) => l && l.direkt));
+  if (E.HANDSCHLAG) {                          // High Five: abwechselnd bietet einer an, der andere nimmt an; am Ende drücken beide zugleich
+    const ab = [], knall = (p) => p.evaluate(() => window.__knall), five = (p) => p.evaluate(() => { document.getElementById('btnEmo').click(); const q = [...document.querySelectorAll('#emoBar button')].find((x) => x.textContent === '✋'); if (!document.getElementById('emoBar').hidden) q.click(); });
+    for (const p of S) await p.evaluate(() => { window.__knall = []; window.__crok.snd.klatsch = () => window.__knall.push(performance.timeOrigin + performance.now()); });
+    for (let n = 0; n < N; n++) {
+      const A = S[n % 2], B = S[1 - n % 2]; if (n === N - 1) await Promise.all(S.map(five)); else { await five(A); for (let k = 0; k < 30 && !(await B.evaluate(() => window.__schlag.offen())); k++) await warte(50); await five(B); }
+      await warte(3300); const k = await Promise.all(S.map(knall)); ok('Handschlag ' + (n + 1) + ' auf beiden', k[0].length === n + 1 && k[1].length === n + 1, JSON.stringify(k.map((q) => q.length))); ab.push(Math.round(Math.abs(k[0][n] - k[1][n])));
+    }
+    console.log(`Weg ${WEG}+${ZIT} ms: Abstand der beiden Handschläge in ms`, ab.join(' ')); ok('keine Skriptfehler', !fehler.length, fehler.join('; ')); await b.close(); process.exit(bad ? 1 : 0);
+  }
   const los = [], still = [], dran = [], abw = [], zieh = [], lauf = [];
   for (let n = 0; n < N; n++) {
     const sitz = await Promise.all(S.map((p) => p.evaluate(() => [window.__crok.seat(), window.__crok.M().turn, window.__crok.M().v]))), i = sitz[0][0] === sitz[0][1] ? 0 : 1, A = S[i], B = S[1 - i], v = sitz[i][2];

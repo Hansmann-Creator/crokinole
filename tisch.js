@@ -14,8 +14,7 @@ const ZCH = {
   teil: '<svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M6 12h12"/></svg>',
   menu: '<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'
 };
-const EMO_NAME = ['Winken', 'Klatschen', 'Staunen', 'Verlegen', 'Weinen', 'Jubeln'];
-/* offen: '' der Stand, 'emo' die sechs Gesichter oder die sechs Sprüche der eigenen Figur, 'pause' Menü an diesem Ende */
+/* offen: '' der Stand, 'emo' die Gesichter oder die sechs Sprüche der eigenen Figur, 'pause' Menü an diesem Ende */
 const seiten = [0, 1].map((s) => {
   const el = D.createElement('div'); el.className = 'tS s' + s;
   el.innerHTML = `<div class="tFig" aria-hidden="true"><img alt=""><i></i></div><div class="tInnen">
@@ -33,8 +32,8 @@ const seite = (p, was) => { p.offen = p.offen === was ? '' : was; p.key = ''; st
 for (const p of seiten) {
   druck(p.q('.tUm'), () => { if (S.seat() === p.s) S.setMode(S.G.mode === 'view' ? 'flick' : 'view'); });
   druck(p.q('.tKatze'), () => S.katze.streichle());
-  druck(p.q('.tEmoAuf'), () => seite(p, 'emo')); druck(p.q('.tMenu'), () => seite(p, 'pause'));
-  S.EMO.forEach((e, i) => { const b = D.createElement('button'); b.type = 'button'; b.textContent = e; b.setAttribute('aria-label', EMO_NAME[i]); druck(b, () => emote(p, i)); p.q('.tEmo').append(b); });
+  druck(p.q('.tEmoAuf'), () => { if (!p.offen && hand(1 - p.s)) emote(p, HIN); else seite(p, 'emo'); }); druck(p.q('.tMenu'), () => seite(p, 'pause'));
+  S.EMO.forEach((e, i) => { const b = D.createElement('button'); b.type = 'button'; b.textContent = e; b.setAttribute('aria-label', S.EMO_NAME[i]); druck(b, () => emote(p, i)); p.q('.tEmo').append(b); });
   for (let i = 0; i < 6; i++) { const b = D.createElement('button'); b.type = 'button'; b.className = 'wort'; druck(b, () => emote(p, AB + i)); p.q('.tEmo').append(b); }
   { const b = D.createElement('button'); b.type = 'button'; b.className = 'tUmE'; b.innerHTML = S.UMZCH; b.setAttribute('aria-label', 'Sprüche zeigen'); druck(b, () => { const an = p.q('.tEmo').classList.toggle('worte'); b.setAttribute('aria-label', an ? 'Gesichter zeigen' : 'Sprüche zeigen'); }); p.q('.tEmo').append(b); }
   { const b = D.createElement('button'); b.type = 'button'; b.className = 'tZu'; b.innerHTML = ZCH.zu; b.setAttribute('aria-label', 'Schließen'); druck(b, () => seite(p, '')); p.q('.tEmo').append(b); }
@@ -44,8 +43,16 @@ $('gl').addEventListener('pointerdown', () => { for (const p of seiten) if (p.of
 
 /* ---------- Figuren ---------- */
 const figur = (s) => { const w = window.__sitz ? window.__sitz.wahl() : 'frida'; return s === 0 || !window.__sitz ? w : window.__sitz.andere(w); };
+/* High Five: Wer die Hand hinhält, wartet. Drückt die andere Seite in der Zeit auch, schlagen beide Figuren ein. Eine eigene Hand kommt hier
+   nicht ins Bild: Es gibt nur einen Bildschirm, und gegenüber sitzt ein echter Mensch. */
+const HIN = 16, JA = 17, bis = [0, 0], hand = (s) => bis[s] > performance.now();
+function ein() {
+  const z = window.__sitz; bis[0] = bis[1] = 0; for (const p of seiten) p.q('.tFig').className = 'tFig'; if (!z) return;
+  for (const s of [0, 1]) if (S.geteilt()) z.emoVon(s, JA); else z.eigenes(JA, s);
+  setTimeout(() => { S.snd.klatsch(); S.buzz([24, 30, 10]); }, 450);
+}
 function emote(p, i) {
-  const jetzt = performance.now(); p.offen = ''; p.key = ''; if (jetzt - p.emoAt < S.EMO_PAUSE) return; p.emoAt = jetzt;
+  const jetzt = performance.now(); p.offen = ''; p.key = ''; if (i === HIN && hand(1 - p.s)) { p.emoAt = jetzt; ein(); return; } if (jetzt - p.emoAt < S.EMO_PAUSE) return; p.emoAt = jetzt; if (i === HIN) { bis[p.s] = jetzt + 6300; seiten[1 - p.s].key = ''; setTimeout(() => { seiten[1 - p.s].key = ''; }, 6400); }
   if (gibt(i)) rufe(p, spruch(figur(p.s), i));
   if (S.geteilt() && window.__sitz && window.__sitz.emoVon(p.s, i)) return;                          // geteilter Bildschirm: Die Figur sitzt dem anderen immer gegenüber
   if (!S.geteilt() && S.platz() === 1 - p.s && S.cs.el < 1.35 && window.__sitz && window.__sitz.emo(i)) return;      // der andere sieht sich gerade um: Dann sitzt die Figur ihm wirklich gegenüber und spielt es selbst
@@ -108,7 +115,7 @@ function male(p, M, brett) {
   zeile.textContent = text; zeile.style.fontSize = text.length > 14 ? (280 / text.length).toFixed(1) + 'px' : '';      // ein langer Name rückt nicht an die Zahlen
 q('.tM small').innerHTML = klein; q('.tM small').setAttribute('aria-label', an.sagt);
   const um = q('.tUm'); um.setAttribute('aria-pressed', String(S.G.mode === 'view')); um.disabled = !dran;
-  q('.tK').hidden = p.offen === 'emo' || !!blatt; q('.tEmo').hidden = p.offen !== 'emo' || !!blatt; q('.tEmo').querySelectorAll('.wort').forEach((b, i) => { b.textContent = spruch(figur(ich), AB + i); }); q('.tEmoAuf').disabled = satt; q('.tEmoAuf').setAttribute('aria-expanded', String(p.offen === 'emo'));
+  q('.tK').hidden = p.offen === 'emo' || !!blatt; q('.tEmo').hidden = p.offen !== 'emo' || !!blatt; q('.tEmo').querySelectorAll('.wort').forEach((b, i) => { b.textContent = spruch(figur(ich), AB + i); }); q('.tEmoAuf').disabled = satt && !hand(1 - p.s); q('.tEmoAuf').classList.toggle('schlagEin', hand(1 - p.s)); q('.tEmoAuf').setAttribute('aria-label', hand(1 - p.s) ? 'High Five annehmen' : 'Emote zeigen'); q('.tEmoAuf').setAttribute('aria-expanded', String(p.offen === 'emo'));
   q('.tStand').hidden = !!blatt; const b = q('.tBlatt'); b.hidden = !blatt;
   if (blatt) { stille(p); b.replaceChildren(...(blatt === 'pause' ? pause(p) : ergebnis(p, M))); } else b.textContent = '';
 }

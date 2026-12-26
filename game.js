@@ -769,6 +769,7 @@ const snd = {
   },
   flick(v) { this.play('flick', { layer: this.layer(v, 70, 160), gain: 0.3 + 0.6 * this.lvl(v, DISC_MAX) }); },
   place() { this.play('place', { gain: 0.4 }); },
+  klatsch() { this.play('klatsch', { gain: 0.8 }); },
   fail() { this.play('place', { gain: 0.28, rate: 0.72 }); },
   ditch(v, at, pan) { this.play('ditch', { layer: this.layer(v, 40, 120), gain: 0.4 + 0.5 * this.lvl(v, 200), at, pan }); },
   hole(at) { this.play('hole', { gain: 0.95, at }); },
@@ -1039,7 +1040,7 @@ function endReplay() {
 function replayUi(now) {                       // once a frame: what of all this is on screen
   const btn = $('btnReplay'), chip = $('rpChip'), can = canReplay(), emo = !replay && !$('app').classList.contains('tutor') && (!M || M.phase === 'play');
   if ($('btnEmo').hidden === emo) { $('btnEmo').hidden = !emo; if (!emo) emoOffen(false); }
-  const satt = now - emoAt < EMO_PAUSE; if ($('btnEmo').disabled !== satt) $('btnEmo').disabled = satt;
+  const satt = now - emoAt < EMO_PAUSE && !(handschlag() && handschlag().offen()); if ($('btnEmo').disabled !== satt) $('btnEmo').disabled = satt;
   const lern = $('app').classList.contains('tutor'); if (btn.hidden !== lern) btn.hidden = lern; if (btn.disabled === can) btn.disabled = !can;
   if (rpOut && now - rpOut.at > RP_WINDOW) { rpOut = null; toast('Keine Zustimmung zur Wiederholung.', 2.2); }
   if (rpIn && (now - rpIn.at > RP_WINDOW || !can)) rpIn = null;
@@ -1254,7 +1255,7 @@ function leaveMatch() {
   if (G.mode !== 'flick') setMode('flick');
   if (M && M.mode === 'online') net.leave();
   if (M && M.mode === 'local') lokal.weg();
-  M = null; seat = 0; emoWart[0] = emoWart[1] = null; tischPruefe();
+  M = null; seat = 0; emoWart[0] = emoWart[1] = null; if (handschlag()) handschlag().weg(); tischPruefe();
   $('app').classList.remove('match'); $('count').hidden = false; $('score').hidden = true; $('turn').hidden = true; $('btnClear').parentNode.hidden = false;
   applyPhysics(); lockSliders(false);
 }
@@ -1812,9 +1813,10 @@ const net = {
   /* How long ago the other one really shot, in seconds: by their clock if it is known, else what was waited here. tick()
      lets the discs run a little faster until that is made up, so that they come to rest on both phones together. The
      steps of the physics stay the same, so the result does too. */
-  alter(sh, hier) {
-    const u = Number.isFinite(sh.t) && this.room && this.room.uhr && this.opp ? this.room.uhr(this.opp.peer) : null;
-    return clamp(Math.max(hier, u ? Date.now() + u.vor - sh.t : 0) / 1000, 0, 1.2);
+  alter(sh, hier) { return Math.max(clamp(hier / 1000, 0, 1.2), this.seit(sh.t)); },
+  seit(t) {                                   // t: a moment by the other one's clock; 0 if that clock is not known
+    const u = Number.isFinite(t) && this.room && this.room.uhr && this.opp ? this.room.uhr(this.opp.peer) : null;
+    return u ? clamp((Date.now() + u.vor - t) / 1000, 0, 1.2) : 0;
   },
   shoot(d, sh) {
     const hier = this.holt ? performance.now() - this.holt.seit : 0;
@@ -2165,10 +2167,13 @@ function setMode(m) {
   if (v && !toldView && !T) { toldView = true; const t = 'Ziehen: umsehen. Stein anfassen: verschieben. Zwei Finger: zoomen.'; if (tisch) window.__tisch.sagt(t, 4, seat); else toast(t, 4); }
 }
 
-/* ---------- a little company while waiting: a tap the other one sees, and six faces ----------
+/* ---------- a little company while waiting: a tap the other one sees, and eleven faces ----------
    Both travel in what each phone tells the other anyway, as a small tag with a running number. A tap is shown where it
    was made on the board; a face appears small at the top, away from the board, so that it never covers a shot. */
 const EMO = ['👋', '👏', '😮', '😅', '😭', '🔥'], EMO_NAME = ['Winken', 'Klatschen', 'Staunen', 'Verlegen', 'Weinen', 'Jubeln'], EMO_PAUSE = 2500;
+/* 6 to 11 are the lines (sprueche.js), so the faces go on at 12. 16 holds out a hand for a high five, 17 slaps it (handschlag.js) and is not in the bar. */
+[['😘', 'Kuss'], ['😝', 'Zunge rausstrecken'], ['👉', 'Du bist der Beste'], ['💪', 'Bizeps anspannen'], ['✋', 'High Five anbieten']].forEach(([e, n], i) => { EMO[12 + i] = e; EMO_NAME[12 + i] = n; });
+const HIN = 16, JA = 17, handschlag = () => window.__schlag;
 let tapN = 0, emoN = 0, tapAt = 0, emoAt = -1e4, tapSeen = null, emoSeen = null;
 function fingerTap(x, z, owner, own) {
   const p = toScreen(x, 0, z), el = document.createElement('i');
@@ -2190,6 +2195,8 @@ const emoWart = [null, null];
 let emoWeg = 0;
 function showEmo(i) {                          // from the other phone
   regung = performance.now();
+  if (i === JA) { if (handschlag()) handschlag().schlage(net.seit(net.opp && net.opp.presence.fz)); return; }
+  if (i === HIN && handschlag() && handschlag().angeboten()) return;          // both at once: that is a yes
   const da = !!window.__sitz && window.__sitz.emo(i);                   // the figure opposite plays it
   if (Ruf.gibt(i)) { if (window.__sitz) Ruf.ruftDrueben(Ruf.spruch(window.__sitz.werDrueben(), i)); return; }      // and says it
   if (da) return;
@@ -2207,12 +2214,17 @@ function emoDrueben() {                        // one phone, just handed over: t
   if (i !== null) after(0.7, () => showEmo(i));
 }
 function sendEmo(i) {
-  const now = performance.now();
+  const now = performance.now(), hs = handschlag();
   emoOffen(false);
+  if (i === HIN && hs && hs.offen()) {         // the other one is holding out a hand: slap it
+    emoAt = now; if (M && M.mode === 'online') net.set({ emo: [JA, ++emoN], fz: Date.now() }, true);
+    hs.schlage(0); return;
+  }
   if (now - emoAt < EMO_PAUSE) return;
   emoAt = now;
   if (M && M.mode === 'online') net.set({ emo: [i, ++emoN] }, true);
   else if (M && !M.ki) emoWart[seat] = i;
+  if (i === HIN && hs) hs.biete(!M || !!M.ki);
   ownEmo(i);                                   // practising: nobody else there to see it
 }
 /* The bar shows either the faces or the lines of one's own figure (sprueche.js); it opens on whichever was used last. */
@@ -2225,7 +2237,7 @@ function heardExtras(pr) {                     // each new tap and each new face
   if (window.__sitz) window.__sitz.hoert(pr);  // which figure the other one has picked
   const t = pr.tap, m = pr.emo, num = (v) => typeof v === 'number' && Number.isFinite(v);
   if (Array.isArray(t) && t.length === 3 && t.every(num)) { const k = String(t[2]); if (tapSeen !== null && k !== tapSeen && Math.hypot(t[0], t[1]) <= 70) fingerTap(t[0], t[1], 1 - seat, false); tapSeen = k; } else tapSeen = '';
-  if (Array.isArray(m) && m.length === 2 && m.every(num)) { const k = String(m[1]); if (emoSeen !== null && k !== emoSeen && (EMO[m[0]] || Ruf.gibt(m[0]))) showEmo(m[0]); emoSeen = k; } else emoSeen = '';        // none: a page opened anew counts from one again
+  if (Array.isArray(m) && m.length === 2 && m.every(num)) { const k = String(m[1]); if (emoSeen !== null && k !== emoSeen && (EMO[m[0]] || m[0] === JA || Ruf.gibt(m[0]))) showEmo(m[0]); emoSeen = k; } else emoSeen = '';        // none: a page opened anew counts from one again
 }
 
 /* ---------- buttons ---------- */
@@ -2395,10 +2407,10 @@ click('roundGo', nextRound);
 click('roundMenu', () => { leaveMatch(); wipeBoard(); resumeUi(); openOv('menu'); lobbyUi(); });
 click('btnView', resetView);
 click('modeBtn', () => setMode(G.mode === 'view' ? 'flick' : 'view'));
-for (let i = 0; i < EMO.length; i++) { const b = document.createElement('button'); b.type = 'button'; b.textContent = EMO[i]; b.setAttribute('aria-label', EMO_NAME[i]); b.addEventListener('click', () => { snd.resume(); sendEmo(i); }); $('emoBar').appendChild(b); }
+EMO.forEach((e, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = e; b.setAttribute('aria-label', EMO_NAME[i]); b.addEventListener('click', () => { snd.resume(); sendEmo(i); }); $('emoBar').appendChild(b); });
 for (let i = 0; i < 6; i++) { const b = document.createElement('button'); b.type = 'button'; b.className = 'wort'; b.addEventListener('click', () => { snd.resume(); sendEmo(Ruf.AB + i); }); $('emoBar').appendChild(b); }
 { const b = document.createElement('button'); b.type = 'button'; b.id = 'emoUm'; b.innerHTML = UMZCH; $('emoBar').appendChild(b); b.addEventListener('click', () => emoWorte(!$('emoBar').classList.contains('worte'))); }
-click('btnEmo', () => { emoOffen($('emoBar').hidden); $('sensPanel').hidden = true; });      // flicking is the normal state; looking around and sliding the disc is switched on here
+click('btnEmo', () => { if (handschlag() && handschlag().offen() && $('emoBar').hidden) { sendEmo(HIN); return; } emoOffen($('emoBar').hidden); $('sensPanel').hidden = true; });      // flicking is the normal state; looking around and sliding the disc is switched on here
 const SLIDERS = [['sens', 'sens', (v) => v + ' %'], ['mu', 'mu', (v) => (v / 100).toFixed(2).replace('.', ',')], ['rest', 'e', (v) => v + ' %'], ['off', 'off', (v) => v + ' %']];
 function showSliders() { katzeUi(); for (const [id, key, fmt] of SLIDERS) { $(id).value = settings[key]; $(id + 'Out').textContent = fmt(settings[key]); } }
 for (const [id, key] of SLIDERS) $(id).addEventListener('input', () => { settings[key] = +$(id).value; showSliders(); applyPhysics(); saveSettings(); });
@@ -2575,7 +2587,7 @@ if (hot && hot.ready) hot.ready(start); else start();
 
 window.__szene = { THREE, scene, cam, renderer, stube, nach, ofen, TABLE_Y, RAIL_TOP, R_OUT, discGeo, discMat, shadowGeo, shadowMat, G, cs, view, M: () => M, world: () => world, dirty: () => { shadowFrames = 20; }, figurRegt: (n) => { figurSoll = figurSoll ? Math.min(figurSoll, n) : n; },
   sg, C, settings, saveSettings, farben: discHud, STEINE, steinMat, replay: () => replay,
-  tisch: () => tisch, geteilt: () => geteilt, teile(an) { if (!M || !M.tisch) return; M.geteilt = an; if (M.phase === 'play' && G.phase !== 'moving') lokal.merke(); tischPruefe(); }, vonSeite, tischLuft, platz, drehung, TI, setMode, ptr, askReplay, canReplay, nextRound, lobbyUi, EMO, EMO_PAUSE, UMZCH, snd, keepAwake,
+  tisch: () => tisch, geteilt: () => geteilt, teile(an) { if (!M || !M.tisch) return; M.geteilt = an; if (M.phase === 'play' && G.phase !== 'moving') lokal.merke(); tischPruefe(); }, vonSeite, tischLuft, platz, drehung, TI, setMode, ptr, askReplay, canReplay, nextRound, lobbyUi, EMO, EMO_NAME, EMO_PAUSE, UMZCH, snd, buzz, keepAwake,
   katze: { da: () => !!kz && !kz.p && !replay, streichle: () => streichle(), bild: () => katzbild }, K, Modi, ansage: { banner, toast, cue }, net, toScreen, resetView, nameOf, lokalName, seat: () => seat, hist: () => hist,
   kopf: () => headPose(cs.sx, cs.el, cs.fw, cs.fx, cs.fz, cs.px, cs.pz), heimKopf: () => headPose(SX0, EL_HOME, FW0, 0, 0),
   heim: (c) => { c.copy(cam, false); const p = headPose(SX0, EL_HOME, FW0, 0, 0); c.position.set(p[0], p[1], p[2]); c.lookAt(p[3], 0, p[4]); c.setViewOffset(view.W, view.H, 0, -view.shift, view.W, view.H); c.updateMatrixWorld(true); } };      // for the figure opposite

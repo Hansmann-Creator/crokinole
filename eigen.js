@@ -3,19 +3,21 @@
    Es ist dieselbe Figur wie am Tisch, kein vorbereitetes Bild; ein neues Modell braucht hier also nichts. Sie sitzt in derselben Stube
    am selben Platz, aber auf einer eigenen Ebene (EIGEN), die nur die kleine Kamera hier sieht. Darum stimmen Licht und Stoffe, und die
    Grafikkarte muss nichts neu übersetzen. Zuerst entsteht ein kleines Bild mit durchsichtigem Grund, das kommt dann über das fertige Spiel. */
+import { TREFF } from './gesten.js';
 const EIGEN = 3, AUF = 0.2, ZU = 0.35, TAKT = 28;                      // Sekunden zum Ein- und Ausblenden; ms zwischen zwei kleinen Bildern
+const AUSHOLEN = TREFF + 0.4, AUGE = 30;                               // ichschlag in gesten.js trifft so lange nach dem Beginn; so weit sitzen die Augen hinter der Mitte der Figur
 const eng = (v) => Math.min(1, Math.max(0, v)), sanft = (v) => v * v * (3 - 2 * v);
 
 export function spiegel(S, halter, { x, z, gross }) {
   const { THREE, scene, renderer } = S, zeigt = [], frei = [], blick = new THREE.Vector3(), kam = new THREE.PerspectiveCamera(20, 1, 40, 420); kam.layers.set(EIGEN);
-  const u = { tB: { value: null }, uM: { value: new THREE.Matrix4() }, uA: { value: 1 }, uPx: { value: new THREE.Vector2() }, toneMappingExposure: { value: 1 } };
+  const u = { tB: { value: null }, uM: { value: new THREE.Matrix4() }, uA: { value: 1 }, uW: { value: 0.12 }, uPx: { value: new THREE.Vector2() }, toneMappingExposure: { value: 1 } };
   const mat = new THREE.ShaderMaterial({ uniforms: u, depthTest: false, depthWrite: false, toneMapped: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     vertexShader: 'varying vec2 vUv; uniform mat4 uM; void main(){ vUv = uv; gl_Position = uM * vec4(position.xy, 0., 1.); }',
     /* Unten läuft die Figur weich aus, ein leiser Schatten hebt sie vom Brett ab */
-    fragmentShader: '#include <tonemapping_pars_fragment>\n' + `varying vec2 vUv; uniform sampler2D tB; uniform float uA; uniform vec2 uPx;
+    fragmentShader: '#include <tonemapping_pars_fragment>\n' + `varying vec2 vUv; uniform sampler2D tB; uniform float uA, uW; uniform vec2 uPx;
       float a(vec2 o){ return min(texture2D(tB, vUv + o * uPx).a, 1.); }
       void main(){
-        vec4 t = texture2D(tB, vUv); float d = clamp(t.a, 0., 1.), k = uA * smoothstep(0., .12, vUv.y);
+        vec4 t = texture2D(tB, vUv); float d = clamp(t.a, 0., 1.), k = uA * smoothstep(-.001, uW, vUv.y);
         float s = (a(vec2(0., 3.)) + a(vec2(4., 5.)) + a(vec2(-4., 5.)) + a(vec2(0., 8.)) + a(vec2(7., 2.)) + a(vec2(-7., 2.))) / 6. * .42 * (1. - d);
         vec3 c = d > .004 ? sRGBTransferOETF(vec4(ACESFilmicToneMapping(max(t.rgb, 0.) / d), 1.)).rgb : vec3(0.);
         gl_FragColor = vec4(c * d, d + s) * k;
@@ -32,7 +34,24 @@ export function spiegel(S, halter, { x, z, gross }) {
       else if (!an && m.userData.alt) { [m.blendEquationAlpha, m.blendSrcAlpha, m.blendDstAlpha] = m.userData.alt; delete m.userData.alt; }
     });
   }
-  function ende(q) { zeigt.splice(zeigt.indexOf(q), 1); ebene(q.f, false); halter.remove(q.f.group); q.f.group.visible = true; q.f.setMood('ruhig'); frei.push(q.bild); if (q.fertig) q.fertig(); }
+  function ende(q) { zeigt.splice(zeigt.indexOf(q), 1); if (q.arm) q.f.nurArm(false); ebene(q.f, false); halter.remove(q.f.group); q.f.group.visible = true; q.f.setMood('ruhig'); frei.push(q.bild); if (q.fertig) q.fertig(); }
+
+  const neuesBild = () => frei.pop() || new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, generateMipmaps: false });
+  function setz(f) { scene.traverse((o) => { if (o.isLight) o.layers.enable(EIGEN); }); f.group.visible = true; f.group.position.set(x, S.TABLE_Y, z); f.group.scale.setScalar(gross); halter.add(f.group); ebene(f, true); }
+
+  /* Der eigene Arm beim High Five. Die kleine Kamera sitzt dort, wo die Figur ihre Augen hat, und schaut nach vorn. Damit die Hand genau die
+     des anderen trifft, wird das Bild zum Schlag hin so verschoben, dass beide Handflächen übereinander liegen; der Öffnungswinkel macht
+     die eigene Hand eine Spur größer als die drüben, weil sie näher ist. */
+  const o3 = {}, HP = new THREE.Vector3(), eile = (q, now) => { const r = now - q.treffer; return AUSHOLEN + (r < 0 ? r / 1000 * Math.min(AUSHOLEN / q.rest, 2) : r / 1000); };
+  function armKamera(q) {
+    const { W, H } = S.view, a = q.f.arme[0], k = sanft(eng((q.T - AUSHOLEN + 0.5) / 0.46)); if (q.T < AUSHOLEN + 0.12 && q.wo(o3)) { q.x = o3.x; q.y = o3.y; q.cm = o3.cm; }
+    kam.aspect = W / H; kam.near = 3; kam.position.set(1, q.auge, -AUGE).multiplyScalar(gross).add(HP.set(x, S.TABLE_Y, z)); halter.updateMatrixWorld(true); halter.localToWorld(kam.position); kam.up.set(0, 1, 0);
+    kam.lookAt(halter.localToWorld(HP.set(1, q.auge, 60).multiplyScalar(gross).add(blick.set(x, S.TABLE_Y, z)))); kam.updateMatrixWorld(true); blick.copy(kam.position);
+    kam.fov = Math.min(100, Math.max(40, 2 * Math.atan(1 / ((AUGE + 30) * q.cm * 1.25)) * 180 / Math.PI)); kam.updateProjectionMatrix();
+    HP.set(0, 0, 5).applyQuaternion(a.q).add(a.p); if (a.d) HP.add(a.d); q.f.group.updateWorldMatrix(true, false); q.f.group.localToWorld(HP).project(kam);
+    if (k >= 1 && q.dx !== undefined && q.T > AUSHOLEN) { /* nach dem Schlag federt die Hand frei zurück */ } else { q.dx = (q.x - HP.x) * k; q.dy = (q.y - HP.y) * k; }
+    kam.projectionMatrix.premultiply(M3.makeTranslation(q.dx, q.dy, 0)); kam.projectionMatrixInverse.copy(kam.projectionMatrix).invert();
+  }
 
   /* Wo sie steht, in Punkten auf dem Schirm: Mitte ihres unteren Randes, Größe, Drehung im Uhrzeigersinn */
   function lage(seite) {
@@ -44,7 +63,7 @@ export function spiegel(S, halter, { x, z, gross }) {
     }
     return { x: W / 2, y: H, h: H >= W ? Math.min(H * 0.25, W * 0.56) : H * 0.4, w: 0 };
   }
-  const BREIT = 1.36;                                                  // Breite zu Höhe des kleinen Bildes: Platz für winkende Arme
+  const KLEIN = 1.36;                                                  // Breite zu Höhe des kleinen Bildes: Platz für winkende Arme
 
   return {
     lage,
@@ -53,19 +72,27 @@ export function spiegel(S, halter, { x, z, gross }) {
     zeige(f, stimmung, sek, seite, hoch, fertig) {
       if (!S.nach.ok()) return false;
       for (const q of zeigt.slice()) if (q.f === f || q.seite === seite) ende(q);
-      scene.traverse((o) => { if (o.isLight) o.layers.enable(EIGEN); });
-      f.group.visible = true; f.group.position.set(x, S.TABLE_Y, z); f.group.scale.setScalar(gross); halter.add(f.group); ebene(f, true);
-      const bild = frei.pop() || new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, generateMipmaps: false });
+      setz(f);
+      const bild = neuesBild();
       const q = { f, seite, bild, sek, fertig, hoch: hoch * gross, t0: performance.now(), vor: performance.now(), zuletzt: 0, a: 0, weg: false };
       zeigt.push(q); this.kamera(q); f.setGreif(null); f.setUmsehen(0, 0, 0); f.setMood('ruhig'); f.update(q.t0 / 1000, blick, true); f.setMood(stimmung); return true;
+    },
+    /* wo(aus): Ort der anderen Handfläche auf dem Schirm, -1 bis 1, und Größe eines Zentimeters dort */
+    hand(f, treffer, wo, seite, fertig) {
+      if (!S.nach.ok() || !f.nurArm || !wo(o3)) return false;
+      for (const q of zeigt.slice()) ende(q);
+      const now = performance.now(); setz(f); f.nurArm(true); const bild = neuesBild();
+      const q = { arm: true, f, seite, bild, fertig, wo, treffer, rest: Math.max(0.3, (treffer - now) / 1000), T: 0, uhr: now / 1000, auge: 46, zuletzt: 0, a: 1, vor: now, x: o3.x, y: o3.y, cm: o3.cm };
+      zeigt.push(q); f.setGreif(null); f.setUmsehen(0, 0, 0); f.setMood('ruhig'); f.update(q.uhr, blick, true); q.start = eile(q, now); f.setMood('ichschlag'); armKamera(q); return true;
     },
     ende(f) { for (const q of zeigt.slice()) if (!f || q.f === f) ende(q); },
     kamera(q) {
       const unten = S.TABLE_Y + q.hoch * 0.1, h = q.hoch * 1.22, y = unten + h / 2, d = h / 2 / Math.tan(10 * Math.PI / 180);
-      kam.aspect = BREIT; kam.updateProjectionMatrix(); kam.position.set(x, y + d * 0.06, z + d); halter.updateMatrixWorld(true); halter.localToWorld(kam.position); kam.up.set(0, 1, 0); kam.lookAt(halter.localToWorld(blick.set(x, y, z))); kam.updateMatrixWorld(true); blick.copy(kam.position);
+      kam.near = 40; kam.fov = 20; kam.aspect = KLEIN; kam.updateProjectionMatrix(); kam.position.set(x, y + d * 0.06, z + d); halter.updateMatrixWorld(true); halter.localToWorld(kam.position); kam.up.set(0, 1, 0); kam.lookAt(halter.localToWorld(blick.set(x, y, z))); kam.updateMatrixWorld(true); blick.copy(kam.position);
     },
     takt(now) {
       for (const q of zeigt.slice()) {
+        if (q.arm) { q.T = eile(q, now); if (S.ptr.mode === 'stroke' || S.ptr.mode === 'grab' || q.T > AUSHOLEN + 0.75) { ende(q); continue; } q.f.update(q.uhr + q.T - q.start, blick); armKamera(q); continue; }
         const t = (now - q.t0) / 1000; if (S.ptr.mode === 'stroke' || S.ptr.mode === 'grab') q.weg = true;      // jetzt wird geschnipst: den Platz räumen
         const dt = Math.max(0, now - q.vor) / 1000, zu = q.weg || t > q.sek; q.vor = now;
         q.a = zu ? q.a - dt / (q.weg ? 0.12 : ZU) : Math.min(1, q.a + Math.min(0.1, dt) / AUF); if (zu && q.a <= 0) { ende(q); continue; }
@@ -75,12 +102,12 @@ export function spiegel(S, halter, { x, z, gross }) {
     /* Nach dem fertigen Bild des Spiels */
     zeichne() {
       if (!zeigt.length) return;
-      const now = performance.now(), { W, H } = S.view, dpr = Math.min(renderer.getPixelRatio(), 2), auto = renderer.autoClear, schatten = renderer.shadowMap.needsUpdate;
+      const now = performance.now(), { W, H } = S.view, voll = Math.min(renderer.getPixelRatio(), 2), auto = renderer.autoClear, schatten = renderer.shadowMap.needsUpdate;
       for (const q of zeigt) {
-        const l = lage(q.seite), b = Math.round(l.h * BREIT * dpr), h = Math.round(l.h * dpr), k = sanft(eng(q.a));
+        const l = q.arm ? { x: W / 2, y: H, h: H, w: 0 } : lage(q.seite), BREIT = q.arm ? W / H : KLEIN, dpr = q.arm ? Math.min(voll, 1.5) : voll, b = Math.round(l.h * BREIT * dpr), h = Math.round(l.h * dpr), k = sanft(eng(q.a));
         if (q.bild.width !== b || q.bild.height !== h) { q.bild.setSize(b, h); q.zuletzt = 0; }
-        if (now - q.zuletzt >= TAKT) {
-          q.zuletzt = now; this.kamera(q);
+        if (q.arm || now - q.zuletzt >= TAKT) {
+          q.zuletzt = now; if (q.arm) armKamera(q); else this.kamera(q);
           const grund = scene.background, ca = renderer.getClearAlpha(); renderer.getClearColor(G); scene.background = null; renderer.setClearColor(0x000000, 0); renderer.shadowMap.needsUpdate = false; renderer.autoClear = true;
           for (const o of zeigt) o.f.group.visible = o === q;
           renderer.setRenderTarget(q.bild); renderer.render(scene, kam);
@@ -89,7 +116,7 @@ export function spiegel(S, halter, { x, z, gross }) {
         }
         /* Einheitsquadrat auf den Schirm: Größe, an den unteren Rand, gedreht, an seinen Platz */
         const zoom = 0.86 + 0.14 * k; M1.makeScale(l.h * BREIT * zoom, l.h * zoom, 1); M2.makeTranslation(0, l.h * zoom / 2 - (1 - k) * l.h * 0.18, 0); M3.makeRotationZ(-l.w); u.uM.value.makeScale(2 / W, 2 / H, 1).multiply(M2.clone().makeTranslation(l.x - W / 2, H / 2 - l.y, 0)).multiply(M3).multiply(M2).multiply(M1);
-        u.tB.value = q.bild.texture; u.uA.value = k; u.uPx.value.set(dpr / b, dpr / h); u.toneMappingExposure.value = renderer.toneMappingExposure;
+        u.tB.value = q.bild.texture; u.uA.value = k; u.uW.value = q.arm ? 0 : 0.12; u.uPx.value.set(dpr / b, dpr / h); u.toneMappingExposure.value = renderer.toneMappingExposure;
         renderer.autoClear = false; renderer.setRenderTarget(null); renderer.render(tSzene, tKam);
       }
       renderer.autoClear = auto; renderer.shadowMap.needsUpdate = schatten;

@@ -68,8 +68,10 @@
 <link rel="modulepreload" href="bewegung.js">
 <link rel="modulepreload" href="wesen.js">
 <link rel="modulepreload" href="regung.js">
+<link rel="modulepreload" href="gesten.js">
 <link rel="modulepreload" href="modell.js">
 <link rel="modulepreload" href="tisch.js">
+<link rel="modulepreload" href="handschlag.js">
 <link rel="modulepreload" href="computer.js">
 <link rel="modulepreload" href="katze.js">
 <script>
@@ -475,7 +477,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 #emoOut.e2{--e:eStaun 1.9s ease-out}@keyframes eStaun{0%{transform:none}14%{transform:scale(1.38) translateY(-8px)}22%,34%{transform:scale(1.32) translate(-3px,-8px)}28%,40%{transform:scale(1.32) translate(3px,-8px)}100%{transform:none}}
 #emoOut.e3{--e:eVerlegen 1s ease-in-out 2}@keyframes eVerlegen{25%{transform:rotate(-13deg) translateX(-9px)}75%{transform:rotate(11deg) translateX(9px)}}
 #emoOut.e4{--e:eWein .32s linear 6}@keyframes eWein{25%{transform:translate(-4px,3px) rotate(-3deg)}75%{transform:translate(4px,5px) rotate(3deg)}}
-#emoOut.e5{--e:eJubel .5s cubic-bezier(.3,0,.6,1) 4}@keyframes eJubel{0%,100%{transform:scale(1.08,.9)}50%{transform:translateY(-34px) scale(.96,1.1)}}
+#emoOut.e12{--e:eKlatsch .5s ease-in-out 4}#emoOut:is(.e13,.e14){--e:eVerlegen 1s ease-in-out 2}#emoOut.e15{--e:eStaun 1.9s ease-out}#emoOut.e16{--e:eWink .5s ease-in-out 4}#emoOut.e5{--e:eJubel .5s cubic-bezier(.3,0,.6,1) 4}@keyframes eJubel{0%,100%{transform:scale(1.08,.9)}50%{transform:translateY(-34px) scale(.96,1.1)}}
 /* Sechs Emotes, zwei nebeneinander am rechten Rand: so bleiben Gesicht und Brett frei */
 /* Nur solange die Katze auf dem Brett sitzt: streicheln */
 #btnKatze{position:absolute;right:calc(var(--sr) + 10px);top:calc(var(--st) + 168px);width:47px;height:47px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:linear-gradient(#fff3d6,#f0c67a);box-shadow:0 0 0 1.5px #dcb57c,0 3px 7px 1px rgba(20,8,2,.55);animation:kzRuft 1.6s ease-in-out infinite}
@@ -486,9 +488,9 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 #emoBar button{width:46px;height:46px;font-size:27px;border-radius:14px}#emoBar button:active{background:rgba(243,217,180,.25);transform:scale(.92)}
 /* Dieselbe Leiste zeigt auch die Sprüche der eigenen Figur; die Taste unten wechselt */
 :is(#emoBar,.tEmo) .wort{display:none;font:400 19px/1.05 var(--hand);color:#3a2c22;background:var(--papier);border-radius:13px;white-space:nowrap}
-#emoBar.worte{grid-template-columns:auto;gap:5px;padding:6px}#emoBar.worte button:not(.wort,#emoUm),.tEmo.worte button:not(.wort,.tUmE,.tZu){display:none}:is(#emoBar,.tEmo).worte .wort{display:block}
+#emoBar.worte{grid-template-columns:auto;gap:5px;padding:6px}#emoBar.worte #emoUm{grid-column:1/-1;width:100%;height:40px}#emoBar.worte button:not(.wort,#emoUm),.tEmo.worte button:not(.wort,.tUmE,.tZu){display:none}:is(#emoBar,.tEmo).worte .wort{display:block}
 #emoBar .wort{width:auto;height:40px;padding:0 11px;font-size:19px;border-radius:13px}#emoBar .wort:active{background:#ffe9a8}
-#emoBar #emoUm{grid-column:1/-1;width:100%;height:40px;display:grid;place-items:center;border-radius:14px;background:rgba(243,217,180,.16)}:is(#emoUm,.tUmE) svg{width:27px;height:27px;fill:none;stroke:#f3d9b4;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}:is(#emoUm,.tUmE) span,.worte :is(#emoUm,.tUmE) svg{display:none}.worte :is(#emoUm,.tUmE) span{display:inline;font-size:24px}
+#emoBar #emoUm{width:46px;height:46px;display:grid;place-items:center;border-radius:14px;background:rgba(243,217,180,.16)}:is(#emoUm,.tUmE) svg{width:27px;height:27px;fill:none;stroke:#f3d9b4;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}:is(#emoUm,.tUmE) span,.worte :is(#emoUm,.tUmE) svg{display:none}.worte :is(#emoUm,.tUmE) span{display:inline;font-size:24px}
 #app:has(#rufDrueben:not([hidden])) #gegName{visibility:hidden!important}
 /* Die Sprechblase (sprueche.js): Papier und Tinte wie alles, was man liest. --sy: auf welcher Höhe die Spitze sitzt */
 .ruf{position:absolute;left:0;top:0;width:max-content;padding:7px 13px 8px;border-radius:17px;background:#fffaf0;color:#3a2c22;font:400 calc(23px*var(--g,1))/1.05 var(--hand);text-align:center;text-wrap:balance;pointer-events:none;opacity:0;scale:.5;transform-origin:0 var(--sy,50%);transition:opacity .18s,scale .18s;filter:drop-shadow(0 3px 5px rgba(20,8,2,.5))}
@@ -531,7 +533,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 /* das kleine i: am Stand oben und neben der Moduswahl im Menü */
 #zPin:not(:disabled)::after,.iZch{content:"i";display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:#8a4423;color:#ffeccb;font:700 13px/1 Georgia,serif;box-shadow:0 1px 3px rgba(30,8,0,.55)}
 #zPin:not(:disabled)::after{position:absolute;right:-7px;bottom:-7px}
-@media (orientation:landscape) and (max-height:600px){#btnKatze{top:calc(var(--st) + 110px);right:calc(var(--sr) + 68px)}#emoBar{top:calc(var(--st) + 100px);right:calc(var(--sr) + 68px)}#emoBar.worte{grid-template-columns:auto auto}}
+@media (orientation:landscape) and (max-height:600px){#btnKatze{top:calc(var(--st) + 110px);right:calc(var(--sr) + 68px)}#emoBar{top:calc(var(--st) + 100px);right:calc(var(--sr) + 68px);grid-template-columns:repeat(4,46px)}#emoBar.worte{grid-template-columns:auto auto}}
 #app.weihnacht #zPin::before{display:none}
 #zPin::before{content:"";position:absolute;left:50%;top:-5px;width:11px;height:11px;margin-left:-5.5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff9d8a,#c8281c 45%,#7d0f08);box-shadow:1px 3px 3px rgba(30,8,0,.5)}
 /* Je Seite: wer (und ob er dran ist), groß die Punkte, darunter die Steine, die noch kommen; gewonnene Spiele als kleine Pokale.
@@ -734,10 +736,14 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 .tUm::before{content:"";position:absolute;left:3px;top:3px;bottom:3px;width:43px;border-radius:18px;background:url(ui/mapleBig.webp) center/125% 190% #dcb57c;box-shadow:0 2px 4px rgba(15,3,0,.65),inset 0 1px 0 rgba(255,250,232,.75);transition:transform .24s cubic-bezier(.3,1.35,.5,1)}
 .tUm[aria-pressed=true]::before{transform:translateX(43px)}.tUm span{position:relative;flex:1;display:grid;place-items:center}.tUm[aria-pressed=false] span:first-child svg,.tUm[aria-pressed=true] span:last-child svg{stroke:#3d1a08}
 .tS:not(.dran) .tUm{opacity:0;pointer-events:none}
-.tEmo{display:flex;justify-content:center;gap:1px;width:max-content;margin:0 auto 8px;padding:3px;border-radius:26px;pointer-events:auto;background:linear-gradient(#3b0f06,#64200f 60%,#7a2c16);box-shadow:inset 0 2px 4px rgba(15,3,0,.75),0 0 0 1.5px #dcb57c,0 4px 12px 1px rgba(20,8,2,.6)}
+.tEmo{display:grid;grid-template-columns:repeat(7,auto);justify-content:center;gap:1px;width:max-content;margin:0 auto 8px;padding:3px;border-radius:26px;pointer-events:auto;background:linear-gradient(#3b0f06,#64200f 60%,#7a2c16);box-shadow:inset 0 2px 4px rgba(15,3,0,.75),0 0 0 1.5px #dcb57c,0 4px 12px 1px rgba(20,8,2,.6)}
 .tEmo button{width:46px;height:44px;padding:0;border:0;border-radius:22px;background:none;font-size:26px;line-height:1;cursor:pointer}.tEmo button:active{transform:scale(.9)}.tEmo .tZu{width:40px;display:grid;place-items:center}
 #app .tEmo button:not(.wort){width:41px}.tEmo .tUmE{display:grid;place-items:center}.tEmo.worte{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:6px;border-radius:20px}.tEmo.worte .wort{width:auto;height:38px;padding:0 11px;font-size:19px;border-radius:12px}#app .tEmo.worte :is(.tUmE,.tZu){width:100%;height:38px}
-.tEmo[hidden]{display:none!important}
+.tEmo[hidden]{display:none!important}.tEmo:not(.worte) .tZu{grid-column:7}
+/* High Five (handschlag.js): Drüben wird die Hand hingehalten, also wird der Emote-Knopf so lange zur Hand. Dazu der Stern, wenn die Hände sich treffen */
+:is(#btnEmo,.tEmoAuf).schlagEin{box-shadow:0 0 0 3px #ffc93f,0 0 18px 5px rgba(255,201,63,.75)!important;animation:hSchlag .7s ease-in-out infinite}:is(#btnEmo,.tEmoAuf).schlagEin svg{visibility:hidden}:is(#btnEmo,.tEmoAuf).schlagEin::before{content:"✋";position:absolute;inset:0;display:grid;place-items:center;font-size:29px;line-height:1}
+.tEmoAuf.schlagEin::before{font-size:24px}@keyframes hSchlag{50%{transform:scale(1.16) rotate(-7deg)}}
+#schlagStern{position:absolute;width:190px;height:190px;margin:-95px 0 0 -95px;pointer-events:none;opacity:0;filter:drop-shadow(0 0 7px #ffb52e)}#schlagStern.an{animation:hStern .42s ease-out}@keyframes hStern{0%{opacity:1;transform:scale(.35)}45%{opacity:1}100%{opacity:0;transform:scale(1.15)}}
 .tSagt.ruft{grid-template-columns:auto auto;justify-content:center;gap:17px}.tSagt.ruft img{width:44px;height:44px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2.5px var(--per)}.tSagt .ruf{position:relative;background:#fff;font-size:24px;filter:drop-shadow(0 1px 2px rgba(20,8,2,.45))}
 .tBlatt{padding:4px 8px 6px;text-align:center;pointer-events:auto}.tBlatt h3{margin:0;font:400 25px/1.1 var(--hand)}.tBlatt h3.i{color:var(--ich)}.tBlatt h3.e{color:var(--er)}
 .tErg{display:flex;justify-content:center;align-items:center;gap:12px;font-size:38px;line-height:40px}.tErg span:first-child{color:var(--ich)}.tErg span:last-child{color:var(--er)}.tErg small{font-size:16px;color:#5b4736}
@@ -748,7 +754,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 /* Ein Emote: Die eigene Figur sitzt am eigenen Ende und schaut hinüber, also steht sie für den anderen aufrecht. */
 .tFig{position:absolute;left:50%;bottom:calc(var(--rand,0px) + 74px);width:74px;height:74px;margin-left:-37px;rotate:180deg;opacity:0;transition:opacity .3s}.tFig.go{opacity:1;transition:none;animation:eHer .35s cubic-bezier(.3,1.7,.5,1)}
 .tFig img{width:74px;height:74px;border-radius:50%;box-shadow:0 0 0 3px var(--pich),0 5px 12px rgba(20,8,2,.6)}.tFig i{position:absolute;right:-22px;bottom:-10px;font-style:normal;font-size:44px;line-height:1;filter:drop-shadow(0 3px 4px rgba(20,8,2,.5))}.tFig.go i{animation:var(--e) .3s}
-.tFig.e0{--e:eWink .5s ease-in-out 4}.tFig.e1{--e:eKlatsch .28s ease-in-out 7}.tFig.e2{--e:eStaun 1.9s ease-out}.tFig.e3{--e:eVerlegen 1s ease-in-out 2}.tFig.e4{--e:eWein .32s linear 6}.tFig.e5{--e:eJubel .5s cubic-bezier(.3,0,.6,1) 4}
+.tFig.e0{--e:eWink .5s ease-in-out 4}.tFig.e1{--e:eKlatsch .28s ease-in-out 7}.tFig.e2{--e:eStaun 1.9s ease-out}.tFig.e3{--e:eVerlegen 1s ease-in-out 2}.tFig.e4{--e:eWein .32s linear 6}.tFig.e12{--e:eKlatsch .5s ease-in-out 4}.tFig:is(.e13,.e14){--e:eVerlegen 1s ease-in-out 2}.tFig.e15{--e:eStaun 1.9s ease-out}.tFig.e16{--e:eWink .5s ease-in-out 4}.tFig.e5{--e:eJubel .5s cubic-bezier(.3,0,.6,1) 4}
 #app.amTisch #sensPanel{left:50%;top:50%;right:auto;translate:-50% -50%;rotate:var(--tDreh,0deg);max-height:min(560px,calc((max(100vw,100vh) - 40px)/var(--g)))}
 /* Tablet: entschieden wird nach der freien Fläche, nicht nach dem Gerät; im schmalen Teil eines geteilten Bildschirms gilt
    also die Handy-Anordnung. --g sagt, um wie viel Schilder und Knöpfe größer sind. Was game.js ausmisst (die obere Reihe), wächst
@@ -855,7 +861,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
     <p>Sonst ist der Schuss ungültig: Dein Stein und alle eigenen, die er bewegt hat, kommen vom Brett.</p>
     <p>Ein Stein, der die äußere Linie berührt, ist raus.</p>
     <h3>Anzeige</h3>
-    <ul class="legend"><li><b>Zählzettel:</b> liegt rechts vorn auf dem Tisch. Der Stand hängt außerdem immer oben in der Leiste: Punkte, darunter die Steine, die noch kommen, in der Mitte die gewonnenen Runden als Felder, im Match darüber die gewonnenen Spiele als Pokale, jeweils in der Farbe dessen, der sie gewonnen hat, bei „Bis 100“ die gesammelten Punkte. Ein zweifarbiges Feld ist ein Gleichstand, das mit dem Punkt die laufende Runde. Die Seite, die dran ist, leuchtet in ihrer Farbe.</li><li><b>Große Zahl:</b> der Stand, wenn die Runde jetzt endete. Was auf dem Brett liegt, kann noch weggeschossen werden.</li><li><b>Kringel:</b> wer gerade vorn liegt. <b>Gelb markiert:</b> wer dran ist.</li><li><b>Kleine Zahl neben dem Namen:</b> Zähler, bei „Bis 100“ die gesammelten Punkte. <b>Striche:</b> gewonnene Spiele im Match.</li><li><b>Punkte unter dem Namen:</b> Steine, die noch zu spielen sind.</li><li><b>Loch:</b> Steine im 20er-Loch, je 20 Punkte, sicher.</li><li><b>Doppelpfeil:</b> den letzten Schuss noch einmal ansehen, in halbem Tempo. Auf zwei Geräte muss der andere innerhalb von 10 Sekunden zustimmen.</li><li><b>Gesicht</b> (auf zwei Geräte): dem anderen eines von sechs Gesichtern zeigen. Wer nicht dran ist, kann außerdem aufs Brett tippen; der andere sieht den Tipp.</li><li><b>Auge:</b> blendet alles aus. Das Auge oben rechts bleibt stehen und holt alles zurück.</li></ul>
+    <ul class="legend"><li><b>Zählzettel:</b> liegt rechts vorn auf dem Tisch. Der Stand hängt außerdem immer oben in der Leiste: Punkte, darunter die Steine, die noch kommen, in der Mitte die gewonnenen Runden als Felder, im Match darüber die gewonnenen Spiele als Pokale, jeweils in der Farbe dessen, der sie gewonnen hat, bei „Bis 100“ die gesammelten Punkte. Ein zweifarbiges Feld ist ein Gleichstand, das mit dem Punkt die laufende Runde. Die Seite, die dran ist, leuchtet in ihrer Farbe.</li><li><b>Große Zahl:</b> der Stand, wenn die Runde jetzt endete. Was auf dem Brett liegt, kann noch weggeschossen werden.</li><li><b>Kringel:</b> wer gerade vorn liegt. <b>Gelb markiert:</b> wer dran ist.</li><li><b>Kleine Zahl neben dem Namen:</b> Zähler, bei „Bis 100“ die gesammelten Punkte. <b>Striche:</b> gewonnene Spiele im Match.</li><li><b>Punkte unter dem Namen:</b> Steine, die noch zu spielen sind.</li><li><b>Loch:</b> Steine im 20er-Loch, je 20 Punkte, sicher.</li><li><b>Doppelpfeil:</b> den letzten Schuss noch einmal ansehen, in halbem Tempo. Auf zwei Geräte muss der andere innerhalb von 10 Sekunden zustimmen.</li><li><b>Gesicht</b> (auf zwei Geräte): dem anderen eines von sechs Gesichtern zeigen. Wer nicht dran ist, kann außerdem aufs Brett tippen; der andere sieht den Tipp. ✋ bietet ein High Five an: Leuchtet die Hand bei dir, tippe sie an und schlag ein.</li><li><b>Auge:</b> blendet alles aus. Das Auge oben rechts bleibt stehen und holt alles zurück.</li></ul>
     <h3>Zu zweit</h3>
     <p><b>Zwei Geräte:</b> beim ersten Mal „Spielen“ und „Auf zwei Geräten“ antippen und QR-Code, Link oder Code weitergeben. Danach merken sich beide Geräte die Verbindung: Beide öffnen nur noch das Spiel, einer tippt auf „Spielen“ und „Auf zwei Geräten“.<br><b>Am Tisch</b> (ein Gerät, Tablet oder Handy): Es liegt flach zwischen euch, das Brett in der Mitte. Jeder sitzt an einer kurzen Seite, schnipst von dort und hat dort seinen eigenen Zettel und seine Knöpfe. Man blickt von oben aufs Brett. Wer dran ist, darf mit dem Pfeilkreuz den Blick drehen, neigen und zoomen; die Neigung gilt auch für den nächsten eigenen Zug. Berührungen der anderen Person zählen beim Schnipsen nicht.<br><b>Geteilt</b> (ebenso, mit zwei Bildern): Der Bildschirm ist in der Mitte geteilt, und jeder sieht das Brett in seiner Hälfte vom eigenen Platz aus. Wer wartet, kann sich dort mit einem Finger umsehen; zweimal tippen setzt den Blick zurück. In der Pause wechselt ihr zwischen beiden Ansichten.<br><b>Im Wechsel</b> (ein Gerät): abwechselnd schnipsen und weitergeben.</p>
     <p>Beendete Partien stehen im Menü unter „Mehr“, nur auf diesem Gerät.</p>
@@ -936,5 +942,6 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 <script type="module" src="zettel.js"></script>
 <script type="module" src="sitz.js"></script>
 <script type="module" src="tisch.js"></script>
+<script type="module" src="handschlag.js"></script>
 </body>
 </html>

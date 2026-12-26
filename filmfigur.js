@@ -4,19 +4,19 @@
    Lichtberechnung. Das ist viel leichter als die Fellschalen der älteren Figuren.
    filmfigur(THREE, wer, farbe, daten, bild) gibt dasselbe zurück wie sammelfigur(). Bewegung: bewegung.js, Verhalten: wesen.js und regung.js.
    Daten: film-*.js und film-*.webp, erzeugt in werkstatt/film. */
-import { WESEN } from './regung.js';
+import { WESEN, beiwerk } from './gesten.js';
 import { belebe, gelenke, MOODS, GES } from './bewegung.js';
 
 /* Was die Figuren unterscheidet. miene: je Gesicht [Bild, wie weit der Kiefer unten ist]; haut: Schlüsselfarbe, die zur Steinfarbe wird */
 const ART = {
   fuchs: {
     finger: [[-2.5, 0.92, 0.92], null, [0, 1.0, 1.1], [2.5, 0.95, 1.04]], glied: [3, 2.1, 1.7], daumen: [3, -0.6, 2, 1.3, [2.9, 2.2, 1.5]],
-    kiefer: { zielt: 0, jubelt: 2, autsch: 0.6, staunt: 1.7, weint: 0.9, mault: 0 }, stoff: { key: [-1, 0, 1], von: 0.05, bis: 0.2, hell: 0.36 },
+    mund: [-1.6, 1.5, 0.5, -4.4], zunge: 1.2, kiefer: { zielt: 0, jubelt: 2, autsch: 0.6, staunt: 1.7, weint: 0.9, mault: 0 }, stoff: { key: [-1, 0, 1], von: 0.05, bis: 0.2, hell: 0.36 },
     lid: { ruhig: [-0.62, 0.62], jubelt: [-0.62, 0.0], winkt: [-0.62, 0.3], zielt: [-0.34, 0.26], verlegen: [-0.24, 0.3], klatscht: [-0.5, -0.02], lacht: [-0.2, -0.22], kichert: [-0.32, 0.02] }, k: [1, 3, -4]
   },
   oskar: {
     finger: [[-3.05, 1.12, 0.8], [-1.03, 1.2, 0.92], [1.05, 1.22, 0.95], [3.1, 1.17, 0.86]], glied: [3.4, 2.4, 1.9], daumen: [2.7, -0.5, 2.2, 1.6, [3.2, 2.5, 1.7]],
-    kiefer: { zielt: -0.9, jubelt: 0.77, autsch: -0.25, staunt: 0.55, weint: -0.1, mault: -0.9 }, stoff: { key: [-1, 0, 1], von: 0.03, bis: 0.16, hell: 0.36 }, wimper: 1,
+    mund: [5.2, 1.5, 0.6, 1.8], zunge: 1.3, kiefer: { zielt: -0.9, jubelt: 0.77, autsch: -0.25, staunt: 0.55, weint: -0.1, mault: -0.9 }, stoff: { key: [-1, 0, 1], von: 0.03, bis: 0.16, hell: 0.36 }, wimper: 1,
     lid: { ruhig: [-0.44, 0.62], jubelt: [-0.58, 0.0], winkt: [-0.6, 0.28], zielt: [-0.32, 0.26], verlegen: [-0.24, 0.3], klatscht: [-0.2, -0.22], lacht: [-0.2, -0.22], kichert: [-0.32, 0.02] }, k: [1.12, -8, -4],
     pose: {      // was mit dem breiteren Körper anders aussehen muss
       schade: (s, c, T, K) => { const a = Math.min(1, c.T * 3.3); K([s * (21 + 3 * a), 11 + 9 * a, 13], [s * 0.75, 0.3, 0.55], [-s * 0.15, -1, 0.3], [s * 0.6, -0.7, -0.4]); return 'offen'; }
@@ -24,6 +24,7 @@ const ART = {
   }
 };
 export const FILM = Object.keys(ART);
+const LEIHT = { kuss: 'zielt', zunge: 'staunt' };                      // dazu kommen Kussmund und Zunge als Körper (beiwerk in gesten.js)
 const bytes = (s) => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
 /* Gespeichert sind je Spalte nur die Unterschiede zum vorigen Punkt, bei 16 Bit erst alle hohen, dann alle niedrigen Bytes: das lädt halb so groß. */
 const lies16 = (s, n, k) => { const b = bytes(s), a = new Uint16Array(n * k), h = n * k; for (let j = 0; j < k; j++) for (let i = 0, v = 0; i < n; i++) { const q = j * n + i, z = b[q] << 8 | b[h + q]; v = v + (z & 1 ? -(z + 1 >> 1) : z >> 1) & 65535; a[i * k + j] = v; } return a; };
@@ -42,7 +43,7 @@ const ZURUECK = `
 const VERTEX = `
   attribute vec2 u0, u1, u2; attribute vec4 gew, art;
   varying vec2 vA, vB, vC; varying vec4 vG, vS; varying vec3 vO; varying vec2 vK;
-  uniform float uKiefer; uniform vec3 uAuge[2]; uniform mat3 uBlick; uniform vec4 uKopf;
+  uniform float uKiefer, uAb; uniform vec3 uAuge[2]; uniform mat3 uBlick; uniform vec4 uKopf;
   #include <skinning_pars_vertex>
   void main(){
     vA = u0; vB = u1; vC = u2; vG = gew; vS = art; vec3 transformed = position; vO = vec3(0.); vK = (position.xy - uKopf.yz) / uKopf.x;
@@ -51,6 +52,7 @@ const VERTEX = `
     #include <skinbase_vertex>
     #include <skinning_vertex>
     gl_Position = projectionMatrix * modelViewMatrix * vec4(transformed, 1.);
+    if (skinIndex.x < uAb) gl_Position = vec4(2., 2., 2., 1.);         // nur die Arme zeigen (nurArm)
   }`;
 const FRAGMENT = `
   uniform sampler2D uBild; uniform float uEx, uDeckt, uKu; uniform vec4 uM1, uM2, uZu, uZuKopf, uLid, uFeld, uAk, uOff; uniform vec2 uMg, uMk; uniform vec3 uTeam, uKey, uStoff;
@@ -93,7 +95,7 @@ export function filmfigur(THREE, wer, farbe, M, bild) {
   const orte = [...BAU.wirbel, ...BAU.hals], knochen = reihe(wurzel, orte), KP = BAU.kopf, kopf = reihe(knochen[knochen.length - 1], [KP], orte[orte.length - 1])[0], ketten = [];
   BAU.ohr.forEach((o, i) => ketten.push({ art: 'ohr', s: i ? 1 : -1, kn: reihe(kopf, o, KP), g: kopf }));
   if (BAU.schwanz.length) ketten.push({ art: 'schwanz', s: 1, kn: reihe(knochen[0], BAU.schwanz, orte[0]), g: knochen[0] });
-  const [L1, L2] = BAU.L, HK = BAU.hand, glieder = [-1, 1].map(() => { const a = new THREE.Bone(), b = new THREE.Bone(); group.add(a, b); dazu(a, T4(0, 0, 0)); dazu(b, T4(0, -L1, 0)); return [a, b]; });
+  const armAb = alle.length, [L1, L2] = BAU.L, HK = BAU.hand, glieder = [-1, 1].map(() => { const a = new THREE.Bone(), b = new THREE.Bone(); group.add(a, b); dazu(a, T4(0, 0, 0)); dazu(b, T4(0, -L1, 0)); return [a, b]; });
   const F4 = [0, 1, 2, 3].map((i) => A.finger[i] || [[-2.8, 1.1, 0.86], [-1, 1.1, 1], [1, 1.1, 1], [2.8, 1.1, 0.9]][i]);
   const haende = [-1, 1].map((seite) => {                              // s: auf welcher Seite der Daumen sitzt
     const s = -seite, m = dazu(new THREE.Bone(), T4(0, 0, 0)), finger = []; m.scale.setScalar(HK); group.add(m);
@@ -110,7 +112,7 @@ export function filmfigur(THREE, wer, farbe, M, bild) {
   g.setAttribute('gew', new THREE.BufferAttribute(lies8(M.g, M.n, 4), 4, true)); g.setAttribute('art', new THREE.BufferAttribute(lies8(M.s, M.n, 4), 4, true));
   g.setAttribute('skinIndex', new THREE.BufferAttribute(lies8(M.si, M.n, 4), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(lies8(M.sw, M.n, 4), 4, true));
   const E = M.auge, v4 = (a) => new THREE.Vector4(...a), u = {
-    uBild: { value: bild }, uEx: { value: 1.1 }, uDeckt: { value: 0 }, uKiefer: { value: 0 }, uAuge: { value: E.m.map((p) => V(...p)) }, uBlick: { value: new THREE.Matrix3() }, uKopf: { value: new THREE.Vector4(M.fk[0], M.fk[1], M.fk[2], E.r) }, uKu: { value: M.ku },
+    uBild: { value: bild }, uEx: { value: 1.1 }, uDeckt: { value: 0 }, uKiefer: { value: 0 }, uAb: { value: -1 }, uAuge: { value: E.m.map((p) => V(...p)) }, uBlick: { value: new THREE.Matrix3() }, uKopf: { value: new THREE.Vector4(M.fk[0], M.fk[1], M.fk[2], E.r) }, uKu: { value: M.ku },
     uM1: { value: v4([1, 1, 0, 0]) }, uM2: { value: v4([1, 1, 0, 0]) }, uMg: { value: new THREE.Vector2() }, uMk: { value: new THREE.Vector2() }, uZu: { value: v4(M.zu) }, uZuKopf: { value: v4(M.zukopf) }, uLid: { value: v4([1, -1, 1, -1]) }, uOff: { value: v4([0, 0, 0, 0]) }, uFeld: { value: v4([E.breit, E.kipp, E.neig, A.wimper || 0]) }, uAk: { value: v4(E.k) },
     uTeam: { value: V(1, 1, 1) }, uKey: { value: V(...A.stoff.key) }, uStoff: { value: V(A.stoff.von, A.stoff.bis, A.stoff.hell) }
   };
@@ -120,13 +122,13 @@ export function filmfigur(THREE, wer, farbe, M, bild) {
 
   /* ---------- Arme: Ober- und Unterarm folgen Schulter, Ellbogen und Handgelenk ---------- */
   const X = V(0, 0, 0), Y = V(0, 0, 0), Z = V(0, 0, 0), M4 = new THREE.Matrix4(), richt = (b, a, c, pol, l) => { Y.copy(c).sub(a); const d = Y.length() || 1; Y.divideScalar(d); Z.copy(pol).addScaledVector(Y, -pol.dot(Y)).normalize(); X.crossVectors(Y, Z); b.position.copy(a); b.quaternion.setFromRotationMatrix(M4.makeBasis(X, Y, Z)); b.scale.set(1, d / l, 1); };
-  const arme = [-1, 1].map((s, i) => ({ s, hand: haende[i], stoff: (a, e, h, pol) => { richt(glieder[i][0], a, e, pol, L1); richt(glieder[i][1], e, h, pol, L2); }, p: V(s * 12.5, 3.6, 13), q: new THREE.Quaternion(), pol: V(s, -0.2, -0.3), E: V(0, 0, 0) }));
+  const arme = [-1, 1].map((s, i) => ({ s, prall: 0, hand: haende[i], stoff(a, e, h, pol) { richt(glieder[i][0], a, e, pol, L1); richt(glieder[i][1], e, h, pol, L2); glieder[i][0].scale.x = glieder[i][0].scale.z = 1 + 0.2 * this.prall; }, p: V(s * 12.5, 3.6, 13), q: new THREE.Quaternion(), pol: V(s, -0.2, -0.3), E: V(0, 0, 0) }));
 
   /* ---------- Gesicht: zwei Bilder werden ineinander geblendet, der Kiefer geht mit ---------- */
   const augen = [-1, 1].map((s) => ({ s, ball: { rotation: new THREE.Euler() }, gl: {}, oben: { rotation: { x: 0 }, zu: {} }, unten: { rotation: { x: 0 } }, o: -0.6, u: 0.6 }));
   const fach = [{ m: '', g: 0 }, { m: '', g: 0 }], BM = new THREE.Matrix4(); let kiefer = 0;
   function mimik(k, mood, ges, t, seit) {
-    const ziel = ges === 'ruhig' ? '' : ges; if (ziel && fach[0].m !== ziel && fach[1].m !== ziel) { const f = fach[0].g <= fach[1].g ? fach[0] : fach[1]; f.m = ziel; f.g = 0; (f === fach[0] ? u.uM1 : u.uM2).value.set(...M.miene[ziel]); }
+    ges = LEIHT[ges] || ges; const ziel = ges === 'ruhig' ? '' : ges; if (ziel && fach[0].m !== ziel && fach[1].m !== ziel) { const f = fach[0].g <= fach[1].g ? fach[0] : fach[1]; f.m = ziel; f.g = 0; (f === fach[0] ? u.uM1 : u.uM2).value.set(...M.miene[ziel]); }
     k = Math.min(1, k * 1.5); let kz = 0; fach.forEach((f, i) => { f.g += ((f.m === ziel && ziel ? 1 : 0) - f.g) * k; if (f.g < 0.004) f.g = 0; const a = A.kiefer[f.m] || 0; kz += f.g * a; u.uMk.value.setComponent(i, a); u.uMg.value.setComponent(i, f.g); });
     kiefer = kz + (ges === 'jubelt' ? 0.16 * Math.sin(seit * 13) * Math.exp(-seit * 0.4) : 0); u.uKiefer.value = kiefer;
     augen.forEach((a, i) => { const o = Math.min(E.auf[i], -a.oben.rotation.x), n = Math.min(o, Math.max(-E.ab, -a.unten.rotation.x)), zu = 1 - Math.min(1, Math.max(0, (o - n) / (E.auf[i] + E.ab) * 1.15)); if (i) { u.uLid.value.z = zu < 0.02 ? 9 : o; u.uLid.value.w = zu < 0.02 ? -9 : n; u.uOff.value.y = Math.min(1, zu * 2.2); } else { u.uLid.value.x = zu < 0.02 ? 9 : o; u.uLid.value.y = zu < 0.02 ? -9 : n; u.uOff.value.x = Math.min(1, zu * 2.2); } });
@@ -148,6 +150,8 @@ export function filmfigur(THREE, wer, farbe, M, bild) {
   Object.assign(pose, A.pose);
   const wesen = Object.assign(Object.create(W0), { pose, lid: Object.assign({}, W0.lid, A.lid), eigen: null, sitz: 0 }, A.wesen);
   const stimm = {}; for (const m of MOODS) stimm[m] = {};
-  const leben = belebe(THREE, { group, wurzel, knochen, wirbel: BAU.wirbel.length, orte, kopf, arme, augen, ketten, teile: {}, stimm, tropfen, mimik, HK, L1, L2, lid: null, wesen, schulter: BAU.schulter, blinzel: 0.9 + wer.length * 0.37, traene: E.k[0] * M.fk[0], stirn: [9, 6], gesicht: flaeche, flaeche });
-  return Object.assign(leben, { group, setFarbe, kopf, arme, scheitel: M.scheitel });
+  const leben = belebe(THREE, { group, wurzel, knochen, wirbel: BAU.wirbel.length, orte, kopf, arme, augen, ketten, teile: {}, stimm, tropfen, mimik, HK, L1, L2, lid: null, wesen, schulter: BAU.schulter, blinzel: 0.9 + wer.length * 0.37, traene: E.k[0] * M.fk[0], stirn: [9, 6], gesicht: flaeche, flaeche, beiwerk: beiwerk(THREE, { group, kopf, mund: A.mund, zunge: A.zunge, flaeche: gesicht }) });
+  /* Nur die Arme, für die eigene Hand beim Handschlag (handschlag.js) */
+  function nurArm(an) { u.uAb.value = an ? armAb : -1; kopf.visible = !an; }
+  return Object.assign(leben, { group, setFarbe, kopf, arme, nurArm, scheitel: M.scheitel });
 }

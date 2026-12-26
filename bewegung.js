@@ -1,7 +1,7 @@
 /* Das Triebwerk der Figuren: Federn, Wirbelsäule, Arme, Hand am Stein, Ohren und Schwänze, Blick und Blinzeln.
    Wie sich jemand bewegt, steht nicht hier, sondern je Figur in wesen.js; das Skelett kommt aus sammelfigur.js. */
-export const MOODS = ['ruhig', 'zielt', 'jubelt', 'autsch', 'staunt', 'weint', 'mault'];      // Gesichter
-export const GES = { winkt: 'jubelt', klatscht: 'jubelt', verlegen: 'jubelt', schade: 'weint', lacht: 'jubelt', kichert: 'ruhig', nickt: 'ruhig', knurrt: 'mault', bangt: 'autsch' };       // Stimmungen, die sich ein Gesicht leihen
+export const MOODS = ['ruhig', 'zielt', 'jubelt', 'autsch', 'staunt', 'weint', 'mault', 'kuss', 'zunge'];      // Gesichter
+export const GES = { winkt: 'jubelt', klatscht: 'jubelt', verlegen: 'jubelt', schade: 'weint', lacht: 'jubelt', kichert: 'ruhig', nickt: 'ruhig', knurrt: 'mault', bangt: 'autsch', duda: 'jubelt', bizeps: 'autsch', five: 'jubelt', schlag: 'jubelt', ichschlag: 'ruhig' };       // Stimmungen, die sich ein Gesicht leihen
 /* Eine Haltung je Hand: für kleinen Finger, Ringfinger, Mittelfinger, Zeigefinger [Spreizung, Grund-, Mittel-, Endgelenk], dann Daumen [seitlich, tief, beugen, beugen] */
 export const HALTUNG = {
   ruhe:    [[-0.1, 0.2, 0.42, 0.3], [-0.03, 0.14, 0.4, 0.28], [0.03, 0.12, 0.4, 0.28], [0.1, 0.14, 0.36, 0.25], [0.75, 0.15, -0.2, -0.1]],
@@ -9,6 +9,8 @@ export const HALTUNG = {
   flach:   [[-0.06, 0, 0.08, 0.05], [-0.02, 0, 0.06, 0.05], [0.02, 0, 0.06, 0.05], [0.06, 0, 0.08, 0.05], [0.45, 0.1, -0.1, 0]],
   faust:   [[0, 1.35, 1.6, 0.9], [0, 1.35, 1.6, 0.9], [0, 1.35, 1.6, 0.9], [0, 1.3, 1.6, 0.9], [0.45, 0.8, -0.5, -0.5]],
   zeigt:   [[-0.04, 0.85, 1.35, 0.8], [0, 0.8, 1.35, 0.8], [0.02, 0.7, 1.3, 0.8], [-0.12, 0.5, 0.22, 0.12], [0.55, 0.5, -0.35, -0.3]],
+  daumen:  [[0, 1.35, 1.6, 0.9], [0, 1.35, 1.6, 0.9], [0, 1.35, 1.6, 0.9], [0, 1.3, 1.6, 0.9], [1.25, 0, -0.1, -0.05]],
+  pistole: [[0, 1.3, 1.55, 0.9], [0, 1.3, 1.55, 0.9], [0, 1.25, 1.5, 0.9], [0, 0.02, 0.05, 0.03], [1.2, 0, -0.1, -0.05]],
   lauert:  [[-0.12, 0.75, 1.25, 0.8], [-0.05, 0.7, 1.2, 0.8], [0, 0.62, 1.2, 0.8], [-0.12, 0.2, 1.75, 0.95], [0.34, 0.62, -0.5, -0.45]],
   spannt:  [[-0.12, 0.8, 1.3, 0.85], [-0.05, 0.75, 1.25, 0.85], [0, 0.7, 1.25, 0.85], [-0.12, 0.12, 1.95, 1.1], [0.26, 0.7, -0.62, -0.6]],
   greift:  [[-0.05, 0.7, 1.2, 0.75], [0, 0.62, 1.1, 0.7], [0.02, 0.45, 0.75, 0.45], [-0.12, 0.42, 0.5, 0.35], [0.3, 0.95, -0.35, -0.25]],
@@ -29,14 +31,18 @@ export function gelenke(THREE, finger, s, FING, GLIED, HK) {
   return { form, spitze };
 }
 
-const LID = { ruhig: [-0.62, 0.62], zielt: [-0.56, 0.5], jubelt: [-0.16, -0.18], autsch: [-1.0, 0.95], winkt: [-0.7, 0.6], klatscht: [-0.16, -0.18], staunt: [-1.05, 0.95], verlegen: [-0.16, -0.18], weint: [0.3, 0.28], schade: [-0.44, 0.56], lacht: [-0.16, -0.18], kichert: [-0.16, -0.18], nickt: [-0.5, 0.52], knurrt: [-0.3, 0.44], bangt: [-1.0, 0.85] };
+const LID = { ruhig: [-0.62, 0.62], zielt: [-0.56, 0.5], jubelt: [-0.16, -0.18], autsch: [-1.0, 0.95], winkt: [-0.7, 0.6], klatscht: [-0.16, -0.18], staunt: [-1.05, 0.95], verlegen: [-0.16, -0.18], weint: [0.3, 0.28], schade: [-0.44, 0.56], lacht: [-0.16, -0.18], kichert: [-0.16, -0.18], nickt: [-0.5, 0.52], knurrt: [-0.3, 0.44], bangt: [-1.0, 0.85], kuss: [-0.16, -0.18], zunge: [-0.3, 0.3], duda: [-0.66, 0.5], bizeps: [-0.46, 0.34], five: [-0.85, 0.7], schlag: [-0.7, 0.3], ichschlag: [-0.6, 0.6] };
+/* Zuletzt gehört ein Zwinkern dazu */
+const ZWINKERT = { zielt: 1, duda: 1 };
 export function belebe(THREE, o) {
   const V = (x, y, z) => new THREE.Vector3(x, y, z), UPY = V(0, 1, 0), M4 = () => new THREE.Matrix4(), { group, wurzel, knochen, orte, kopf, arme, augen, ketten, stimm, tropfen, HK, L1, L2, gesicht, flaeche, wesen: W } = o;
   const wirbel = knochen.slice(0, o.wirbel), hals = knochen.slice(o.wirbel), brust = wirbel[wirbel.length - 1], bo = orte[o.wirbel - 1], G = W.griff, HAND = {}; for (const k in HALTUNG) HAND[k] = (W.haltung && W.haltung[k]) || HALTUNG[k];
   const SCH = V(0, 0, 0), HG = V(0, 0, 0), DI = V(0, 0, 0), PO = V(0, 0, 0), gInv = M4(), BM = M4(), BD = M4(), RUHE = M4().makeTranslation(-bo[0], -bo[1], -bo[2]), QB = new THREE.Quaternion(), WEG = V(0, 0, 0), GR = V(0, 0, 0);
   const schulter = (s, out) => out.set(s * o.schulter[0], o.schulter[1], o.schulter[2]).applyMatrix4(BD), steckt = (p, q) => HG.set(0, 0, -4.4 * HK).applyQuaternion(q).add(p);
+  const ICH = [-29, 0, -7];
   function stelleArm(a) {
-    schulter(a.s, SCH); a.hand.m.position.copy(a.p); a.hand.m.quaternion.copy(a.q);
+    if (mood !== 'ichschlag') schulter(a.s, SCH); else if (a.s < 0) SCH.set(...ICH); else SCH.copy(a.p).x += 9;      // der eigene Arm beim High Five läuft unten rechts aus dem Bild
+    a.hand.m.position.copy(a.p); a.hand.m.quaternion.copy(a.q);
     steckt(a.p, a.q);                                                // hier steckt die Hand im Ärmel
     DI.copy(HG).sub(SCH); let d = DI.length(); const k = Math.max(1, d / ((L1 + L2) * 0.985)), l1 = L1 * k, l2 = L2 * k; DI.divideScalar(d); d = Math.max(d, Math.abs(l1 - l2) + 0.5);
     const e = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - e * e));
@@ -117,11 +123,13 @@ export function belebe(THREE, o) {
 
     const L = lidTafel[mood], [bt, bl] = W.blinzelt || [4.3, 0.16], bz = (t + o.blinzel) % bt, zu = L[1] < 0.3 ? 0 : bz < bl ? Math.sin(bz / bl * Math.PI) : 0;
     for (const a of augen) {
-      const wink = mood === 'zielt' && a.s === (W.zielauge ?? 1), ob = wink ? 0.16 : L[0], u = wink ? 0.14 : L[1]; a.o += (ob - a.o) * k; a.u += (u - a.u) * k;
+      const wink = (mood === 'zielt' || (ZWINKERT[mood] && T > 0.7 && T < 1.3)) && a.s === (W.zielauge ?? 1), ob = wink ? 0.16 : L[0], u = wink ? 0.14 : L[1]; a.o += (ob - a.o) * k; a.u += (u - a.u) * k;
       a.oben.rotation.x = a.o + (a.u + 0.03 - a.o) * zu; a.unten.rotation.x = a.u; a.gl.visible = a.u - a.oben.rotation.x > 0.55; a.oben.zu.visible = a.u - a.oben.rotation.x < 0.12; // geschlossen: kräftiger Lidstrich, sonst wirkt das Auge leer
       a.ball.rotation.set(-gy * 0.65, gx * 0.55, 0);
     }
     if (o.mimik) o.mimik(k, mood, GES[mood] || mood, t, T);
+    if (o.beiwerk) o.beiwerk(mood, T);
+    const kraft = Math.max(0, feder('kraft', mood === 'bizeps' ? 1 + 0.35 * Math.sin(T * 5) : 0, 9, 0.6));
 
     let fehlt = 0; const [af, ad] = W.feder.arm;
     for (const a of arme) {
@@ -143,7 +151,7 @@ export function belebe(THREE, o) {
       if (!sofort && a.p.z > 16 && a.p.z < 34 && !(da && a.p.distanceToSquared(ZP) < 9)) a.p.y = Math.max(a.p.y, 8.5); if (a.p.z > 2) a.p.y = Math.max(a.p.y, W.auflage ?? 1.6);
     }
     reck = Math.max(0, Math.min(W.reckMax || 24, reck + (greif ? Math.max(-6, fehlt) * (sofort ? 1.2 : dt * 7) : -reck * nah(5)))); if (greif && fehlt < -1) reck = Math.max(0, reck);
-    for (const a of arme) { a.p.add(a.d); stelleArm(a); a.p.sub(a.d); }
+    for (const a of arme) { a.p.add(a.d); a.prall = kraft; stelleArm(a); a.p.sub(a.d); }
     tropfen.forEach((m, i) => {
       m.visible = false;
       if (mood === 'weint') { const u = (T * 1.1 + i * 0.17 + (i % 2) * 0.09) % 1, s = i % 2 ? 1 : -1, x = o.traene + 0.35 + u * 2.6, y = -0.8 - u * 11; m.visible = T > 0.25; m.position.set(s * x, y, flaeche(x, Math.max(-10, y)) + 0.7); m.scale.setScalar(1.1 + 0.45 * Math.sin(u * 3)); }
