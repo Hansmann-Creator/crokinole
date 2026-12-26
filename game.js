@@ -776,7 +776,7 @@ const snd = {
 const buzz = (ms) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* not supported */ } };
 
 /* ---------- state: endless flick practice ---------- */
-const G = { mode: 'flick', phase: 'wait', aimDisc: null, phi: 0, phis: [0, 0], movingT: 0, ts: 1, tsT: 1, hitStop: 0, slow: 0, tw: 0, shots: 0, streak: 0, shooter: 0, demo: false, paused: false };
+const G = { mode: 'flick', phase: 'wait', aimDisc: null, movingT: 0, ts: 1, tsT: 1, hitStop: 0, slow: 0, tw: 0, shots: 0, streak: 0, shooter: 0, demo: false, paused: false };
 let world = K.makeWorld();
 const timers = [];
 const after = (sec, fn) => timers.push({ t: sec, fn });
@@ -905,8 +905,10 @@ function toast(msg, dur = 2.6) {
 function hud() { $('nTw').textContent = G.tw; $('nShots').textContent = G.shots; $('nStreak').textContent = G.streak; }
 
 /* ---------- practice flow: a fresh disc after every shot ---------- */
-function spawnAim(owner, at) {
-  const phi = K.freePhi(world, owner, at || 0, null), q = K.shotPos(owner, phi);
+/* Every disc starts in the middle of its owner's line, whoever plays and in every mode; only if a disc lies in the way
+   there, at the nearest free spot. */
+function spawnAim(owner) {
+  const phi = K.freePhi(world, owner, 0, null), q = K.shotPos(owner, phi);
   const d = K.addDisc(world, owner, q.x, q.z);
   d.phi = phi; G.aimDisc = d;
   const m = addMesh(d, 2.6);
@@ -914,7 +916,7 @@ function spawnAim(owner, at) {
   if (!(gegenueber() && owner !== seat && window.__sitz && window.__sitz.legtAuf(d, m, () => snd.place()))) snd.place();      // the figure opposite lays its disc down by hand
   return d;
 }
-function nextDisc() { if (M) return; if (T && T.setup) { const f = T.setup; T.setup = null; f(); } spawnAim(0, G.phi); if (T) T.phi0 = G.aimDisc.phi; if (!G.cued) { G.cued = true; cue('Schnipsen', 0); } }
+function nextDisc() { if (M) return; if (T && T.setup) { const f = T.setup; T.setup = null; f(); } spawnAim(0); if (T) T.phi0 = G.aimDisc.phi; if (!G.cued) { G.cued = true; cue('Schnipsen', 0); } }
 function cue(text, owner) {
   if (tisch) return;                          // both score sheets say whose turn it is
                    // a finger flicking a disc, shown briefly: your move
@@ -940,7 +942,7 @@ function launch(d, vx, vz, w = 0, fromNet = false) {
   if (M && M.mode === 'online' && !fromNet) net.sendShot(d);
   keepShot(d);
   K.beginShot(world, d);
-  G.shots++; G.phi = d.phi; G.phis[d.owner] = d.phi;
+  G.shots++;
   G.aimDisc = null; G.phase = 'moving'; G.movingT = 0; G.rueck = 0;
   snd.flick(sp); buzz(Math.round(6 + 22 * clamp(sp / DISC_MAX, 0, 1)));
   hud();
@@ -1180,7 +1182,7 @@ function beginTurn() {
   if (M.tisch) seat = M.turn;
   if (!gegenueber() && seat !== M.turn) { const t = $('passTitle'); t.textContent = nameOf(M.turn) + ' ist dran'; t.style.fontSize = t.textContent.length > 16 ? '24px' : ''; openOv('pass'); scoreHud(); return; }
   const own = !gegenueber() || M.turn === seat;
-  const d = spawnAim(M.turn, own || M.ki ? G.phis[M.turn] : net.oppAim);
+  const d = spawnAim(M.turn);
   d.uid = (M.round - 1) * 2 * DISCS + (2 * DISCS - M.left[0] - M.left[1]) + 1;
   scoreHud();
   if (own) { if (G.mode !== 'flick') setMode('flick'); cue(gegenueber() ? 'Du bist dran' : nameOf(M.turn) + ' ist dran', M.turn); }
@@ -1362,7 +1364,7 @@ const TUT = [
   { title: 'Ausrichten', text: 'Tippe unten links auf das Pfeilkreuz. Fass dann den Stein an und schieb ihn auf der Linie zur Seite. Daneben ziehen dreht den Blick, mit zwei Fingern zoomst du.', poll: () => T.sawAim && T.moved && G.mode === 'flick',
     hint: () => (T.sawAim && T.moved ? 'Gut. Tippe unten links auf den Stein, dann kannst du wieder schnipsen.' : null) },
   { title: 'Gegner treffen', text: 'Liegt ein gegnerischer Stein auf dem Brett, musst du ihn treffen, sonst kommt dein Stein vom Brett. Schnips den roten Stein an.', shot: (r) => r.hitOpp, max: 4, miss: 'Nicht getroffen. Schieb den Stein zurecht oder ziele etwas anders, und nochmal.',
-    setup: () => { tutClear(); const d = K.addDisc(world, 1, 2, 12); addMesh(d, 2); G.phi = 0; if (G.aimDisc) setPhi(G.aimDisc, 0); } }
+    setup: () => { tutClear(); const d = K.addDisc(world, 1, 2, 12); addMesh(d, 2); if (G.aimDisc) setPhi(G.aimDisc, 0); } }
 ];
 function tutClear() { for (const d of world.discs) if (d.st === BOARD && d !== G.aimDisc) { d.st = GONE; removeMesh(d); } }      // earlier tries out of the way
 function tutShow(text) {
@@ -1604,7 +1606,7 @@ const net = {
   publish() {
     if (!M || M.mode !== 'online') return;
     const st = packState();
-    this.set({ st }, true);
+    this.set({ st, aim: 0 }, true);           // the last disc's place is over: the next one starts in the middle over there too
     try { matchStore().setItem(SAVE, JSON.stringify(st)); } catch (e) { /* no storage */ }
   },
   folgt() { const l = this.leitung(); return l && l.direkt ? 30 : 16; },      // how closely the disc over there follows: the more often news comes, the closer
@@ -1668,7 +1670,7 @@ const net = {
     const pr = o.presence;
     if (typeof pr.aim === 'number' && Number.isFinite(pr.aim)) {
       this.oppAim = clamp(pr.aim, -C.PHI_MAX, C.PHI_MAX);
-      if (G.phase === 'aim' && G.aimDisc && G.aimDisc.owner !== seat && Math.abs(G.aimDisc.phi - this.oppAim) > 1e-4) { G.aimDisc.phiT = this.oppAim; regung = performance.now(); }      // tick() slides it there, so the hand on it moves like a hand
+      if (!this.holt && G.phase === 'aim' && G.aimDisc && G.aimDisc.owner !== seat && Math.abs(G.aimDisc.phi - this.oppAim) > 1e-4) { G.aimDisc.phiT = this.oppAim; regung = performance.now(); }      // tick() slides it there, so the hand on it moves like a hand
     }
     heardReplay(pr.rp); heardExtras(pr);
     this.checkShot();                         // before the finger: a shot also takes the finger away

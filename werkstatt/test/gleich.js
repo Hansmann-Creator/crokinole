@@ -36,7 +36,7 @@ const mitte = (a) => { const s = a.slice().sort((x, y) => x - y); return s.lengt
         k.tick(Math.min(0.05, roh), Math.min(0.16, roh)); window.__sitz.schritt(n);
         const g = k.G.phase, m = k.M(); if (g !== phase) { L.push({ e: g, t: jetzt(), v: m ? m.v : -1 }); phase = g; }
         if (m && m.v !== v) { v = m.v; L.push({ e: 'stand', t: jetzt(), v }); }
-        const d = k.G.aimDisc; if (d !== stein) { stein = d; if (d) L.push({ e: 'stein', t: jetzt(), v: m ? m.v : -1 }); }
+        const d = k.G.aimDisc; if (d !== stein) { stein = d; if (d) L.push({ e: 'stein', t: jetzt(), v: m ? m.v : -1, neben: Math.abs(d.phi - k.K.freePhi(k.world(), d.owner, 0, d)) }); }
       };
       setInterval(lauf, window.__BILD);
     });
@@ -74,6 +74,7 @@ const mitte = (a) => { const s = a.slice().sort((x, y) => x - y); return s.lengt
   const zahl = (a) => { const g = a.filter(Number.isFinite); return mitte(g) + ' ms (höchstens ' + groesst(g) + ')'; };
   console.log(`Weg ${WEG}+${ZIT} ms, Verlust ${DROP}, direkt ${E.DIREKT ?? 'nein'}; ${los.length} Schüsse, Laufzeit im Mittel ${mitte(lauf)} ms`);
   console.log('  Stein verschieben, Rückstand:   ' + zahl(zieh)); console.log('  Schuss beginnt drüben später um: ' + zahl(los)); console.log('  Steine liegen drüben später um:  ' + zahl(still)); console.log('  Nächster Stein liegt bereit nach: ' + zahl(dran)); console.log('  größte Abweichung der eigenen Rechnung: ' + Math.max(...abw).toFixed(4) + ' cm');
+  const neben = await Promise.all(S.map((p) => p.evaluate(() => Math.max(...window.__log.filter((x) => x.e === 'stein').map((x) => x.neben))))); ok('jeder Stein beginnt auf beiden in der Mitte', neben.every((x) => x < 1e-6), neben.join(' / '));
   ok('alle Schüsse gespielt', los.length === N); ok('keine Skriptfehler', !fehler.length, fehler.join(' | '));
   if (E.LAUT) console.log(JSON.stringify({ zieh, los, still, dran, lauf }, (k, x) => (typeof x === 'number' ? Math.round(x) : x)), JSON.stringify(await Promise.all(S.map((p) => p.evaluate(() => window.__bild)))));
   console.log('Leitung am Ende', JSON.stringify(await direkt()));
