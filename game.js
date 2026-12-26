@@ -612,6 +612,7 @@ let wartTipp = 0;
 function wartEnde(e) {
   const p = TI.wart; TI.wart = null;
   if (p.weit >= 8 || e.timeStamp - p.t0 > 320) return;
+  if (kz && geteilt && vonSeite(1 - TI.seite, () => katzeGetippt(p.x0, p.y0))) { wartTipp = 0; return streichle(false, 1 - TI.seite); }      // the cat, seen from their own end
   if (e.timeStamp - wartTipp < 380) { Object.assign(TI.ander, wieImSitz()); wartTipp = 0; } else wartTipp = e.timeStamp;
 }
 /* Whose finger is it? The hand of the player who waits is never far. While flicking, only touches at the shooter's own end of
@@ -1146,13 +1147,13 @@ function katzeZug(getroffen) {
 function katzeStell(k, laeuft) {                  // the cat as it is to be now; laeuft: seen from the board, not after a reload
   if (Array.isArray(k)) k = kzGut(k) ? { x: k[0], z: k[1], n: k[2], p: !!k[3], t: 0.6 } : null;
   const war = kz; if (war && k && war.n === k.n) k.p = k.p || war.p, k.t = war.t === undefined ? k.t : war.t;
-  if (war && k && war !== k && war.n === k.n) k.l = war.l, k.s = war.s, k.m = war.m, k.g = war.g;
+  if (war && k && war !== k && war.n === k.n) k.l = war.l, k.s = war.s, k.m = war.m, k.g = war.g, k.r = war.r;
   kzTat = null; setKz(k || null);
   if (!k) { if (war) { kzWeg = kzNr(); katzbild.geht(kzSteine()); } return false; }
   if (war && war.x === k.x && war.z === k.z) return false;
   if (!laeuft) { katzeSitzt(k.x, k.z); return false; }
   kzDauer = katzbild.kommt(k.x * sg(), k.z * sg(), kzSteine(), k.n); after(0.78, () => snd.place());
-  if (kzHinweis-- > 0) after(kzDauer, () => { if (kz) toast('Die Katze will gestreichelt werden. Anschnipsen vertreibt sie auch, kostet aber den Stein.', 4.5); });
+  if (kzHinweis-- > 0) after(kzDauer, () => { if (kz) toast('Die Katze will gestreichelt werden: einfach antippen. Anschnipsen vertreibt sie auch, kostet aber den Stein.', 4.5); });
   return true;
 }
 let kzHinweis = 2;
@@ -1162,15 +1163,26 @@ function katzeWieDrueben(k) {                     // the other phone's shot is a
   if (kz && kz.x === k[0] && kz.z === k[1]) return;
   const war = kz; kzTat = null; setKz({ ...(war || { n: kzNr(), p: false }), x: k[0], z: k[1] }); if (war) katzbild.bleib(k[0] * sg(), k[1] * sg(), kz.n); else katzeSitzt(k[0], k[1]);
 }
-function streichle(vonDrueben) {
-  if (!kz || kz.p || replay || (G.phase === 'moving' && !vonDrueben)) return;
-  kz.p = true; kz.t = 3.4; kzTat = null; katzbild.genuss(); laut(snd, 'schnurrt', panOf(kz.x, kz.z)); buzz([10, 60, 10, 60, 10]);
-  const { x, z } = kz; regung = performance.now(); addLabel('🤚', 'streichelt', x, 15.5, z, 2.4);
-  for (let i = 0; i < 5; i++) after(0.4 + i * 0.5, () => addLabel('❤️', 'herz', x + (i % 2 ? 3.4 : -3.4), 12 + i % 3, z, 1.2));
-  if (!vonDrueben && M && M.mode === 'online') net.set({ str: kzTag() }, true);
+/* Stroked by the player s: one's own hand comes in from below, or the figure opposite reaches out (__sitz.streichel); where on the fur the hand is and what the
+   cat makes of it, both come from katzenleben.js. Stroked again while it lasts, it stays for another round (kz.r counts them, up to KZ_RUNDEN). */
+const KZ_LANG = 5.3, KZ_NOCH = 4.5, KZ_RUNDEN = 5;
+function streichle(vonDrueben, s = vonDrueben ? 1 - seat : seat) {
+  if (!kz || replay || (G.phase === 'moving' && !vonDrueben)) return;
+  if (kz.p) { if (!vonDrueben && (kz.t > 2.2 || kz.r >= KZ_RUNDEN || kz.t <= 0)) return; kz.t += KZ_NOCH; kz.r = (kz.r || 1) + 1; }
+  else { kz.p = true; kz.t = KZ_LANG; kz.r = 1; kzTat = null; katzbild.genuss(); }
+  const wer = kz, { x, z } = kz, hand = kz.r === 1 && !!window.__sitz && !!window.__sitz.streichel && window.__sitz.streichel(s, (o) => kz === wer && !!kz.p && !replay && katzbild.streichel(o)); regung = performance.now();
+  laut(snd, 'schnurrt', panOf(x, z)); after(2.6, () => { if (kz === wer) laut(snd, 'schnurrt', panOf(x, z)); }); buzz([0, 550, 12, 70, 10, 70, 8]); if (kz.r === 1 && !hand) addLabel('🤚', 'streichelt', x, 15.5, z, 2.4);
+  for (let i = 0; i < 5; i++) after(0.9 + i * 0.8, () => { if (kz === wer) addLabel('❤️', 'herz', x + (i % 2 ? 4.4 : -4.4), 12 + i % 3, z, 1.2); });
+  if (!vonDrueben && M && M.mode === 'online') net.set({ str: kzTag(), strn: kz.r }, true);
+}
+/* A tap on the cat itself is a hand on its fur. */
+function katzeGetippt(x, y) {
+  const l = kz && !replay && G.phase !== 'moving' && katzbild.leib(); if (!l) return false;
+  const px = view.H / 2 / Math.tan(cam.fov * Math.PI / 360) * (cam.zoom || 1), p = l.map((q) => { const d = q.distanceTo(cam.position); q.project(cam); return { x: (q.x + 1) / 2 * view.W, y: (1 - q.y) / 2 * view.H, r: Math.max(24, 4.6 * px / d), vorn: q.z < 1 }; });
+  return p.some((q, i) => q.vorn && (Math.hypot(q.x - x, q.y - y) < q.r || (i && segDist(p[i - 1].x, p[i - 1].y, q.x, q.y, x, y) < q.r * 0.85)));
 }
 const kzTag = () => M.id + '.' + kz.n + (kz.g ? '.' + kz.g : '');      // which visit is meant; g: it came while someone was thinking, as the g-th thing it did there
-function katzeHoert(pr) { if (kz && !kz.p && M && pr.str === kzTag()) streichle(true); }
+function katzeHoert(pr) { if (!kz || !M || pr.str !== kzTag()) return; if (!kz.p) streichle(true); else if (int(pr.strn, 2, KZ_RUNDEN) && pr.strn > (kz.r || 1)) streichle(true); }
 /* While someone is thinking. The longer they do not flick, the likelier it comes (DENKT in katze.js); left alone for long, it plays with the
    discs: it goes to one (zu), then pushes it along or off the board (schlag). That changes the board between two shots, so on two phones the
    one whose turn it is decides and tells the other: M.kg counts what it has done since the last shot (M.kgv), the state carries that number,
@@ -1240,7 +1252,7 @@ function katzeTakt(dt) {
   if (kz && !kz.p && G.phase === 'aim' && !replay) kz.l = (kz.l || 0) + dt;
   katzeDenkt(dt);
   if (kz && !kz.p && haeufig() === 0 && (!M || M.mode !== 'online' || net.opp)) { kz.p = true; kz.t = 0; }      // switched off while it sits there
-  if (kz && kz.p && G.phase !== 'moving' && !replay && (kz.t -= dt) <= 0) { setKz(null); kzWeg = kzNr(); katzbild.geht(kzSteine()); }
+  if (kz && kz.p && G.phase !== 'moving' && !replay && (kz.t <= 0 || katzbild.art() === 'genuss' || katzbild.art() === 'weg') && (kz.t -= dt) <= 0) { setKz(null); kzWeg = kzNr(); katzbild.geht(kzSteine()); }
   if (katzbild.art() === 'weg') return;
   let ziel = null, frei = 99, rollt = 0;          // what it watches: the fastest disc, else the one about to be shot
   if (replay || G.phase === 'moving') { let v = 4; for (const q of (replay ? replay.w : world).discs) { const s = Math.hypot(q.vx, q.vz); if (q.st === BOARD && s > v) { v = rollt = s; ziel = q; } } } else if (d) ziel = d;
@@ -2234,6 +2246,7 @@ function endPointer(e) {
   if (pinch) { if (touches.size < 2) pinch = null; return; }
   if (e.pointerId !== ptr.id) return;
   if (ptr.mode === 'stroke' && ptr.pass) strike();                        // lifted right after the disc: that was the flick
+  else if (ptr.mode !== 'grab' && ptr.moved < 12 && e.timeStamp - ptr.t0 < 420 && e.type === 'pointerup' && katzeGetippt(ptr.x0, ptr.y0)) { lastTap = 0; streichle(); }
   else if (ptr.mode !== 'grab' && ptr.moved < 12 && e.timeStamp - ptr.t0 < 320) {      // a plain tap
     if (G.mode === 'view' && e.timeStamp - lastTap < 380) { resetView(); lastTap = 0; }          // twice: sit up straight again
     else { lastTap = e.timeStamp; if (ptr.mode === 'tap' || ptr.mode === 'look' && !myTurn()) sendTap(ptr.x0, ptr.y0); }
@@ -2736,8 +2749,8 @@ if (hot && hot.ready) hot.ready(start); else start();
 window.__szene = { placeCamera, los: (k) => LOS[k](), partner: () => (net.link && rooms.list[0] ? { name: nameRein(rooms.list[0].name) || 'Mitspieler', fig: rooms.list[0].fig } : null), BRETTER, legeBrett, THREE, scene, cam, renderer, stube, nach, pace, ofen, TABLE_Y, RAIL_TOP, R_OUT, discGeo, discMat, shadowGeo, shadowMat, G, cs, view, M: () => M, world: () => world, dirty: () => { shadowFrames = 20; }, figurRegt: (n) => { figurSoll = figurSoll ? Math.min(figurSoll, n) : n; },
   sg, C, settings, saveSettings, farben: discHud, STEINE, steinMat, replay: () => replay,
   tisch: () => tisch, geteilt: () => geteilt, teile(an) { if (!M || !M.tisch) return; M.geteilt = an; if (M.phase === 'play' && G.phase !== 'moving') lokal.merke(); tischPruefe(); }, vonSeite, tischLuft, platz, drehung, TI, setMode, ptr, askReplay, canReplay, tischOk, lobbyUi, EMO, EMO_NAME, EMO_PAUSE, UMZCH, snd, buzz, keepAwake,
-  katze: { da: () => !!kz && !kz.p && !replay, streichle: () => streichle(), bild: () => katzbild }, K, Modi, ansage: { banner, toast, cue }, net, toScreen, resetView, nameOf, lokalName, seat: () => seat, hist: () => hist,
+  katze: { da: () => !!kz && !kz.p && !replay, streichle: (s) => streichle(false, s), bild: () => katzbild }, K, Modi, ansage: { banner, toast, cue }, net, toScreen, resetView, nameOf, lokalName, seat: () => seat, hist: () => hist,
   kopf: () => headPose(cs.sx, cs.el, cs.fw, cs.fx, cs.fz, cs.px, cs.pz), heimKopf: () => headPose(SX0, EL_HOME, FW0, 0, 0),
   heim: (c) => { c.copy(cam, false); c.fov = view.fov; const p = headPose(SX0, EL_HOME, FW0, 0, 0); c.position.set(p[0], p[1], p[2]); c.lookAt(p[3], 0, p[4]); c.setViewOffset(view.W, view.H, 0, -view.shift, view.W, view.H); c.updateMatrixWorld(true); } };      // for the figure opposite
-if (TEST) window.__crok = { brett: () => [brettDa, brettSoll()], TI, G, K, C, cs, view, settings, tick, render, toScreen, toBoard, discPx, ptr, setMode, world: () => world, launch, placeCamera, flickVector, snd, DISC_MAX, net, M: () => M, seat: () => seat, packState, validState, startLocal, startKi, ki, startSolo, nextRound, startTutorial, T: () => T, addMesh, scoreHud, panBy, replay: () => replay, lastShot: () => lastShot, askReplay, kz: () => kz, katzeStell, streichle, katzbild, haeufig, kzTat: () => kzTat, kzDenk: () => kzDenk, denkt, steinRutscht, strikeSpeed, pxPerCm, PX_PER_CM, hist: () => hist, showHist, finishRound, showRound };
+if (TEST) window.__crok = { brett: () => [brettDa, brettSoll()], TI, G, K, C, cs, view, settings, tick, render, toScreen, toBoard, discPx, ptr, setMode, world: () => world, launch, placeCamera, flickVector, snd, DISC_MAX, net, M: () => M, seat: () => seat, packState, validState, startLocal, startKi, ki, startSolo, nextRound, startTutorial, T: () => T, addMesh, scoreHud, panBy, replay: () => replay, lastShot: () => lastShot, askReplay, kz: () => kz, katzeStell, streichle, katzeGetippt, katzbild, haeufig, kzTat: () => kzTat, kzDenk: () => kzDenk, denkt, steinRutscht, strikeSpeed, pxPerCm, PX_PER_CM, hist: () => hist, showHist, finishRound, showRound };
 click('btnSens', () => { $('sensPanel').hidden = !$('sensPanel').hidden; });

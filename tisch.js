@@ -31,7 +31,7 @@ function druck(knopf, fn) { knopf.addEventListener('click', () => { if (S.ptr.mo
 const seite = (p, was) => { p.offen = p.offen === was ? '' : was; p.key = ''; stille(p); };
 for (const p of seiten) {
   druck(p.q('.tUm'), () => { if (S.seat() === p.s) S.setMode(S.G.mode === 'view' ? 'flick' : 'view'); });
-  druck(p.q('.tKatze'), () => S.katze.streichle());
+  druck(p.q('.tKatze'), () => S.katze.streichle(p.s));
   druck(p.q('.tEmoAuf'), () => { if (!p.offen && hand(1 - p.s)) emote(p, HIN); else seite(p, 'emo'); }); druck(p.q('.tMenu'), () => seite(p, 'pause'));
   S.EMO.forEach((e, i) => { const b = D.createElement('button'); b.type = 'button'; b.textContent = e; b.setAttribute('aria-label', S.EMO_NAME[i]); druck(b, () => emote(p, i)); p.q('.tEmo').append(b); });
   for (let i = 0; i < 6; i++) { const b = D.createElement('button'); b.type = 'button'; b.className = 'wort'; druck(b, () => emote(p, AB + i)); p.q('.tEmo').append(b); }

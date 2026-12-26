@@ -138,5 +138,9 @@ export function koerper(THREE, D, schattenGeo, schattenMat) {
     bild.offset.set(Math.min(0.09, Math.max(-0.09, -P.bx * 0.09)), Math.min(0.08, Math.max(-0.08, P.by * 0.08))); pupille(Math.min(1, Math.max(0, P.pup)));
     barthaar[0].rotation.set(0, -P.bart * 0.55, 0); barthaar[1].rotation.set(0, P.bart * 0.55, 0);
   }
-  return { gruppe, boden, stelle, glocke, K, haut: leib, fell: pelz, dreiecke: IX.length / 3 + D.teile.fell.v * 12 };
+  /* Wo eine Hand sie berührt: Punkte auf dem Fell der stehenden Katze, jeder an seinem Knochen. ruecken: vom Scheitel bis vor den Schwanz; bauch: von der Brust abwärts */
+  const rand = (z0, unten) => { let m = unten ? 1e9 : -1e9; for (const g of [haut, haar.geometry]) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) if (Math.abs(p.getX(i)) < 0.5 && Math.abs(p.getZ(i) - z0) < 0.35) m = unten ? Math.min(m, p.getY(i)) : Math.max(m, p.getY(i)); } return m; };
+  const stellen = (l, unten) => l.map(([n, z]) => { const y = rand(z, unten), o = ORT[NR[n]]; return { b: K(n), v: V(0, (Math.abs(y) < 50 ? y : o[1] + (unten ? -2 : 2)) - o[1], z - o[2]) }; });
+  const fellort = { ruecken: stellen([['kopf', KM[2] + G * 0.9], ['kopf', KM[2] - G * 1.3], ['brust', ORT[NR.brust][2] - 0.6], ['lende', ORT[NR.lende][2] - 0.6], ['huefte', ORT[NR.huefte][2] - 1.1]]), bauch: stellen([['brust', ORT[NR.brust][2]], ['lende', ORT[NR.lende][2]]], true) };
+  return { gruppe, boden, stelle, fellort, glocke, K, haut: leib, fell: pelz, dreiecke: IX.length / 3 + D.teile.fell.v * 12 };
 }
