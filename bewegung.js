@@ -148,7 +148,9 @@ export function belebe(THREE, o) {
   const nah = (r) => (sofort ? 1 : 1 - Math.exp(-dt * r));
 
   /* Kleine Gesten in Ruhe (haende.js): alle paar Sekunden eine, nie zweimal dieselbe hintereinander */
-  function ruhegeste(t) { const R = W.gesten; if (!R) return null; const P = R.alle, n = Math.floor(t / P), u = t - n * P; let i = Math.floor(zufall(n, 5) * R.liste.length); if (i === Math.floor(zufall(n - 1, 5) * R.liste.length)) i = (i + 1) % R.liste.length; const g = R.liste[i]; return u < g.dauer ? { g, u, k: sanft(0, 0.5, u) * (1 - sanft(g.dauer - 0.5, g.dauer, u)) } : null; }
+  let probe = null;
+  function ruhegeste(t) { const R = W.gesten; if (!R) return null; const G = window.__GESTE; if (G !== undefined) { if (!probe || probe.n !== G) probe = { n: G, t }; const g = R.liste[G], u = t - probe.t; return g && u < g.dauer ? { g, u, k: sanft(0, 0.5, u) * (1 - sanft(g.dauer - 0.5, g.dauer, u)) } : null; } probe = null;      // __GESTE: nur zum Ansehen (werkstatt/film)
+    const P = R.alle, n = Math.floor(t / P), u = t - n * P; let i = Math.floor(zufall(n, 5) * R.liste.length); if (i === Math.floor(zufall(n - 1, 5) * R.liste.length)) i = (i + 1) % R.liste.length; const g = R.liste[i]; return u < g.dauer ? { g, u, k: sanft(0, 0.5, u) * (1 - sanft(g.dauer - 0.5, g.dauer, u)) } : null; }
 
   let mood = 'ruhig', stark = 1, seit = 0, zeit = 0, greif = null, greifSeit = 0, seite = -1, reck = 0; const um = { x: 0, y: 0, z: 0 }, STEIN = V(0, 0, 0), HIN = V(0, 0, 0), SP = V(0, 0, 0), Q = V(0, 0, 0), QUER = V(0, 0, 0);
   const lidTafel = {}; for (const m in LID) lidTafel[m] = (W.lid && W.lid[m]) || (o.lid && (m === 'ruhig' || m === 'winkt') ? o.lid : LID[m]);
@@ -158,8 +160,21 @@ export function belebe(THREE, o) {
   let nach = -9, zwinkt = -9, R = null, TR = 0; const M_ = { sh: 0, sv: 0, oa: 0, ob: 0 }, SCHWER = { vy: 0, vx: 0, ob: 0 };
   const ab = (L, T) => { let e = null; if (L) for (const q of L) { if (q[0] > T + 1e-6) break; e = q; } return e; };      // der Eintrag, der gerade gilt
   const [vx_, vy_, vz_] = o.versatz ? [o.versatz[0], o.versatz[1], o.versatz[2]] : [1, 0, 0], koerperV = (p, f, r, e) => koerper([p[0] * vx_, p[1] + vy_, p[2] + vz_], f, r, e);
+  /* ---------- Reden ----------
+     Je Silbe geht der Mund auf, auf betonten nickt der Kopf und die Schultern gehen mit; bei einer Frage legt er sich schief. hand: was die Hände dazu tun */
+  let rede = null, mundAuf = 0, sprechend = 0;
+  function sprich(text, hand) {
+    const L = []; let z = 0.28; for (const w of text.split(/\s+/)) { const n = (w.match(/[aeiouyäöü]+/gi) || [1]).length, laut = /!/.test(w) || w.replace(/[^\wäöüß]/gi, '').length > 6; for (let i = 0; i < n; i++) { L.push([z, i === 0 && (laut || L.length === 0) ? 1 : 0.62]); z += 0.135; } z += /[.!?…]$/.test(w) ? 0.26 : /,$/.test(w) ? 0.16 : 0.035; }
+    rede = { von: zeit, L, ende: z, hand, frage: /\?$/.test(text), laut: /!$/.test(text) };
+  }
+  function redet(t, B) {
+    const u = t - rede.von; mundAuf = 0; sprechend = 0; if (u > rede.ende + 0.9 || u < 0 || mood === 'ruhig' || greif) { rede = null; return; }
+    let ton = 0; for (const [a, k] of rede.L) if (u > a && u < a + 0.15) mundAuf = Math.max(mundAuf, 0.95 * k * Math.sin((u - a) / 0.15 * Math.PI)); for (const [a, k] of rede.L) if (k === 1 && u > a - 0.08 && u < a + 0.3) ton = Math.max(ton, Math.sin((u - a + 0.08) / 0.38 * Math.PI));
+    sprechend = sanft(0.1, 0.3, u) * (1 - sanft(rede.ende - 0.1, rede.ende + 0.15, u)); B.nx += 0.11 * ton - 0.03 * sprechend; B.y += 0.5 * ton; M_.sh += 0.6 * ton; if (rede.frage) { const q = sanft(rede.ende - 0.7, rede.ende - 0.1, u); B.nz += 0.18 * q; M_.sh += 0.8 * q; } else if (rede.laut) B.z += 1.4 * sanft(rede.ende - 0.5, rede.ende - 0.2, u);
+  }
   /* Was die Hand laut Blatt gerade tut; vor dem ersten Eintrag holt sie aus der Ruhe heraus Schwung */
   function handlung(a) {
+    if (rede && rede.hand && zeit - rede.von > 0.22 && zeit - rede.von < rede.ende + 0.35) { const z = c.T; c.T = zeit - rede.von - 0.22 - (a.s > 0 ? 0 : 0.06); const n = rede.hand(a.s, c, tisch, koerperV); c.T = z; return n; }
     const Th = max0(TR - (a.s > 0 ? R.v ?? 0.05 : 0)), e = ab(R.h, Th), t = c.T; let n;
     if (!e) { c.T = 0; n = (W.pose.ruhig)(a.s, c, tisch, koerper); ZP.x += a.s * 1.2; ZP.y += 1.6; ZP.z -= 2.2; n = 'greift'; }
     else { c.T = Th - e[0] + (e[2] || 0); n = typeof e[1] === 'function' ? e[1](a.s, c, tisch, koerperV) : (W.pose[e[1]] || W.pose.ruhig)(a.s, c, tisch, koerper); }
@@ -285,10 +300,19 @@ export function belebe(THREE, o) {
 
     c.geste = greif || mood !== 'ruhig' ? null : ruhegeste(t);
     /* Körper: erst sagt das Wesen, wohin es will, dann ziehen die Federn */
-    Object.assign(B, LEER); W.leib(c, B); if (c.geste && c.geste.g.leib) { Object.assign(VOR, B); c.geste.g.leib(c, B, c.geste.u); for (const q in LEER) B[q] = VOR[q] + (B[q] - VOR[q]) * c.geste.k; } for (const q in M_) M_[q] = 0; R = (W.regie && !greif && W.regie[mood]) || null; TR = R && R.rund && T > R.rund[1] ? R.rund[0] + (T - R.rund[0]) % (R.rund[1] - R.rund[0]) : T; let ruck = 1;
+    Object.assign(B, LEER); W.leib(c, B); if (c.geste && c.geste.g.leib) { Object.assign(VOR, B); c.geste.g.leib(c, B, c.geste.u); for (const q in LEER) B[q] = VOR[q] + (B[q] - VOR[q]) * c.geste.k; } for (const q in M_) M_[q] = 0; R = (W.regie && !greif && W.regie[mood]) || null; const RG = !R && c.geste && c.geste.g.k ? c.geste.g : null; TR = R && R.rund && T > R.rund[1] ? R.rund[0] + (T - R.rund[0]) % (R.rund[1] - R.rund[0]) : T; let ruck = 1;
     if (W.mood[mood]) { Object.assign(VOR, B); const Tz = c.T; if (R && !FEST[mood]) c.T = Math.max(0, T - (R.k[1] ? R.k[1][0] : 0)); W.mood[mood](c, B); c.T = Tz; if (R) { const g = R.alt ?? 1; for (const q in LEER) B[q] = VOR[q] + (B[q] - VOR[q]) * g; }
       if (R) { const e = ab(R.k, TR), X = { ...B, ...M_ }; if (e) { for (const q in e[1]) X[q] += q === 's' ? e[1].s - 1 : e[1][q]; ruck = e[2] || 1; if (e !== R.war) { if (R.war && Math.abs((e[1].ny || 0) - (R.war[1].ny || 0)) > 0.3) zwinkt = zeit; R.war = e; } } if (R.w) R.w(c, X, TR); for (const q in LEER) B[q] = X[q]; for (const q in M_) M_[q] = X[q] * stark; }
       if (stark !== 1) for (const q in LEER) B[q] = VOR[q] + (B[q] - VOR[q]) * stark; }
+    /* Ruhe ist nie still: das Gewicht wandert, die Brust hebt sich, ab und zu ein Seufzer; dazu Körper und Blick der kleinen Szenen (szenen.js) */
+    let schautX = 0, schautY = 0; if (W.leben && !R && !zielend && !(greif && art === 'streichelt')) {
+      const [weit, takt, tief, neugier] = W.leben, n = Math.floor(t / takt), u = t - n * takt, z = (i) => zufall(n + i, 21) * 2 - 1, k = sanft(0, Math.min(1.6, takt * 0.35), u), g = z(-1) + (z(0) - z(-1)) * k, h = zufall(n, 33) < 0.3 ? tief : 0, ruhe = c.geste ? 1 - 0.7 * c.geste.k : 1;
+      B.x += 1.5 * weit * g * ruhe; B.rz -= 0.03 * weit * g * ruhe; B.nz += 0.05 * weit * g * ruhe; B.y -= 0.7 * weit * Math.sin(k * Math.PI) * ruhe; M_.sv += 0.35 * weit * g; M_.sh += 0.22 * Math.sin(t * 1.9 / Math.sqrt(takt / 5));
+      if (h && !c.geste) { const q = glocke((u - 0.8) / 1.5), a = glocke((u - 2) / 1.6); if (u > 0.8 && u < 2.3) { M_.sh += 1.5 * h * q; B.s += 0.018 * h * q; B.nx -= 0.05 * h * q; } if (u > 2 && u < 3.6) { M_.sh -= 1.3 * h * a; B.y -= 1.1 * h * a; B.nx += 0.07 * h * a; } }
+      if (!c.geste && !greif && mood === 'ruhig' && zufall(n, 41) < neugier && u > takt * 0.45 && u < takt * 0.45 + 0.7 + zufall(n, 43)) { schautX = (zufall(n, 44) < 0.5 ? -1 : 1) * (0.34 + 0.3 * zufall(n, 45)); schautY = 0.3 * zufall(n, 46) - 0.12; B.ny += schautX * 0.16; }
+    }
+    if (RG) { R = RG; TR = c.geste.u; const e = ab(RG.k, TR), X = { ...LEER, ...M_ }, q = c.geste.k; if (e) { for (const i in e[1]) X[i] += i === 's' ? e[1].s - 1 : e[1][i]; ruck = 1 + ((e[2] || 1) - 1) * q; } if (RG.w) RG.w(c, X, TR); for (const i in LEER) B[i] += (X[i] - LEER[i]) * q; for (const i in M_) M_[i] += (X[i] - M_[i]) * q; }
+    if (rede) redet(t, B);
     /* Der Schuss: Atem anhalten und Augen schmal beim Spannen, ein Ruck, dann reckt sie sich und schaut dem Stein nach */
     if (art === 'schnippt' && SCHUSS.art !== art) SCHUSS.t = greifSeit; SCHUSS.art = art; const nachS = t - SCHUSS.t, eifer = W.eifer ?? 1, folgt = nachS < 1.25 && nachS >= 0 && (!mood || mood === 'ruhig' || mood === 'zielt') ? sanft(0.1, 0.3, nachS) * (1 - sanft(0.75, 1.25, nachS)) * eifer : 0;
     if (c.holt) { const q = c.holt * c.holt * eifer; B.y -= 0.7 * q; B.nx += 0.04 * q; B.s -= 0.015 * q; M_.sh += 1.3 * q; M_.oa += 0.25 * q; } if (folgt) { B.y += 1.9 * folgt; B.nx -= 0.1 * folgt; B.rx += 0.03 * folgt; B.s += 0.02 * folgt; M_.sh += 0.9 * folgt; M_.oa -= 0.35 * folgt; }
@@ -302,7 +326,7 @@ export function belebe(THREE, o) {
     wurzel.position.set(p.x, p.y + (W.sitz || 0), p.z); const st = Math.max(0.7, Math.min(1.3, p.s)); wurzel.scale.set(1 / Math.sqrt(st), st, 1 / Math.sqrt(st));
     wirbel.forEach((b, i) => { const a = W.teilung[i]; b.rotation.set(p.rx * a, p.ry * a, p.rz * a); });
     let gx = 0, gy = -0.1, ex, ey; if (blick) { kopf.parent.updateWorldMatrix(true, false); Q.copy(blick); kopf.parent.worldToLocal(Q).sub(kopf.position); gx = Math.max(-0.7, Math.min(0.7, Math.atan2(Q.x, Q.z))); gy = Math.max(-0.6, Math.min(0.35, Math.atan2(Q.y - 1.7, Math.hypot(Q.x, Q.z)))); }
-    const [bf, bd] = W.feder.blick || [9, 1]; if (R && R.b) { const e = ab(R.b, TR); if (e) { gx = Math.max(-0.8, Math.min(0.8, gx + e[1])); gy = Math.max(-0.7, Math.min(0.5, gy + e[2])); } }
+    const [bf, bd] = W.feder.blick || [9, 1]; gx += schautX; gy += schautY; if (R && R.b) { const e = ab(R.b, TR); if (e) { gx = Math.max(-0.8, Math.min(0.8, gx + e[1])); gy = Math.max(-0.7, Math.min(0.5, gy + e[2])); } }
     /* Die Augen springen zuerst, der Kopf kommt nach; bei weiten Sprüngen gehört ein Lidschlag dazu */
     if (Math.abs(gx - (F.ziel || 0)) > 0.32 && !sofort) zwinkt = zeit; F.ziel = gx; F.ex = (F.ex || 0) + (gx - (F.ex || 0)) * nah(26); F.ey = (F.ey || 0) + (gy - (F.ey || 0)) * nah(26); ex = F.ex; ey = F.ey; gx = feder('gx', gx, bf, bd); gy = feder('gy', gy, bf, bd); const [g1, g2] = W.dreht || [0.45, 0.35];
     let augeX = 0, augeY = 0; { const weich = (v, g, h) => { const q = Math.abs(v); return q <= g ? v : Math.sign(v) * (g + (h - g) * (1 - Math.exp((g - q) / (h - g)))); };      // so weit dreht sich kein Hals: gegen Ende immer schwerer
@@ -317,13 +341,13 @@ export function belebe(THREE, o) {
     }
     if (W.eigen) W.eigen(c, o.teile, wirbel);
 
-    const LR = R && ab(R.l, TR), L0 = LR ? [LR[1], LR[2]] : lidTafel[mood], L = c.holt || folgt ? [L0[0] + 0.16 * c.holt - 0.4 * folgt, L0[1] - 0.12 * c.holt + 0.3 * folgt] : L0, schief = LR ? LR[3] || 0 : 0, kl = nah(R ? 17 : 9), [bt, bl] = W.blinzelt || [4.3, 0.16], bz = (t + o.blinzel) % bt, zd = (t - zwinkt) / Math.max(0.13, bl * 0.9), zu = Math.max(L[1] < 0.12 || bz >= bl || R ? 0 : Math.sin(bz / bl * Math.PI), zd > 0 && zd < 1 && L[1] - L[0] > 0.3 ? Math.sin(zd * Math.PI) : 0), senkt = Math.max(-0.1, Math.min(0.2, -augeY * 0.45));      // schaut sie nach unten, senkt sich das Oberlid mit
+    const LR = R && ab(R.l, TR), L0 = LR ? [LR[1], LR[2]] : lidTafel[mood], L = c.holt || folgt ? [L0[0] + 0.16 * c.holt - 0.4 * folgt, L0[1] - 0.12 * c.holt + 0.3 * folgt] : L0, schief = LR ? LR[3] || 0 : 0, kl = nah(R ? 17 : 9), [bt, bl] = W.blinzelt || [4.3, 0.16], bz = (t + o.blinzel) % bt, zd = (t - zwinkt) / Math.max(0.13, bl * 0.9), zu = Math.max(L[1] < 0.12 || bz >= bl || (R && !RG) ? 0 : Math.sin(bz / bl * Math.PI), zd > 0 && zd < 1 && L[1] - L[0] > 0.3 ? Math.sin(zd * Math.PI) : 0), senkt = Math.max(-0.1, Math.min(0.2, -augeY * 0.45));      // schaut sie nach unten, senkt sich das Oberlid mit
     for (const a of augen) {
       const wink = (mood === 'zielt' || (ZWINKERT[mood] && T > 0.7 && T < 1.3)) && a.s === (W.zielauge ?? 1), ob = wink ? 0.16 : Math.min(L[0] + (L[0] < 0 ? senkt : 0) + Math.max(0, schief * a.s) * 1.1, Math.max(L[0], L[1])), u = wink ? 0.14 : L[1] - Math.max(0, schief * a.s) * 0.2; a.o += (ob - a.o) * kl; a.u += (u - a.u) * kl;
       a.oben.rotation.x = a.o + (a.u + 0.03 - a.o) * zu; a.unten.rotation.x = a.u; a.gl.visible = a.u - a.oben.rotation.x > 0.55; a.oben.zu.visible = a.u - a.oben.rotation.x < 0.12; // geschlossen: kräftiger Lidstrich, sonst wirkt das Auge leer
       a.ball.rotation.set(-augeY, augeX, 0);
     }
-    if (o.mimik) { const e = R && ab(R.m, TR), g = e ? e[1] : GES[mood] || mood; o.mimik(R ? nah(12) : k, mood, g, t, T, e ? e[2] ?? 1 : 1, R && R.mund ? R.mund(TR) : 0); }
+    if (o.mimik) { const e = R && ab(R.m, TR), g = e ? e[1] : GES[mood] || mood; o.mimik(R ? nah(12) : k, mood, g, t, T, e ? e[2] ?? 1 : 1, (R && R.mund ? R.mund(TR) : 0) + mundAuf, sprechend); }
     if (o.beiwerk) o.beiwerk(mood, T);
     const kraft = Math.max(0, feder('kraft', mood === 'bizeps' ? 1 + 0.35 * Math.sin(T * 5) : 0, 9, 0.6));
 
@@ -332,7 +356,7 @@ export function belebe(THREE, o) {
       const fell = !!greif && greif.art === 'streichelt', da = greif && ((G.beide && !fell) || a.s === seite); let h, r = 9, rf = 14; anKoerper = false; a.name = '';
       if (ich && !da) continue;
       if (da) { unruhig = true; [h, r, rf] = amStein(a, t); if (fell) r = 6 + 16 * sanft(0.1, 0.55, c.lang); }
-      else { c.d = null; const rg = !greif && mood === 'ruhig' ? c.geste : null; a.spiel = null; a.name = (rg && rg.g.pose ? (a.spiel = rg.g.finger, rg.g.pose(a.s, c, tisch, koerper, rg.u)) : null) || (greif && W.stuetzt ? W.stuetzt(a.s, c, tisch, koerper) : R ? handlung(a) : (W.pose[mood] || W.pose.ruhig)(a.s, c, tisch, koerper)) || 'ruhe'; h = HAND[a.name]; if (anKoerper) { ZP.applyMatrix4(BD); ZQ.premultiply(QB); ZPOL.applyQuaternion(QB); } }
+      else { c.d = null; const rg = !greif && mood === 'ruhig' ? c.geste : null; a.spiel = null; a.name = (rg && rg.g.pose ? (a.spiel = rg.g.finger, rg.g.pose(a.s, c, tisch, koerper, rg.u)) : null) || (greif && W.stuetzt ? W.stuetzt(a.s, c, tisch, koerper) : R && (R.h || !RG) ? handlung(a) : (W.pose[mood] || W.pose.ruhig)(a.s, c, tisch, koerper)) || 'ruhe'; h = HAND[a.name]; if (anKoerper) { ZP.applyMatrix4(BD); ZQ.premultiply(QB); ZPOL.applyQuaternion(QB); } }
       const liegt = !da && !anKoerper && ZP.y < (W.auflage ?? 1.6) + 1.2 && !c.d;
       /* c.d: schnelle Zugabe (Klatschen, Zittern), die nicht durch die träge Feder geht, sonst träfen sich die Hände nie */
       if (!a.d) a.d = V(0, 0, 0); DI.set(0, 0, 0); if (!da && c.d) { DI.set(...c.d); if (anKoerper) DI.applyQuaternion(QB); DI.multiplyScalar(Math.min(1, T * 4)); } if (sofort) a.d.copy(DI); else a.d.lerp(DI, nah(!da && c.d ? 45 : 12));
@@ -367,5 +391,5 @@ export function belebe(THREE, o) {
     setMood('ruhig'); update(0, null, true);
   /* Nur der eigene Arm, wie man ihn selbst sieht: von (im Raum der Figur) ist der Punkt, aus dem er kommt; null: wieder normal */
   function setIch(von) { ich = von ? { von } : null; if (von) { seite = -1; arme[0].p.copy(von); if (arme[0].v) arme[0].vor.copy(von); } }
-  return { setMood, setGreif, setUmsehen, setIch, update, get mood() { return mood; } };
+  return { setMood, sprich, setGreif, setUmsehen, setIch, update, get mood() { return mood; } };
 }

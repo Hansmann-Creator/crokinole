@@ -6,7 +6,7 @@
    erscheinen nur dort, wo die Fläche vom Betrachter wegkippt, der Rest steckt schon im Bild. Das ist ein zweiter Zeichenaufruf.
    filmfigur(THREE, wer, farbe, daten, bild) -> { group, setMood, setGreif, setUmsehen, setFarbe, update(zeit, blick), mood, kopf, arme }. Bewegung: bewegung.js, Verhalten: wesen.js und regung.js.
    Daten: film-*.js und film-*.webp, erzeugt in werkstatt/film. */
-import { WESEN } from './regie.js';
+import { WESEN } from './szenen.js';
 import { beiwerk } from './haende.js';
 import { belebe, gelenke, MOODS, GES } from './bewegung.js';
 
@@ -193,10 +193,11 @@ export function filmfigur(THREE, wer, farbe, M, bild) {
   /* ---------- Gesicht: zwei Bilder werden ineinander geblendet, der Kiefer geht mit ---------- */
   const augen = [-1, 1].map((s) => ({ s, ball: { rotation: new THREE.Euler() }, gl: {}, oben: { rotation: { x: 0 }, zu: {} }, unten: { rotation: { x: 0 } }, o: -0.6, u: 0.6 }));
   const fach = [{ m: '', g: 0 }, { m: '', g: 0 }], BM = new THREE.Matrix4(); let kiefer = 0;
-  function mimik(k, mood, ges, t, seit, stark = 1, mund = 0) {
+  function mimik(k, mood, ges, t, seit, stark = 1, mund = 0, spricht = 0) {
     ges = LEIHT[ges] || ges; const ziel = ges === 'ruhig' ? '' : ges; if (ziel && fach[0].m !== ziel && fach[1].m !== ziel) { const f = fach[0].g <= fach[1].g ? fach[0] : fach[1]; f.m = ziel; f.g = 0; (f === fach[0] ? u.uM1 : u.uM2).value.set(...M.miene[ziel]); }
     k = Math.min(1, k * 1.5); let kz = 0; fach.forEach((f, i) => { f.g += ((f.m === ziel && ziel ? stark : 0) - f.g) * k; if (f.g < 0.004) f.g = 0; const a = A.kiefer[f.m] || 0; kz += f.g * a; u.uMk.value.setComponent(i, a); u.uMg.value.setComponent(i, f.g); });
-    kiefer = kz + (ges === 'jubelt' ? 0.16 * Math.sin(seit * 13) * Math.exp(-seit * 0.4) : 0); kiefer = Math.max(0, kiefer + mund * Math.min(1, kz + 0.2)); u.uKiefer.value = kiefer;
+    kiefer = kz + (ges === 'jubelt' ? 0.16 * Math.sin(seit * 13) * Math.exp(-seit * 0.4) : 0); kiefer = Math.max(0, kiefer * (1 - 0.72 * spricht) + mund * Math.min(1, kz + 0.2));      // beim Reden geht der Mund zwischen den Silben fast zu
+    u.uKiefer.value = kiefer;
     augen.forEach((a, i) => { const o = Math.min(E.auf[i], -a.oben.rotation.x * AM), n = Math.min(o, Math.max(-E.ab, -a.unten.rotation.x * AM)), zu = 1 - Math.min(1, Math.max(0, (o - n) / (E.auf[i] + E.ab) * 1.15)); if (i) { u.uLid.value.z = zu < 0.02 ? 9 : o; u.uLid.value.w = zu < 0.02 ? -9 : n; u.uOff.value.y = Math.min(1, zu * 2.2); } else { u.uLid.value.x = zu < 0.02 ? 9 : o; u.uLid.value.y = zu < 0.02 ? -9 : n; u.uOff.value.x = Math.min(1, zu * 2.2); } });
     u.uBlick.value.setFromMatrix4(BM.makeRotationFromEuler(augen[0].ball.rotation));
   }
@@ -219,5 +220,6 @@ export function filmfigur(THREE, wer, farbe, M, bild) {
   const leben = belebe(THREE, { group, wurzel, knochen, wirbel: BAU.wirbel.length, orte, kopf, arme, augen, ketten, teile: {}, stimm, tropfen, mimik, HK, L1, L2, lid: null, wesen, versatz: A.k, packt: !!BAU.finger && !W0.griff.beide, schulter: BAU.schulter, blinzel: 0.9 + wer.length * 0.37, traene: E.k[0] * M.fk[0], stirn: [9, 6], gesicht: flaeche, flaeche, beiwerk: beiwerk(THREE, { group, kopf, mund: A.mund, zunge: A.zunge, flaeche: gesicht }) });
   /* Nur die Arme, für die eigene Hand beim Handschlag (handschlag.js) */
   function nurArm(an) { u.uAb.value = an ? armAb : -1; kopf.visible = !an; }
+  leben.redet = (text, i) => leben.sprich(text, W0.rede && W0.rede(i));
   return Object.assign(leben, { group, setFarbe, kopf, arme, nurArm, handmass: HK, armlang: L1 + L2 + 4.4 * HK, scheitel: M.scheitel });
 }

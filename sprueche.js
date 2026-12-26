@@ -8,7 +8,7 @@
 export const AB = 100;
 /* Sechs Anlässe, immer in dieser Reihenfolge und auf demselben Platz in der Leiste, je Figur und Anlass drei Sprüche.
    Zeile, Zeichen, Bewegung der Figur, Sekunden */
-export const ANLASS = [['Auslachen', '😂', 'lacht', 2.6], ['Ärgern', '😏', 'kichert', 2.6], ['Loben', '👏', 'klatscht', 2.6], ['Mitfreuen', '🥳', 'jubelt', 2.8], ['Fluchen', '😤', 'knurrt', 2.4], ['Angeben', '😎', 'bizeps', 2.8]];
+export const ANLASS = [['Auslachen', '😂', 'lacht', 3], ['Ärgern', '😏', 'kichert', 3], ['Loben', '👏', 'klatscht', 3], ['Mitfreuen', '🥳', 'jubelt', 3], ['Fluchen', '😤', 'knurrt', 3], ['Angeben', '😎', 'bizeps', 3]];
 export const SPRUECHE = {
   frida: [                                                           // frech, schnell, meint es gut
     ['War das Kunst oder kann das weg?', 'Ups! Und das mit Anlauf.', 'Den Stein sehen wir nie wieder.'],
@@ -71,6 +71,7 @@ const N = ANLASS.length, FASSUNGEN = 3, anlass = (i) => (i - AB) % N;
 export const gibt = (i) => Number.isInteger(i) && i >= AB && i < AB + N * FASSUNGEN;
 export const spruch = (wer, i) => (SPRUECHE[wer] || SPRUECHE.frida)[anlass(i)][Math.floor((i - AB) / N)];
 export const geste = (i) => ANLASS[anlass(i)].slice(2);
+export const zeile = (i) => anlass(i) * FASSUNGEN + Math.floor((i - AB) / N);      // der wievielte Spruch im Block der Figur, von oben gezählt
 
 /* Was die Leiste gerade anbietet: je Anlass einen Spruch. Ist er gerufen, rückt dort der nächste nach; der Würfel tauscht alle. */
 const dran = {}, reihe = (wer) => dran[wer] || (dran[wer] = ANLASS.map(() => 0));

@@ -46,3 +46,5 @@ Finger im Modell brauchen Luft dazwischen (Radius kleiner als der halbe Abstand)
 `regie.js` im Spielordner enthält je Figur und Stimmung ein Blatt: `k` Körperposen über die Zeit, `h` Hände, `m` Gesichter, `l` Lider, `b` Blick, `w` stetige Bewegung, `rund` Schleife, `alt` Anteil der Grundbewegung aus wesen.js. `bewegung.js` zieht die Federn dorthin. Alles ansehen mit
 `node streifen.js <Spielordner> <Figur> aus.jpg jubelt schade ...` (Bildfolge je Stimmung, `schuss` zeigt den ganzen Schuss). `hfkurz.js` zeigt den High Five, `petkatze.js` das Streicheln.
 `hub` (so hoch reicht der Körper, ohne dass sein unterer Rand über den Tisch steigt) und `eifer` (Mitfiebern beim eigenen Schuss) stehen am Ende von regie.js.
+
+`szenen.js` baut darauf auf: Mimik zu den kleinen Handgesten der Ruhe, je Figur zwei eigene Szenen und zu jedem Spruch, was die Hände tun (`REDE`, Reihenfolge wie in sprueche.js; bei einem neuen Spruch dort mit ändern). `leben`: wie sie stillsitzt. Ansehen mit streifen.js: `g0` bis `g5` für die Ruhegesten, `r0` bis `r17` für die Sprüche (mit ENDE=9).

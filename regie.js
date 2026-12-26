@@ -218,4 +218,4 @@ for (const w in ALLE) WESEN[w].regie = ALLE[w];
 WESEN.frida.hub = 0; WESEN.santa.hub = 2.5; WESEN.hase.hub = 6;
 /* Wie sehr sie beim eigenen Schuss mitfiebert */
 for (const [w, e] of Object.entries({ baer: 0.6, hase: 1.5, fuchs: 1, katze: 0.45, rentier: 1.2, santa: 0.75, oskar: 0.6, frida: 1.1 })) WESEN[w].eifer = e;
-export { WESEN };
+export { WESEN, griffe, MASS, nur };
