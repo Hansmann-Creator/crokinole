@@ -56,7 +56,7 @@ const NEU = {
       lacht: (s, c, T, K) => { if (s > 0) { K([5, 16 + auf(c.T, 14), 9], [-0.85, 0.1, 0.2], [0, 0.2, 1], [1, 0, -0.3]); return 'offen'; } const w = 1.2 * sin(c.T * 9); K([-13, 25 + w, 19], [0.12, 0.08 + 0.05 * w, 1], [0, 1, 0], [-1, -0.3, -0.2]); return 'zeigt'; },
       kichert: (s, c, T, K) => { if (s < 0) return W.fuchs.pose.schade(-1, c, T, K); K([4, 29.5, 15.5], [-0.75, 0.6, -0.1], [0.3, 0.1, 1], [1, -0.6, 0.1]); return 'flach'; },
       nickt: (s, c, T, K) => { if (s < 0) return W.fuchs.pose.schade(-1, c, T, K); const k = mal(c, 0.3, 2, 2.4); K([6.5, 30.5, 15 - 1.4 * k], [-0.55, 0.8, 0], [0.5, 0.1, 0.8], [1, -0.7, 0.1]); return 'zeigt'; },      // Finger an die Nase
-      knurrt: (s, c, T, K) => { K([-s * 4.5, 14.5 + (s > 0 ? 2.2 : 0), 10 + (s > 0 ? 1.6 : 0)], [-s * 1, 0.12, 0.05], [0, 0.4, 0.9], [s, -0.2, 0.1]); return 'ruhe'; },
+      knurrt: (s, c, T, K) => { K(s > 0 ? [-7, 18.5, 14.5] : [6, 15, 9.5], [-s, s > 0 ? 0.3 : 0.05, s > 0 ? -0.25 : -0.1], [0, 0.35, 0.95], [s, -0.35, 0.25]); return 'ruhe'; },
       bangt: (s, c, T, K) => { c.d = [0, 0.45 * sin(c.T * 22 + s), 0]; K([s * 3, 28.6, 14.6], [-s * 0.4, 0.85, -0.2], [s * 0.3, 0, 1], [s, -0.7, 0.1]); return 'greift'; }      // kaut an den Krallen
     }
   },

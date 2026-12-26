@@ -2,7 +2,7 @@
    sammelfigur(THREE, wer, farbe, modell) -> { group, setMood, setGreif, setUmsehen, setFarbe, update(zeit, blick), mood, kopf, arme }. Setzt die Teile aus modell-*.js zusammen, dazu Augen, Mimik, Strick, Samt und Ärmel. Bewegt wird sie von bewegung.js. */
 import { MOODS, belebe, gelenke } from './bewegung.js';
 import { netz, fell, skelett, gewichte, anbinden, bindung, haeute } from './modell.js';
-import { WESEN, beiwerk } from './gesten.js';
+import { WESEN, beiwerk } from './haende.js';
 
 /* Was die Figuren unterscheidet. kopf: Höhe und Grösse; mund: Höhe, Breite, Beginn der Falte unter der Nase; iris: hell, mittel, Rand; pupille: Breite, Höhe;
    braue: Farbe, x, y; lid: Ruhestellung oben, unten; form: Breite von Rumpf und Schulter; ohr: x, y, z, Neigung. */

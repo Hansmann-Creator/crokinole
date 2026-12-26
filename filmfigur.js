@@ -6,7 +6,7 @@
    erscheinen nur dort, wo die Fläche vom Betrachter wegkippt, der Rest steckt schon im Bild. Das ist ein zweiter Zeichenaufruf.
    filmfigur(THREE, wer, farbe, daten, bild) gibt dasselbe zurück wie sammelfigur(). Bewegung: bewegung.js, Verhalten: wesen.js und regung.js.
    Daten: film-*.js und film-*.webp, erzeugt in werkstatt/film. */
-import { WESEN, beiwerk } from './gesten.js';
+import { WESEN, beiwerk } from './haende.js';
 import { belebe, gelenke, MOODS, GES } from './bewegung.js';
 
 /* Was die Figuren unterscheidet. miene: je Gesicht [Bild, wie weit der Kiefer unten ist]; haut: Schlüsselfarbe, die zur Steinfarbe wird */
@@ -164,7 +164,7 @@ export function filmfigur(THREE, wer, farbe, M, bild) {
     const s = -seite, m = dazu(new THREE.Bone(), T4(0, 0, 0)), finger = []; m.scale.setScalar(HK); group.add(m);
     const kette = (x, y, z, L, dreh) => { const f = []; let e = m, off = V(x, y, z), w = V(0, 0, 0), l = 0; for (const q of L) { const b = new THREE.Bone(); b.position.copy(off); e.add(b); w = w.clone().add(off); dazu(b, dreh ? new THREE.Matrix4().makeRotationY(s * 0.85).setPosition(x + Math.sin(s * 0.85) * l, y, z + Math.cos(0.85) * l).invert() : T4(-w.x, -w.y, -w.z)); f.push(b); e = b; off = V(0, 0, q); l += q; } finger.push(f); };
     F4.forEach(([x, , l]) => kette(s * x, 0.1, 5.7, A.glied.map((q) => q * l))); { const [x, y, z, , L] = A.daumen; kette(s * x, y, z, L, true); }
-    return { m, ...gelenke(THREE, finger, s, F4, A.glied, HK) };
+    return { m, ...gelenke(THREE, finger, s, F4, A.glied, HK, A.daumen) };
   });
 
   /* ---------- das eine Netz ---------- */
@@ -181,6 +181,7 @@ export function filmfigur(THREE, wer, farbe, M, bild) {
   };
   const stoff = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VERTEX, fragmentShader: FRAGMENT, side: THREE.DoubleSide, blending: THREE.NoBlending }); stoff.userData.film = u.uDeckt;      // Alpha 0 im Zwischenbild: siehe optik.js; eigen.js stellt es um
   const netz = new THREE.SkinnedMesh(g, stoff); netz.bindMode = 'attached'; netz.skeleton = new THREE.Skeleton(alle, ruhe); netz.castShadow = true; netz.frustumCulled = false; group.add(netz);
+  const tiefe = netz.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); tiefe.onBeforeCompile = (sh) => { sh.uniforms.uAb = u.uAb; sh.vertexShader = 'uniform float uAb;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  if (skinIndex.x < uAb) gl_Position = vec4(2., 2., 2., 1.);'); };      // auch der Schatten zeigt dann nur den Arm
   netz.onBeforeRender = (r) => { u.uEx.value = r.toneMappingExposure; };
   if (M.karten) { u.uHaar = { value: haare(THREE) }; const h = bueschel(THREE, M.karten, u, netz.skeleton); group.add(h); }
 

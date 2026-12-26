@@ -117,7 +117,7 @@ export const WESEN = {
     stuetzt: (s, c, T) => { T([s * 13 + c.x * 0.3, 1.7, 13], [-s * 0.5, -0.05, 0.8], [0, 1, 0], [s, 0.35, -0.3]); return 'ruhe'; },
     pose: {
       schade: (s, c, T, K) => { if (s < 0) { T([-9, 1.6, 12], [0.7, 0, 0.7], [0, 1, 0], [-1, 0, -0.3]); return 'ruhe'; } K([9, 32, 9], [-0.4, 0.9, 0], [0.7, 0, 0.7], [1, -0.7, 0.1]); return 'greift'; },
-      ruhig: (s, c, T, K) => { const k = puls(c.t + 5, 9, 3); if (k > 0.1) { const w = sin(c.t * 11) * s; K([s * 1.5, 17 + w * 1.2, 11 + w], [-s * 0.45, 0.55, 0.6], [s, 0.2, 0], [s, -0.3, -0.2]); return 'flach'; } T([s * 9 + (s > 0 ? 2 : 0), 1.6, s > 0 ? 14 : 10], [-s * 0.75, -0.05, 0.6], [0, 1, 0], [s, -0.1, -0.3]); return 'ruhe'; },      // reibt sich ab und zu die Pfoten
+      ruhig: (s, c, T, K) => { T([s * 9 + (s > 0 ? 2 : 0), 1.6, s > 0 ? 14 : 10], [-s * 0.75, -0.05, 0.6], [0, 1, 0], [s, -0.1, -0.3]); return 'ruhe'; },
       jubelt: (s, c, T, K) => { const w = sin(c.T * 9) * s; K([s * 17, 36 + 8 * w, 5], [-s * 0.25, 1, 0.1], [s * 0.4, 0, -0.9], [s, -0.8, 0]); return 'faust'; },      // abwechselnd die Fäuste hoch
       autsch: (s, c, T, K) => { K([s * 10.5, 49, -2], [-s * 0.4, 0.75, -0.35], [s * 0.7, 0.4, 0.4], [s, -0.2, 0.2]); return 'greift'; },      // zieht sich die Ohren herunter
       winkt: (s, c, T, K) => { if (s < 0) { const w = rampe(0.25, 0.6, (c.T * 0.9) % 1.5) * (1 - rampe(1.0, 1.4, (c.T * 0.9) % 1.5)); K([-13 - 9 * w, 48 - 2 * w, 7 + 7 * w], [0.45 - 0.6 * w, 0.95, 0.1], [-0.5, 0.1, 0.8 - 1.2 * w], [-1, -0.5, 0]); return 'flach'; } return WESEN.fuchs.pose.ruhig(s, { t: 0 }, T, K); },      // grüsst mit zwei Fingern von der Stirn
