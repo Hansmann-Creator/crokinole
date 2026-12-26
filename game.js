@@ -2286,7 +2286,7 @@ function setMode(m) {
    Both travel in what each phone tells the other anyway, as a small tag with a running number. A tap is shown where it
    was made on the board; a face appears small at the top, away from the board, so that it never covers a shot. */
 const EMO = ['👋', '👏', '😮', '😅', '😭', '🔥'], EMO_NAME = ['Winken', 'Klatschen', 'Staunen', 'Verlegen', 'Weinen', 'Jubeln'], EMO_PAUSE = 2500;
-/* 6 to 11 are the lines (sprueche.js), so the faces go on at 12. 16 holds out a hand for a high five, 17 slaps it (handschlag.js) and is not in the bar. */
+/* 6 to 11 were the first lines and stay unused; the lines are at 100 and up (sprueche.js), the faces go on at 12. 16 holds out a hand for a high five, 17 slaps it (handschlag.js) and is not in the bar. */
 [['😘', 'Kuss'], ['😝', 'Zunge rausstrecken'], ['👉', 'Du bist der Beste'], ['💪', 'Bizeps anspannen'], ['✋', 'High Five anbieten']].forEach(([e, n], i) => { EMO[12 + i] = e; EMO_NAME[12 + i] = n; });
 const HIN = 16, JA = 17, handschlag = () => window.__schlag;
 let tapN = 0, emoN = 0, tapAt = 0, emoAt = -1e4, tapSeen = null, emoSeen = null;
@@ -2341,11 +2341,12 @@ function sendEmo(i) {
   else if (M && !M.ki) emoWart[seat] = i;
   if (i === HIN && hs) hs.biete(!M || !!M.ki);
   ownEmo(i);                                   // practising: nobody else there to see it
+  return true;
 }
 /* The bar shows either the faces or the lines of one's own figure (sprueche.js); it opens on whichever was used last. */
 function emoWorte(an) {
   $('emoBar').classList.toggle('worte', an); $('emoUm').setAttribute('aria-label', an ? 'Gesichter zeigen' : 'Sprüche zeigen');
-  if (an && window.__sitz) { const w = window.__sitz.meine(seat); $('emoBar').querySelectorAll('.wort').forEach((b, i) => { b.textContent = Ruf.spruch(w, Ruf.AB + i); }); }
+  if (an && window.__sitz) { Ruf.beschrifte([...$('emoBar').querySelectorAll('.wort')], window.__sitz.meine(seat)); }
 }
 function emoOffen(auf) { if (auf) emoWorte($('emoBar').classList.contains('worte')); $('emoBar').hidden = !auf; $('btnEmo').setAttribute('aria-expanded', String(auf)); }
 function heardExtras(pr) {                     // each new tap and each new face of the other phone, once
@@ -2526,7 +2527,8 @@ click('roundMenu', () => { if (window.__auftritt) window.__auftritt.schluss(); l
 click('btnView', resetView);
 click('modeBtn', () => setMode(G.mode === 'view' ? 'flick' : 'view'));
 EMO.forEach((e, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = e; b.setAttribute('aria-label', EMO_NAME[i]); b.addEventListener('click', () => { snd.resume(); sendEmo(i); }); $('emoBar').appendChild(b); });
-for (let i = 0; i < 6; i++) { const b = document.createElement('button'); b.type = 'button'; b.className = 'wort'; b.addEventListener('click', () => { snd.resume(); sendEmo(Ruf.AB + i); }); $('emoBar').appendChild(b); }
+for (let i = 0; i < 6; i++) { const b = document.createElement('button'); b.type = 'button'; b.className = 'wort'; b.addEventListener('click', () => { snd.resume(); const w = window.__sitz ? window.__sitz.meine(seat) : 'frida', n = Ruf.nummer(w, i); if (sendEmo(n)) Ruf.gerufen(w, n); }); $('emoBar').appendChild(b); }
+{ const b = document.createElement('button'); b.type = 'button'; b.id = 'emoNeu'; b.textContent = '🎲'; b.setAttribute('aria-label', 'Andere Sprüche'); $('emoBar').appendChild(b); b.addEventListener('click', () => { if (window.__sitz) Ruf.wuerfle(window.__sitz.meine(seat)); emoWorte(true); }); }
 { const b = document.createElement('button'); b.type = 'button'; b.id = 'emoUm'; b.innerHTML = UMZCH; $('emoBar').appendChild(b); b.addEventListener('click', () => emoWorte(!$('emoBar').classList.contains('worte'))); }
 click('btnEmo', () => { if (handschlag() && handschlag().offen() && $('emoBar').hidden) { sendEmo(HIN); return; } emoOffen($('emoBar').hidden); $('sensPanel').hidden = true; });      // flicking is the normal state; looking around and sliding the disc is switched on here
 const SLIDERS = [['sens', 'sens', (v) => v + ' %'], ['mu', 'mu', (v) => (v / 100).toFixed(2).replace('.', ',')], ['rest', 'e', (v) => v + ' %'], ['off', 'off', (v) => v + ' %']];
