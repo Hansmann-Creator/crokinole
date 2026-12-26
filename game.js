@@ -50,15 +50,17 @@ const SET_HEX = '255,201,74';
 
 /* ---------- settings and statistics (this device only) ---------- */
 const SKEY = 'crokinole.settings.v5', Modi = window.CrokModi;
-const settings = { sound: true, sens: 100, mu: 10, e: 80, off: 0, run: false, xmas: true, set: 0, modus: 'spiel', ver: 6 };   // mu and e in hundredths, off in per cent
+const settings = { sound: true, sens: 100, mu: 10, e: 80, off: 0, run: false, xmas: true, stein: 0, modus: 'spiel', ver: 6 };   // mu and e in hundredths, off in per cent
 try {
   const st = JSON.parse(localStorage.getItem(SKEY) || '{}');
   Object.assign(settings, st);
+  if (st.stein === undefined && Number.isInteger(st.set)) settings.stein = st.set * 2; delete settings.set;      // until December 2026 one chose a pair for both sides
   if (!Modi.gibt(settings.modus)) settings.modus = 'spiel';
-  for (const [k, a, b, sonst] of [['sens', 10, 300, 100], ['mu', 1, 95, 10], ['e', 1, 100, 80], ['off', 0, 100, 0], ['set', 0, 4, 0]]) if (!(Number.isFinite(settings[k]) && settings[k] >= a && settings[k] <= b)) settings[k] = sonst;      // one spoilt value must not keep the game from starting
+  for (const [k, a, b, sonst] of [['sens', 10, 300, 100], ['mu', 1, 95, 10], ['e', 1, 100, 80], ['off', 0, 100, 0], ['stein', 0, 9, 0]]) if (!(Number.isFinite(settings[k]) && settings[k] >= a && settings[k] <= b)) settings[k] = sonst;      // one spoilt value must not keep the game from starting
   /* Up to version 5 a stroke that passed a little beside the middle of the disc sent it off to the side. On a phone the
      disc is some 6 mm across and lies under the fingertip: nobody can steer by which side of it the finger passes, so
      that only made shots wander. It is off unless switched on by hand, also for those who had the old default stored. */
+  settings.stein = Math.floor(settings.stein);
   if (st.ver !== 6) { settings.off = 0; settings.ver = 6; }
 } catch (e) { /* storage unavailable */ }
 const applyPhysics = () => K.setParams({ mu: settings.mu / 100, e: settings.e / 100 });
@@ -337,21 +339,39 @@ const discGeo = (() => {
   g.computeVertexNormals();
   return g;
 })();
-/* Five sets of discs to choose from before a match. They differ in looks only: every disc weighs and slides the same.
-   Each set brings its two colours for everything on screen that says whose disc or whose turn it is, and their names. */
 const lacq = (dark, light, seed) => new THREE.MeshPhysicalMaterial({ map: discFace(dark, light, seed), roughness: 0.4, clearcoat: 0.85, clearcoatRoughness: 0.18, side: THREE.DoubleSide });
 const metal = (c) => new THREE.MeshStandardMaterial({ color: c, metalness: 1, roughness: 0.27, envMapIntensity: 2.2, side: THREE.DoubleSide });
 const stone = (dark, light, seed, g) => new THREE.MeshPhysicalMaterial({ map: discFace(dark, light, seed, g), roughness: 0.22, clearcoat: 0.7, clearcoatRoughness: 0.1, envMapIntensity: 1.3, side: THREE.DoubleSide });
 const glass = (c) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.03, transparent: true, opacity: 0.84, envMapIntensity: 2.4, side: THREE.DoubleSide });
-/* Five looks, one physics: a set changes only what the discs look like, never how they slide or bounce. */
-const SETS = [
-  { art: 'Lackiertes Holz', who: ['Blau', 'Rot'], hud: ['#4c9bff', '#ff6455'], make: () => [lacq('#1c50b4', '#3277e0', 40), lacq('#b02a20', '#de4a3a', 41)] },
-  { art: 'Naturholz', who: ['Ahorn', 'Nuss'], hud: ['#f3d9a4', '#b98152'], make: () => [lacq('#c79f62', '#f3dcae', 42), lacq('#2c170b', '#6b4125', 43)] },
-  { art: 'Metall', who: ['Silber', 'Gold'], hud: ['#d7dee6', '#ecbb4c'], make: () => [metal(0xe2e7ec), metal(0xe2aa3a)] },
-  { art: 'Naturstein', who: ['Weiß', 'Schwarz'], hud: ['#f6f2ea', '#8f979f'], make: () => [stone('#a9a299', '#faf7f1', 44, 0.35), stone('#0c0e11', '#565c64', 45, 3)] },
-  { art: 'Glas', who: ['Grün', 'Rot'], hud: ['#45d898', '#ff5c74'], make: () => [glass(0x12a568), glass(0xd41f3e)] }];
-let curSet = -1;
-const discMat = (o) => { const S = SETS[curSet < 0 ? 0 : curSet]; return (S.mats || (S.mats = S.make()))[o]; };
+/* Ten kinds of discs, one physics: a kind changes only what a disc looks like, never how it slides or bounces. Everybody
+   chooses their own and plays with it, whatever the other side has chosen. The first two, the next two and so on are made of
+   the same stuff and go well against each other: i ^ 1 is the partner of i, which the computer plays with, and the second
+   person on one device as long as they have not chosen. nah: kinds with the same number are easily mistaken for each other. */
+const STEINE = [
+  { name: 'Blau', art: 'lackiertes Holz', hud: '#4c9bff', nah: 0, make: () => lacq('#1c50b4', '#3277e0', 40) }, { name: 'Rot', art: 'lackiertes Holz', hud: '#ff6455', nah: 1, make: () => lacq('#b02a20', '#de4a3a', 41) },
+  { name: 'Ahorn', art: 'Naturholz', hud: '#f3d9a4', nah: 2, make: () => lacq('#c79f62', '#f3dcae', 42) }, { name: 'Nuss', art: 'Naturholz', hud: '#b98152', nah: 3, make: () => lacq('#2c170b', '#6b4125', 43) },
+  { name: 'Silber', art: 'Metall', hud: '#d7dee6', nah: 2, make: () => metal(0xe2e7ec) }, { name: 'Gold', art: 'Metall', hud: '#ecbb4c', nah: 5, make: () => metal(0xe2aa3a) },
+  { name: 'Weiß', art: 'Naturstein', hud: '#f6f2ea', nah: 2, make: () => stone('#a9a299', '#faf7f1', 44, 0.35) }, { name: 'Schwarz', art: 'Naturstein', hud: '#8f979f', nah: 3, make: () => stone('#0c0e11', '#565c64', 45, 3) },
+  { name: 'Glasgrün', art: 'Glas', hud: '#45d898', nah: 4, make: () => glass(0x12a568) }, { name: 'Glasrot', art: 'Glas', hud: '#ff5c74', nah: 1, make: () => glass(0xd41f3e) }];
+const gibtStein = (i) => Number.isInteger(i) && i >= 0 && i < STEINE.length;
+/* Both sides may choose the same kind, or two that look alike. Each keeps what they chose, and the second side's discs then
+   carry an inlaid ring, on the face and round the edge, so that it shows from every side: blue in light discs, white in all others. The colours on screen follow the ring. */
+const ringFarbe = ([a, b]) => (STEINE[a].nah !== STEINE[b].nah ? null : STEINE[b].nah === 2 || STEINE[b].nah === 5 ? '#4c9bff' : '#f6f2ea');
+function beringt(m, farbe) {
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uRing = { value: new THREE.Color(farbe === '#4c9bff' ? '#123f9e' : farbe) };
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRg;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRg = position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRg; uniform vec3 uRing;')
+      .replace('#include <color_fragment>', `#include <color_fragment>\nfloat rr = length(vRg.xz) / ${C.R_DISC.toFixed(3)}, rb = fwidth(rr), hb = fwidth(vRg.y), ring = max(smoothstep(.36 - rb, .36 + rb, rr) * smoothstep(.64 + rb, .64 - rb, rr), step(.93, rr) * smoothstep(${(C.H_DISC * 0.2).toFixed(3)} + hb, ${(C.H_DISC * 0.2).toFixed(3)} - hb, abs(vRg.y))); diffuseColor = mix(diffuseColor, vec4(uRing, 1.), ring);`)
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor *= 1. - ring; roughnessFactor = mix(roughnessFactor, .4, ring);');
+  };
+  m.customProgramCacheKey = () => 'ring'; return m;
+}
+let liegen = [-1, -1];                         // the kinds on the table now, by side
+const matten = {};
+const steinMat = (i, ring) => { const k = i + (ring || ''); return matten[k] || (matten[k] = ring ? beringt(STEINE[i].make(), ring) : STEINE[i].make()); };
+const discMat = (o) => { const L = liegen[0] < 0 ? [0, 1] : liegen; return steinMat(L[o], o ? ringFarbe(L) : null); };
+const discHud = () => { const L = liegen[0] < 0 ? [0, 1] : liegen; return [STEINE[L[0]].hud, ringFarbe(L) || STEINE[L[1]].hud]; };
 const meshes = new Map();
 function addMesh(d, lift = 0) {
   const m = new THREE.Mesh(discGeo, discMat(d.owner));
@@ -1095,7 +1115,17 @@ const byUid = (u) => world.discs.find((d) => d.uid === u && d.st !== GONE);
 const NAME_MAX = 12;
 const nameRein = (n) => { const t = typeof n === 'string' ? [...n.slice(0, 80).replace(/[<>&]|[\p{Cc}\p{Bidi_Control}]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, NAME_MAX).join('').trim() : ''; return /^(du|gegner)$/i.test(t) ? '' : t; };
 const gegner = () => net.oppName || 'Gegner';
-const farbe = (s) => (SETS[M && M.set] || SETS[0]).who[s];
+/* Which discs: one's own choice, the second person's on this device, and those of a match, by side. */
+const zweitStein = () => (gibtStein(settings.stein2) ? settings.stein2 : settings.stein ^ 1);
+const steineVon = (st) => (Array.isArray(st.steine) && st.steine.length === 2 && st.steine.every(gibtStein) ? st.steine.slice() : gibtStein(st.set * 2) ? [st.set * 2, st.set * 2 + 1] : [0, 1]);      // a page from before everybody had their own sends a pair (set)
+function steineNeu() {                         // for the match that begins: what each side has chosen by now
+  const ich = settings.stein;
+  if (M.mode !== 'online') return [ich, M.ki ? ich ^ 1 : zweitStein()];
+  const er = net.opp && gibtStein(net.opp.presence.stein) ? net.opp.presence.stein : M.steine[1 - seat];
+  return seat ? [er, ich] : [ich, er];
+}
+const farbe = (s) => { const L = M ? M.steine : [settings.stein, zweitStein()]; return (s && ringFarbe(L) ? 'Ring-' : '') + STEINE[L[s]].name; };
+const deineSteine = (s) => STEINE[M.steine[s]].name + (s && ringFarbe(M.steine) ? ' mit Ring' : '');
 /* On one device the first player is the one the phone belongs to, the second may be given a name on the same card. Without a
    name, or with the same one twice, it is the colour of the discs that says who is meant. */
 const lokalName = (s) => { const n = nameRein(s ? settings.name2 : settings.name); return s && n.toLowerCase() === nameRein(settings.name).toLowerCase() ? '' : n; };
@@ -1104,13 +1134,11 @@ const lokalName = (s) => { const n = nameRein(s ? settings.name2 : settings.name
 const kiGibt = (s) => typeof s === 'string' && Object.hasOwn(STAERKEN, s);
 const gegenueber = () => !!M && (M.mode === 'online' || !!M.ki);
 const nameOf = (s) => (gegenueber() ? (s === seat ? 'Du' : M.ki ? 'Computer' : gegner()) : lokalName(s) || farbe(s));
-function applySet(i) {                         // the discs on the table change their dress, and the colours on screen follow
-  curSet = i;
-  const S = SETS[i], root = document.documentElement.style;
+function legeAuf(a, b) {                      // the discs on the table change their dress, and the colours on screen follow
+  liegen = [a, b]; const root = document.documentElement.style;
   for (const d of world.discs) { const m = meshes.get(d.id); if (m) m.material = discMat(d.owner); }
-  S.hud.forEach((h, k) => { root.setProperty('--p' + k, h); COL[k] = [1, 3, 5].map((q) => parseInt(h.slice(q, q + 2), 16)).join(','); });
-  $('mSteinBild').src = 'ui/pair' + settings.set + '.webp';
-  for (const b of $('mSets').children) b.setAttribute('aria-pressed', String(+b.dataset.set === settings.set));
+  discHud().forEach((h, k) => { root.setProperty('--p' + k, h); COL[k] = [1, 3, 5].map((q) => parseInt(h.slice(q, q + 2), 16)).join(','); });
+  root.setProperty('--k1', STEINE[b].hud); shadowFrames = 20;
   if (M) scoreHud();
 }
 const mineDisc = () => G.phase === 'aim' && !!G.aimDisc && (!M || (M.phase === 'play' && G.aimDisc.owner === seat));
@@ -1129,7 +1157,8 @@ function wipeBoard() {
 }
 function newMatch(mode, extra) {
   M = Object.assign({ mode, id: Math.random().toString(36).slice(2, 10), v: 0, modus: settings.modus, round: 1, nr: 1, games: [0, 0], first: 0, starter: 0, turn: 0, left: [DISCS, DISCS], tw: [0, 0], pts: [0, 0],
-    phase: 'play', sum: null, res: null, seats: null, phys: [settings.mu, settings.e], waitT: 0, won: [], set: settings.set }, extra);
+    phase: 'play', sum: null, res: null, seats: null, phys: [settings.mu, settings.e], waitT: 0, won: [] }, extra);
+  if (!M.steine) M.steine = steineNeu();
   return M;
 }
 function enterMatch() {
@@ -1289,7 +1318,7 @@ function showRound() {
 function nextRound() {
   if (!M || M.phase === 'play') return;
   TI.ende = false; wipeBoard();
-  if (M.phase === 'matchEnd') { M.first = 1 - M.first; Object.assign(M, { round: 1, nr: 1, games: [0, 0], starter: M.first, pts: [0, 0], won: [] }); }
+  if (M.phase === 'matchEnd') { M.first = 1 - M.first; Object.assign(M, { round: 1, nr: 1, games: [0, 0], starter: M.first, pts: [0, 0], won: [] }); M.steine = steineNeu(); }
   else Modi.weiter(M);
   Object.assign(M, { turn: M.starter, left: [DISCS, DISCS], tw: [0, 0], phase: 'play', sum: null, res: null, v: M.v + 1 });
   closeOv(); scoreHud();
@@ -1332,7 +1361,7 @@ function showHist() {
     : on.length || gegenKi.length ? [on.length ? 'Zwei Geräte: ' + bilanz(on) : '', gegenKi.length ? 'Computer: ' + bilanz(gegenKi) : ''].filter(Boolean).join(' | ')
     : plural(hist.list.length, 'Partie', 'Partien') + ' an einem Gerät';
   for (const e of hist.list) {
-    const online = e.mode === 'online' || !!e.ki, wer = [0, 1].map((s) => (Array.isArray(e.wer) && nameRein(e.wer[s])) || SETS[0].who[s]), a = online ? e.me : 0, b = 1 - a, pa = e.pts[a], pb = e.pts[b], d = new Date(e.t), two = (n) => String(n).padStart(2, '0');
+    const online = e.mode === 'online' || !!e.ki, wer = [0, 1].map((s) => (Array.isArray(e.wer) && nameRein(e.wer[s])) || STEINE[s].name), a = online ? e.me : 0, b = 1 - a, pa = e.pts[a], pb = e.pts[b], d = new Date(e.t), two = (n) => String(n).padStart(2, '0');
     const res = online ? (pa > pb ? 'Sieg' : pa < pb ? 'Niederlage' : 'Unentschieden') : pa !== pb ? wer[pa > pb ? 0 : 1] + ' gewinnt' : 'Unentschieden';
     const row = el('div', 'hEntry ' + (online ? (pa > pb ? 'win' : pa < pb ? 'loss' : 'draw') : 'draw'));
     const top = el('div', 'hTop'); top.append(el('b', '', res + ' ' + pa + ' : ' + pb), el('span', '', two(d.getDate()) + '.' + two(d.getMonth() + 1) + '. ' + two(d.getHours()) + ':' + two(d.getMinutes())));
@@ -1363,7 +1392,7 @@ const TUT = [
   { title: 'Dosieren', text: 'Je schneller der Finger, desto weiter läuft der Stein. Versuch, ihn im innersten Feld (15) liegen zu lassen oder ins Loch zu treffen.', shot: (r) => r.in20 || r.zone === 15, max: 4, miss: 'Fast. Etwas schneller oder langsamer wischen und nochmal.', setup: () => tutClear() },
   { title: 'Ausrichten', text: 'Tippe unten links auf das Pfeilkreuz. Fass dann den Stein an und schieb ihn auf der Linie zur Seite. Daneben ziehen dreht den Blick, mit zwei Fingern zoomst du.', poll: () => T.sawAim && T.moved && G.mode === 'flick',
     hint: () => (T.sawAim && T.moved ? 'Gut. Tippe unten links auf den Stein, dann kannst du wieder schnipsen.' : null) },
-  { title: 'Gegner treffen', text: 'Liegt ein gegnerischer Stein auf dem Brett, musst du ihn treffen, sonst kommt dein Stein vom Brett. Schnips den roten Stein an.', shot: (r) => r.hitOpp, max: 4, miss: 'Nicht getroffen. Schieb den Stein zurecht oder ziele etwas anders, und nochmal.',
+  { title: 'Gegner treffen', text: 'Liegt ein gegnerischer Stein auf dem Brett, musst du ihn treffen, sonst kommt dein Stein vom Brett. Schnips ihn an.', shot: (r) => r.hitOpp, max: 4, miss: 'Nicht getroffen. Schieb den Stein zurecht oder ziele etwas anders, und nochmal.',
     setup: () => { tutClear(); const d = K.addDisc(world, 1, 2, 12); addMesh(d, 2); if (G.aimDisc) setPhi(G.aimDisc, 0); } }
 ];
 function tutClear() { for (const d of world.discs) if (d.st === BOARD && d !== G.aimDisc) { d.st = GONE; removeMesh(d); } }      // earlier tries out of the way
@@ -1420,7 +1449,7 @@ function startLocal(amTisch, teil) {
 function startKi() {
   net.fresh = false; leaveMatch(); wipeBoard(); resetView();
   newMatch('local', { ki: 'mittel' }); seat = 0; enterMatch();
-  toast('Du beginnst, deine Steine: ' + farbe(0) + '. ' + Modi.MODI[M.modus].kurz, 4);
+  toast('Du beginnst, deine Steine: ' + deineSteine(0) + '. ' + Modi.MODI[M.modus].kurz, 4);
   after(0.3, beginTurn);
 }
 /* ---------- the computer as the other player ----------
@@ -1460,7 +1489,7 @@ const ki = {
 const SAVE = 'crokinole.match.v1';
 function packState() {
   return { id: M.id, v: M.v, t: Date.now(), seats: M.seats, round: M.round, first: M.first, starter: M.starter, turn: M.turn, left: M.left, tw: M.tw, pts: M.pts, phase: M.phase,
-    modus: M.modus, nr: M.nr, games: M.games, phys: M.phys, sum: M.sum, res: M.res, won: M.won, set: M.set, discs: world.discs.filter((d) => d.st === BOARD && d !== G.aimDisc && d.uid).map((d) => [d.uid, d.owner, d.x, d.z]) };
+    modus: M.modus, nr: M.nr, games: M.games, phys: M.phys, sum: M.sum, res: M.res, won: M.won, steine: M.steine, set: M.steine[0] >> 1, discs: world.discs.filter((d) => d.st === BOARD && d !== G.aimDisc && d.uid).map((d) => [d.uid, d.owner, d.x, d.z]) };
 }
 const modusOf = (s) => ({ modus: s.modus || 'spiel', nr: s.nr || s.round, games: s.games ? s.games.slice() : [0, 0] });      // a page from before there were modes sends none of these
 const uids = (a) => Array.isArray(a) && a.length <= 2 * DISCS && a.every((u) => int(u, 1, 999));
@@ -1475,7 +1504,7 @@ function validState(s) {                      // what another phone sends is che
   if (s.sum !== null && !(typeof s.sum === 'object' && int(s.sum.v, 0, 1e6) && int(s.sum.s, 0, 1) && typeof s.sum.valid === 'boolean' && uids(s.sum.scored) && uids(s.sum.foul) && uids(s.sum.line))) return false;
   if (s.res !== null && !(typeof s.res === 'object' && pair(s.res.board, 0, 400) && pair(s.res.tw, 0, 2 * DISCS) && pair(s.res.tot, 0, 800) && pair(s.res.add, 0, 400) && (s.res.gw === undefined || int(s.res.gw, -1, 1)))) return false;
   if (s.phase !== 'play' && s.res === null) return false;
-  if (s.set !== undefined && !int(s.set, 0, SETS.length - 1)) return false;
+  if ((s.set !== undefined && !int(s.set, 0, 4)) || (s.steine !== undefined && !pair(s.steine, 0, STEINE.length - 1))) return false;
   if (s.won !== undefined && !(Array.isArray(s.won) && s.won.length <= 60 && s.won.every((v) => int(v, 0, 2)))) return false;
   return true;
 }
@@ -1488,7 +1517,7 @@ const lokal = {
   da() { try { const s = JSON.parse(localStorage.getItem(LSAVE) || 'null'); return validState(s) && s.seats[0] === LSEATS[0] && Date.now() - s.t < 12 * 3600000 ? s : null; } catch (e) { return null; } },
   weiter(st) {
     net.fresh = false; leaveMatch(); wipeBoard(); resetView();
-    newMatch('local', { id: st.id, v: st.v, round: st.round, first: st.first, starter: st.starter, turn: st.turn, left: st.left, tw: st.tw, pts: st.pts, phase: st.phase, res: st.res, phys: st.phys, won: Array.isArray(st.won) ? st.won : [], set: st.set || 0, ...modusOf(st), ...(st.tisch === true ? { tisch: true, geteilt: st.geteilt === true } : kiGibt(st.ki) ? { ki: st.ki } : null) });
+    newMatch('local', { id: st.id, v: st.v, round: st.round, first: st.first, starter: st.starter, turn: st.turn, left: st.left, tw: st.tw, pts: st.pts, phase: st.phase, res: st.res, phys: st.phys, won: Array.isArray(st.won) ? st.won : [], steine: steineVon(st), ...modusOf(st), ...(st.tisch === true ? { tisch: true, geteilt: st.geteilt === true } : kiGibt(st.ki) ? { ki: st.ki } : null) });
     seat = M.ki ? 0 : M.turn; enterMatch();
     for (const [u, o, x, z] of st.discs) { const d = K.addDisc(world, o, x, z); d.uid = u; addMesh(d); }
     lokal.merke(); scoreHud();
@@ -1502,7 +1531,7 @@ const resumeUi = () => {                       // which match goes on: after a r
 function loadState(st) {
   wipeBoard();
   M = { mode: 'online', id: st.id, v: st.v, round: st.round, first: st.first, starter: st.starter, turn: st.turn, left: st.left.slice(), tw: st.tw.slice(), pts: st.pts.slice(),
-    phase: st.phase, sum: st.sum, res: st.res, seats: st.seats.slice(), phys: st.phys.slice(), waitT: 0, won: Array.isArray(st.won) ? st.won.slice() : [], set: st.set || 0, ...modusOf(st) };
+    phase: st.phase, sum: st.sum, res: st.res, seats: st.seats.slice(), phys: st.phys.slice(), waitT: 0, won: Array.isArray(st.won) ? st.won.slice() : [], steine: steineVon(st), ...modusOf(st) };
   seat = Math.max(0, M.seats.indexOf(net.cid));
   for (const [u, o, x, z] of st.discs) { const d = K.addDisc(world, o, x, z); d.uid = u; addMesh(d); }
   net.pending = null;
@@ -1580,7 +1609,7 @@ const net = {
     const an = M && M.mode === 'online' && ptr.mode === 'stroke' && ptr.id !== null && mineDisc() ? M.id + '.' + M.v : null;
     if (an !== this.hol) { this.hol = an; this.set({ hol: an }, true); }
   },
-  announce() { this.set({ on: true, cid: this.cid, fig: settings.fig || 'frida', name: nameRein(settings.name) || null, modus: settings.modus, gast: this.gast, st: M && M.mode === 'online' ? packState() : null, shot: null, hol: null, aim: 0 }); },
+  announce() { this.set({ on: true, cid: this.cid, fig: settings.fig || 'frida', name: nameRein(settings.name) || null, modus: settings.modus, stein: settings.stein, gast: this.gast, st: M && M.mode === 'online' ? packState() : null, shot: null, hol: null, aim: 0 }); },
   /* "two phones" chosen in the menu, or someone is waiting and this phone joins. Whoever joins is the guest (gast): the
      match is played in the mode the other one has chosen. */
   enter(gast) {
@@ -1634,22 +1663,22 @@ const net = {
       for (const p of others) { const s = stOf(p); if (s && s.seats.includes(this.cid) && (!best || s.v > best.v)) best = s; }
       const mine = this.saved();
       if (mine && ((best && best.id === mine.id && mine.v > best.v) || (!best && others.some((p) => p.presence.cid === mine.seats[1 - mine.seats.indexOf(this.cid)])))) best = mine;
-      if (best) { loadState(best); toast('Verbunden. Deine Steine: ' + farbe(seat) + '. ' + modusSatz(), 4.5); return; }
+      if (best) { loadState(best); toast('Verbunden. Deine Steine: ' + deineSteine(seat) + '. ' + modusSatz(), 4.5); return; }
       const here = new Set(others.map((p) => p.presence.cid));
       if (performance.now() - this.since > 2500) {          // a match with an empty chair: sit down in it
         for (const p of others) {
           const s = stOf(p);
           if (!s) continue;
           const empty = s.seats.findIndex((c) => !here.has(c));
-          if (empty >= 0 && here.has(s.seats[1 - empty])) { const t = JSON.parse(JSON.stringify(s)); t.seats[empty] = this.cid; t.v++; loadState(t); toast('Verbunden. Deine Steine: ' + farbe(seat) + '. ' + modusSatz(), 4.5); return; }
+          if (empty >= 0 && here.has(s.seats[1 - empty])) { const t = JSON.parse(JSON.stringify(s)); t.seats[empty] = this.cid; t.steine = steineVon(t); t.steine[empty] = settings.stein; t.v++; loadState(t); toast('Verbunden. Deine Steine: ' + deineSteine(seat) + '. ' + modusSatz(), 4.5); return; }
         }
       }
       const free = others.filter((p) => !stOf(p)).map((p) => p.presence.cid).sort();
       if (free.length && this.cid < free[0]) {              // two people waiting: the one with the smaller name sets up the board
         const o = others.find((p) => p.presence.cid === free[0]).presence, sein = Modi.gibt(o.modus) ? o.modus : 'spiel';
-        newMatch('online', { seats: [this.cid, free[0]], modus: o.modus === undefined || (this.gast && !o.gast) ? sein : settings.modus });
+        newMatch('online', { seats: [this.cid, free[0]], modus: o.modus === undefined || (this.gast && !o.gast) ? sein : settings.modus, steine: [settings.stein, gibtStein(o.stein) ? o.stein : settings.stein ^ 1] });
         seat = 0; enterMatch(); this.publish();
-        toast('Verbunden. Du beginnst, deine Steine: ' + farbe(0) + '. ' + modusSatz(), 4.5);
+        toast('Verbunden. Du beginnst, deine Steine: ' + deineSteine(0) + '. ' + modusSatz(), 4.5);
         after(0.4, beginTurn);
         return;
       }
@@ -2154,7 +2183,7 @@ click('btnMenu', () => { net.fresh = false; $('joinChip').hidden = true; resumeU
 /* The start menu shows the figure and one or two buttons. Everything to choose lies in sheets on top of it: 'neu', 'steine', 'mehr'. */
 function menuBlatt(name) {
   $('mBlaetter').hidden = !name; for (const b of $('mBlaetter').children) { b.hidden = b.dataset.b !== name; b.scrollTop = 0; }
-  if (name === 'steine') $('mSteinSatz').textContent = 'Der Unterschied ist nur das Aussehen.' + (M ? ' Die Wahl gilt ab der nächsten Partie.' : '');
+  if (name === 'steine') { steinFuer = 0; zeigeSteine(); }
 }
 click('mNeu', () => menuBlatt('neu')); click('mStein', () => menuBlatt('steine')); click('mMehr', () => menuBlatt('mehr'));
 for (const b of document.querySelectorAll('.mZu')) b.addEventListener('click', () => { snd.resume(); snd.ui(); menuBlatt(null); });
@@ -2269,11 +2298,23 @@ for (const [id, key] of SLIDERS) $(id).addEventListener('input', () => { setting
 click('btnDefaults', () => { Object.assign(settings, { sens: 100, mu: 10, e: 80, off: 0, run: false }); applyRun(); showSliders(); applyPhysics(); saveSettings(); });
 showSliders();
 function setBare(on) { $('app').classList.toggle('bare', on); $('bareBack').hidden = !on; if (on) { $('sensPanel').hidden = true; emoOffen(false); if (G.mode !== 'flick') setMode('flick'); } }      // with the mode button gone, flicking is what a finger does
-SETS.forEach((S, i) => {
-  const b = document.createElement('button'), sw = document.createElement('img'); b.type = 'button'; b.dataset.set = i; sw.src = 'ui/pair' + i + '.webp'; sw.alt = '';
-  b.append(sw, S.art + ', ' + S.who.join(' gegen ')); b.addEventListener('click', () => { snd.resume(); settings.set = i; saveSettings(); if (!M) applySet(i); else { $('mSteinBild').src = 'ui/pair' + i + '.webp'; for (const x of $('mSets').children) x.setAttribute('aria-pressed', String(+x.dataset.set === i)); } });
-  $('mSets').appendChild(b);
+/* The sheet with the discs: one's own, and behind the second tab those of the second person on this device. */
+let steinFuer = 0;
+function zeigeSteine() {
+  const wahl = steinFuer ? zweitStein() : settings.stein, ring = ringFarbe([settings.stein, zweitStein()]);
+  $('mSteinBild').src = 'ui/stein' + settings.stein + '.webp';
+  for (const b of $('mSets').children) b.setAttribute('aria-pressed', String(+b.dataset.stein === wahl));
+  for (const b of $('mWessen').children) b.setAttribute('aria-pressed', String(+b.dataset.wer === steinFuer));
+  $('mWessen').children[0].textContent = lokalName(0) || 'Du'; $('mWessen').children[1].textContent = lokalName(1) || 'Zweite Person';
+  $('mSteinSatz').textContent = (steinFuer ? 'Wenn ihr zu zweit an diesem Gerät spielt.' + (ring ? ' Weil sich eure Steine ähneln, bekommen diese einen Ring.' : '') : 'Nur deine eigenen. Auf zwei Geräten wählt jeder seine.') + (M ? ' Gilt ab der nächsten Partie.' : '');
+}
+STEINE.forEach((S, i) => {
+  const b = document.createElement('button'), bild = document.createElement('img'); b.type = 'button'; b.dataset.stein = i; bild.src = 'ui/stein' + i + '.webp'; bild.alt = '';
+  b.append(bild, S.name + ', ' + S.art); $('mSets').appendChild(b);
+  b.addEventListener('click', () => { snd.resume(); settings[steinFuer ? 'stein2' : 'stein'] = i; saveSettings(); zeigeSteine(); if (!steinFuer && net.on) net.set({ stein: i }); });
 });
+for (const b of $('mWessen').children) b.addEventListener('click', () => { snd.resume(); snd.ui(); steinFuer = +b.dataset.wer; zeigeSteine(); });
+zeigeSteine();
 click('btnReplay', askReplay);
 click('rpChip', agreeReplay);
 click('btnBare', () => setBare(true));
@@ -2317,7 +2358,7 @@ function tick(dt, echt = dt) {                  // echt: what the clock says has
     t.t -= dt;
     if (t.t <= 0 && timers.includes(t)) { timers.splice(timers.indexOf(t), 1); t.fn(); }
   }
-  { const want = M ? M.set || 0 : settings.set; if (want !== curSet) applySet(want); }
+  { const a = M ? M.steine[0] : settings.stein, b = M ? M.steine[1] : zweitStein(); if (a !== liegen[0] || b !== liegen[1]) legeAuf(a, b); }
   if (replay) stepReplay(dt);
   replayUi(now);
   if (G.phase === 'moving') {                 // the physics runs in real time, on a slow phone too: no slow motion, no freeze, no camera effects
@@ -2425,7 +2466,7 @@ const hot = window.claude && window.claude.hot;
 if (hot && hot.ready) hot.ready(start); else start();
 
 window.__szene = { THREE, scene, cam, renderer, stube, nach, ofen, TABLE_Y, RAIL_TOP, R_OUT, discGeo, discMat, shadowGeo, shadowMat, G, cs, view, M: () => M, world: () => world, dirty: () => { shadowFrames = 20; }, figurRegt: (n) => { figurSoll = figurSoll ? Math.min(figurSoll, n) : n; },
-  sg, C, settings, saveSettings, farben: () => SETS[curSet < 0 ? 0 : curSet].hud, replay: () => replay,
+  sg, C, settings, saveSettings, farben: discHud, STEINE, steinMat, replay: () => replay,
   tisch: () => tisch, geteilt: () => geteilt, teile(an) { if (!M || !M.tisch) return; M.geteilt = an; if (M.phase === 'play' && G.phase !== 'moving') lokal.merke(); tischPruefe(); }, vonSeite, tischLuft, platz, drehung, TI, setMode, ptr, askReplay, canReplay, nextRound, lobbyUi, EMO, EMO_PAUSE, snd, keepAwake,
   K, Modi, ansage: { banner, toast, cue }, net, toScreen, resetView, nameOf, lokalName, seat: () => seat, hist: () => hist,
   kopf: () => headPose(cs.sx, cs.el, cs.fw, cs.fx, cs.fz, cs.px, cs.pz), heimKopf: () => headPose(SX0, EL_HOME, FW0, 0, 0),

@@ -27,7 +27,7 @@ const teile = {
       ok('beendete Partie wird nicht mehr angeboten', await p.evaluate(() => document.getElementById('mResume').hidden)); ok('keine Skriptfehler', !p.fehler.length, p.fehler.join()); await c.close();
     }
     const c = await kontext(b); await c.addInitScript(() => localStorage.setItem('crokinole.settings.v5', JSON.stringify({ ver: 6, set: 77, sens: 'x', mu: null, e: 80, modus: 'quatsch', fig: 'constructor' })));
-    const p = await seite(c); await p.click('#mNeu'); await p.click('#mSolo'); await lauf(p, 60); ok('kaputte Einstellungen: Spiel läuft trotzdem', await p.evaluate(() => window.__crok.settings.set === 0 && window.__crok.settings.sens === 100 && window.__crok.G.phase === 'aim') && !p.fehler.length, p.fehler.join()); await c.close();
+    const p = await seite(c); await p.click('#mNeu'); await p.click('#mSolo'); await lauf(p, 60); ok('kaputte Einstellungen: Spiel läuft trotzdem', await p.evaluate(() => window.__crok.settings.stein === 0 && window.__crok.settings.sens === 100 && window.__crok.G.phase === 'aim') && !p.fehler.length, p.fehler.join()); await c.close();
   },
   async grafik(b) {
     const c = await kontext(b), p = await seite(c); await p.click('#mNeu'); await p.click('#mSolo');

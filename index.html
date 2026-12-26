@@ -82,7 +82,7 @@
 <style>
 :root{
   /* Nur das Brett: dunkles Holz, Kerzenlicht, Gold für Treffer, Blau für den eigenen Stein. Oben eine schmale Zählleiste, sonst gehört der ganze Bildschirm den Fingern. */
-  --night:#150c07; --panel:rgba(30,17,10,.82); --cream:#fff3dc; --gold:#ffc94a; --blue:#4c9bff; --p0:#4c9bff; --p1:#ff6455; --mute:#d2bda2; --line:rgba(255,243,220,.16);
+  --night:#150c07; --panel:rgba(30,17,10,.82); --cream:#fff3dc; --gold:#ffc94a; --blue:#4c9bff; --p0:#4c9bff; --p1:#ff6455; --k1:#ff6455; --mute:#d2bda2; --line:rgba(255,243,220,.16);
   --display:"Fredoka","Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif; color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -517,7 +517,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 #zPin>div:not(.mitte){container-type:inline-size;transition:background .25s}
 #zPin .name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-size:min(15px,196cqw/var(--l));line-height:14px}
 #zPin b{display:flex;align-items:center;gap:5px;font-weight:400;font-size:29px;line-height:23px}
-#zPin b::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--p0);box-shadow:0 0 0 1px rgba(30,15,5,.45)}#zPin .i1 b::before{background:var(--p1)}
+#zPin b::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--p0);box-shadow:0 0 0 1px rgba(30,15,5,.45)}#zPin .i1 b::before{background:radial-gradient(circle,var(--k1,var(--p1)) 38%,var(--p1) 44%)}
 #zPin i{height:6px;width:calc(var(--n)*6px);margin-top:1px;background:radial-gradient(circle,currentColor 2.1px,transparent 2.5px) 0 0/6px 6px}
 #zPin .dran{background:var(--i0);color:#fff6e2;box-shadow:0 0 0 2px #ffc93f,0 2px 5px rgba(30,8,0,.45)}#zPin .i1.dran{background:var(--i1)}
 #zPin .dran b::before,#zPin .i1.dran b::before{box-shadow:0 0 0 1.5px #fff6e2}
@@ -585,7 +585,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 #mSteine{margin-top:8px;padding:5px;border:3px solid #2e1104;border-radius:20px;background:url(ui/mapleBig.webp) center/110% 170% #dcb57c;box-shadow:inset 0 2px 0 rgba(255,246,222,.75),0 4px 10px rgba(10,3,0,.45)}
 #mSets{display:grid;grid-template-columns:repeat(5,1fr);gap:0}
 #mSets button{position:relative;height:58px;padding:0;border:0;border-radius:14px;background:none;font-size:0}
-#mSets img{position:relative;display:block;width:min(58px,100%);height:auto;margin:0 auto;transition:transform .2s}
+#mSets img{position:relative;display:block;width:min(50px,100%);height:auto;margin:0 auto;transition:transform .2s}
 #mSets button[aria-pressed=true]{background:rgba(74,28,8,.62);box-shadow:inset 0 2px 5px rgba(30,8,0,.7),0 1px 0 rgba(255,246,222,.6)}
 #mModus{display:grid;grid-template-columns:1fr 1fr 1fr 44px;border-radius:16px;background:rgba(40,14,5,.72);box-shadow:inset 0 2px 5px rgba(20,6,0,.7),0 1px 0 rgba(255,220,180,.18)}
 #mModus button{min-height:44px;padding:0;border:0;background:none;color:#eac9a0;font-weight:500;font-size:16px;border-radius:16px;white-space:nowrap}
@@ -608,7 +608,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 #menu :is(#mRuf,#mResume):not([hidden])~.haupt b{font-weight:600;font-size:19px}#menu #mRuf:not([hidden])~#mResume small{color:#eac9a0}
 #menu .mLeise{display:flex;gap:10px}
 #menu .mLeise button{flex:1;height:48px;padding:0;display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:16px;background:rgba(40,14,5,.55);color:#ffe9c4;font-weight:500;font-size:17px}
-#menu .mLeise img{width:42px;height:31px}#menu .mLeise svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+#menu .mLeise img{width:34px;height:34px}#menu .mLeise svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 /* die Blätter: dunkles Holz, unten am Rand; daneben tippen schließt sie, die Figur bleibt darüber zu sehen */
 #mBlaetter{position:absolute;z-index:4;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:calc(var(--st) + 10px) calc(var(--sr) + 10px) calc(var(--sb) + 10px) calc(var(--sl) + 10px);background:linear-gradient(rgba(25,8,2,0) 20%,rgba(25,8,2,.45))}
 .mBlatt{position:relative;width:100%;max-width:420px;max-height:100%;overflow-y:auto;touch-action:pan-y;display:flex;flex-direction:column;gap:10px;padding:14px 16px 16px;border:3px solid #2e1104;border-radius:26px;background:linear-gradient(#5d2812,#431a0a);box-shadow:inset 0 2px 0 rgba(255,205,160,.3),0 10px 34px rgba(10,3,0,.6);animation:mBlatt .22s ease-out}
@@ -622,6 +622,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 #menu .mZeile{width:100%;min-height:48px;padding:0 14px;border:0;border-radius:15px;background:rgba(25,8,2,.42);color:#ffe9c4;font-weight:500;font-size:17px}
 #menu .mZeile:active,#menu .mLeise button:active{filter:brightness(1.25)}
 .mPaar{display:flex;gap:8px}#menu .mPaar .mZeile{flex:1;padding:0 4px;white-space:nowrap;font-size:min(16.5px,4.5vw)}
+#mWessen{display:flex;gap:4px;padding:4px;border-radius:16px;background:rgba(20,7,2,.5)}#mWessen button{flex:1;min-width:0;height:44px;padding:0 8px;border:0;border-radius:12px;background:none;color:#eac9a0;font:500 16px "Fredoka","Arial Rounded MT Bold",system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mWessen button[aria-pressed=true]{background:rgba(255,226,170,.18);color:#fff3dc;box-shadow:inset 0 0 0 1.5px rgba(255,201,74,.6)}
 .mSatz{margin:0;text-align:center;font:500 14.5px/1.35 "Fredoka","Arial Rounded MT Bold",system-ui,sans-serif;color:#eac9a0}.mSatz b{font-weight:600;font-size:17px;color:#ffeccb}
 #menu .links{display:flex;flex-direction:column;gap:8px}
 @media (max-height:760px) and (orientation:portrait){
@@ -773,7 +774,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
     <button class="mTaste haupt" id="mRuf" hidden><b>Mitspielen</b><small id="mRufSub"></small></button>
     <button class="mTaste haupt" id="mResume" hidden><b>Weiterspielen</b><small id="mResumeSub"></small></button>
     <button class="mTaste haupt" id="mNeu" aria-haspopup="dialog"><i class="deko d-schleife"></i><b id="mNeuText">Spielen</b></button>
-    <div class="mLeise"><button type="button" id="mStein" aria-haspopup="dialog"><img id="mSteinBild" src="ui/pair0.webp" alt="">Steine</button><button type="button" id="mMehr" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Mehr</button></div>
+    <div class="mLeise"><button type="button" id="mStein" aria-haspopup="dialog"><img id="mSteinBild" src="ui/stein0.webp" alt="">Steine</button><button type="button" id="mMehr" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Mehr</button></div>
   </div>
 </div>
 <div id="mBlaetter" hidden>
@@ -790,6 +791,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
     <div class="mPaar"><button type="button" class="mZeile" id="mKi">Gegen Computer</button><button type="button" class="mZeile" id="mSolo">Allein üben</button></div>
   </div>
   <div class="mBlatt" data-b="steine" role="dialog" aria-label="Steine" hidden><button type="button" class="mZu" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2>Steine</h2>
+    <div id="mWessen" role="group" aria-label="Wessen Steine"><button type="button" data-wer="0">Du</button><button type="button" data-wer="1">Zweite Person</button></div>
     <div id="mSteine"><i class="deko d-zweig2"></i><div id="mSets" role="group" aria-label="Steine, sie unterscheiden sich nur im Aussehen"></div></div>
     <p class="mSatz"><b id="nSteine" aria-live="polite"></b><br><span id="mSteinSatz"></span></p>
   </div>

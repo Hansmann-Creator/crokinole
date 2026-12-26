@@ -45,10 +45,10 @@ const THREE_FILE = path.resolve(__dirname, '../vendor/node_modules/three/build/t
   need(a && b && a.aim && b.aim, 'the two phones are in a match');
   const pages = a.seat === 0 ? [A, B] : [B, A];
   need(!(await st(pages[0])).btn, 'nothing to replay before the first shot of the match');
-  // the discs of a match are the same on both phones, whatever each had chosen for itself
-  const look = (p) => p.evaluate(() => ({ set: window.__crok.M().set, p0: getComputedStyle(document.documentElement).getPropertyValue('--p0').trim(), emo: !document.getElementById('btnEmo').hidden }));
+  // everybody brings the discs they chose, and both phones show the same two kinds
+  const look = (p) => p.evaluate(() => ({ st: window.__crok.M().steine.join(), p0: getComputedStyle(document.documentElement).getPropertyValue('--p0').trim(), emo: !document.getElementById('btnEmo').hidden }));
   const la = await look(A), lb = await look(B); console.log('sets', JSON.stringify([la, lb]));
-  need(la.set === lb.set && la.p0 === lb.p0 && (la.set === 2 || la.set === 4), 'both phones show the same set of discs');
+  need(la.st === lb.st && la.p0 === lb.p0 && la.st === (a.seat ? '4,2' : '2,4'), 'both phones show the two chosen kinds, each on its side');
   need(la.emo && lb.emo, 'the button for faces is there on both');
   // the one who is not on turn taps the board: the other sees a fingertip there; the one on turn does not send taps
   const idle = pages[1 - a.turn], busy = pages[a.turn];
