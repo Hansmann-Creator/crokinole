@@ -1,0 +1,57 @@
+"""Minka: eine feine alte Bühnenkatze mit kurzem, getigertem Samtfell, grünen Glasaugen, schwarzer Samtweste mit Goldknöpfen und Glöckchen; das Seidentuch trägt die Steinfarbe."""
+from bau import *
+FING, GLIED, DAUM = [[-2.2, 0.69, 0.72], [-0.74, 0.7, 0.86], [0.74, 0.7, 0.88], [2.2, 0.69, 0.76]], [3, 2.1, 1.7], [2.6, -.6, 1.9, 1.15, [2.4, 1.8, 1.3]]
+OHR = lambda s: [(s * 2.9, 3.0, -.8), (s * 3.9, 5.4, -1.0), (s * 4.7, 7.6, -1.2)]
+rng = beginn('katze', SK=1.06, OFF=(0, -2.0, .2), A=(2.10, .35, 2.45, 1.38), KIPP=.36, NEIG=.16, LO=.60, LU=.46, Z0=-11.5, gelenk=(0, -4.0, -.6), ohr=[OHR(s) for s in (-1, 1)], kast=((-5.2, 5.2), (-4.9, 4.4)), mund=dict(y=-2.0, z=2.0, auf=.78, ecke=.85, breit=.92, lb=1.35, rinne=-1.35, dick=.07, zahnz=2.0), LS=15.4, HS=.385, FING=FING, GLIED=GLIED, DAUM=DAUM, schulter=(7.4, 18.4), kam=(74, -1.5, -5.2),
+    bahn=[(1.5, -21, -4.5), (6.0, -20.5, -6.5), (9.6, -17.5, -7.4), (10.6, -12.5, -7.4), (9.2, -7.6, -7.2), (10.4, -3.0, -7.0)])
+GRAU, DUNK, WEISS, ROSA, SCHW = [farbe(q) for q in ('#8d8894', '#3d3a46', '#ece6da', '#d6908a', '#201c22')]; fm = haarmat('kurzfell', .34, .5, .25, .15); BL = farbe('#1d5fae'); flm = haarmat('fussel', .6, .7)
+tiger = lambda t, k=1.: stufe(.25, .62, np.sin(t)) * k
+if TEIL == 'glieder':
+    def arm(A, w):
+        P = A['p']; c = np.tile(GRAU, (len(P), 1)) * (1 + .1 * rausch(P, .7, 2))[:, None]; c = misch(c, DUNK, .75 * tiger(P[:, 1] * 2.1 + .5 * np.sin(w * 2) + .6 * rausch(P, .5, 4)) * stufe(-1.1, .2, np.cos(w))); c = misch(c, WEISS, stufe(-12.4, -13.2, P[:, 1] + .3 * rausch(P, .9, 6))); m = mat('gr', Roughness=.9); nach_farbe(m); objekt('arm', P, A['t'], m, c * .7); fell('armfell', A, fm, int(170000 * DI), .42, np.column_stack([0 * w, -1 + 0 * w, 0 * w]), c, stufe(-17.5, -16.8, P[:, 1]), .013, .28, 5, .5, .35, .08, .1, 4, .02)
+    def hand(M, P0, q, kn):
+        pol = tastballen(P0, M['n'], FING, DAUM, 1.7); m = mat('hh', Roughness=.55, Subsurface_Weight=.2, Subsurface_Scale=.02); nach_farbe(m); c = misch(np.tile(WEISS, (len(q), 1)) * (1 + .05 * rausch(P0, .9, 3))[:, None], ROSA, pol) * (.5 + .5 * stufe(.35, .95, M['ao']))[:, None]; objekt('hand', q, M['t'], m, misch(c * .75, c, pol)); fell('handfell', M, fm, int(150000 * DI), .22, np.tile(v(0, 0, 1), (len(q), 1)), c, 1 - .98 * pol, .010, .25, 5, .45, .3, .03, .1, 9)
+        kr = mat('kralle', Base_Color='#d9cdb8', Roughness=.3)
+        for x, _, l in FING: loft('kralle', [(x * .385, .12, (5.7 + 6.6 * l) * .385), (x * .385, .06, (5.7 + 6.8 * l) * .385 + .16), (x * .385, -.06, (5.7 + 6.8 * l) * .385 + .28)], [.09, .07, .01], kr, 12, 10)
+    gliedmassen(arm, hand, 15.4, [1.9, 1.75, 1.6, 1.45, 1.3], .385, FING, GLIED, DAUM, (3.0, 1.8, 3.9), 2.2, .17, 0, .25, 0)
+def formen(f):
+    f.ell((0, .4, -.6), (4.6, 3.9, 4.0)); f.ell((0, 1.9, .8), (3.2, 1.8, 2.4), 1.4); f.ell((0, -1.2, 2.6), (2.0, 1.5, 2.0), 1.2); f.strang([(0, .9, 3.2), (0, -.8, 4.2)], [.75, .6], 1.0, n=8)
+    for s in (-1, 1):
+        f.ell((s * .82, -1.5, 3.7), (1.05, .82, 1.0), .35); f.ell((s * 3.2, -1.0, .4), (2.1, 1.9, 2.3), 1.3); f.strang([(s * .9, 1.75 + BH + BN, 3.5), (s * 2.1, 2.2 + BH, 3.2), (s * 3.5, 2.0 + BH - BN * .7, 2.1)], [.2, .32, .2], .8, n=12)
+        if ECK > .5: f.ell((s * 2.2, -1.0, 2.6), (1.2, .8, 1.1), .9)
+        f.strang(OHR(s), [1.95, 1.3, .15], .7, n=20); f.strang([(s * 3.0, 3.4, .7), (s * 3.85, 5.3, .1), (s * 4.5, 7.0, -.65)], [1.35, .95, .15], .25, n=16, minus=True)
+    f.strang([(0, -1.5, -1), (0, -5, -1.0), (0, -8, -1.2)], [2.7, 2.2, 2.3], 1.2, n=10)
+    if AUF: m = E['mund']; f.ell((0, m['y'] - .12 - AUF * .48, 2.5), (BR * .92 + .45, .95, 1.6), .7)
+K, q = kopfnetz(formen, (-7.5, -9, -6.5), (7.5, 9.5, 7), lidrand=.18); P, N = K['p'], K['n']; x, y, z, ax = q['x'], q['y'], q['z'], q['ax']; r1, r2 = q['r1'], q['r2']
+C = np.tile(GRAU, (len(P), 1)) * (1 + .07 * r1)[:, None]; st = .8 * tiger(ax * 4.6 + .7 * r1, 1) * stufe(1.8, 2.6, y) * (ax < 2.6) * (z > -3); st = np.maximum(st, .75 * tiger(y * 3.4 + ax * 1.3 + .6 * r1) * stufe(3.0, 3.8, ax) * stufe(-3.2, -2, y) * stufe(2.4, 1.2, y)); st = np.maximum(st, .7 * tiger(np.hypot(y - 1, z + 1) * 2.4 + r1) * stufe(.6, -.6, z)); C = misch(C, DUNK, st)
+C = misch(C, WEISS, stufe(.35, -.35, y - (-.75 + .3 * ax * (ax < 2.4) - .9 * stufe(2.0, 3.0, ax) * ax * .5) + .25 * r1) * stufe(-1.5, .5, z)); C = misch(C, WEISS, stufe(.65, .25, ax + .25 * y) * stufe(2.4, 1.0, y) * (z > 2) * .9); ohr = stufe(3.0, 3.9, y - .1 * ax) * (ax > 1.2); vo = ohr * stufe(.1, .5, N[:, 2]) * (np.minimum(*[cKDTree(kurve([(s * 3.0, 3.4, .2), (s * 3.85, 5.3, -.4), (s * 4.5, 7.0, -.9)], 40)).query(P)[0] for s in (-1, 1)]) < 1.25); C = misch(C, farbe('#d9a69c'), vo * .85); C = misch(C, DUNK, stufe(6.4, 7.2, y) * (1 - vo) * .7)
+KM = np.column_stack([x * .30, .35 + .2 * y, -1.3 + 0 * x]); b1 = (stufe(2.2, 3.8, ax) * stufe(1.6, .2, y))[:, None]; KM = KM * (1 - b1) + b1 * np.column_stack([q['S'] * .9, -.8 + 0 * x, -.6 + 0 * x]); hk = (stufe(-2.4, -3.6, y) * (z < 3))[:, None]; KM = KM * (1 - hk) + hk * np.column_stack([x * .16, -1 + 0 * x, .25 + 0 * x]); o_ = ohr[:, None]; KM = KM * (1 - o_) + o_ * np.column_stack([q['S'] * (.4 - .9 * vo), 1.2 + 0 * x, 0 * x])
+na = np.hypot(np.hypot(x / 1.0, (y + .75) / .75), (z - 4.5) / .9); L = .42 + .10 * r1 + .75 * b1[:, 0] * stufe(.8, -1.4, y) * stufe(2.8, 4.2, ax) + .35 * hk[:, 0]; L = L * (1 - .5 * stufe(2.4, 3.6, z)); L = L * (1 - ohr) + ohr * (.26 + .9 * vo * stufe(5.4, 3.4, y)); L = np.where(q['aug'] < 2.3, np.minimum(L, .10 + .35 * np.clip(q['aug'] - 1.5, 0, 1)), L); L = np.where(q['offen'] > -1, np.minimum(L, .10 + .3 * np.maximum(-q['offen'], 0)), L); D = q['frei'] * stufe(.62, .85, na) * stufe(-8.2, -7.4, y) * stufe(.06, .15, q['mu'])
+lage(np.eye(3) * E['SK'], E['OFF']); hm = mat('leder', Roughness=.5); nach_farbe(hm); haut = misch(C * .75, SCHW, np.maximum(np.maximum(np.maximum(q['lid'], q['schluss']), stufe(.12, .04, q['mu'])), .8 * q['lippe'])); haut = misch(haut, farbe('#7c3a3c'), q['innen']); objekt('kopf', P, K['t'], hm, haut)
+fell('deck', K, fm, int(210000 * DI), L * 1.1, KM, C, D, .0135, .28 + .1 * b1[:, 0], 6, .75, .38, .08, .10, 1, .02); fell('unter', K, fm, int(150000 * DI), L * .55, KM, C * .92, D, .010, .4, 5, .3, .25, .04, .15, 2, .03)
+n = Feld((-1.4, -2, 3), (1.4, .3, 5.8), .028); n.strang([(-.42, -.62, 4.35), (0, -.68, 4.62), (.42, -.62, 4.35)], [.24, .36, .24], .2, n=12); n.ell((0, -.98, 4.48), (.26, .32, .26), .3)
+for s in (-1, 1): n.ell((s * .30, -.80, 4.72), (.13, .09, .2), .06, R=dreh(0, s * .5, s * .6), minus=True)
+n = n.netz(40000, 1); nm = mat('nase', Base_Color='#c4706c', Roughness=.38, Coat_Weight=.3, Coat_Roughness=.2); relief(nm, .4, 130, 3, .003, 'voronoi'); objekt('nase', n['p'], n['t'], nm)
+maulinnen('#c8605c'); za = mat('zahn', Base_Color='#f1e9d8', Roughness=.3)
+if AUF > .8: [loft('zahn', [(s * .55, -1.95, 4.1), (s * .56, -2.2, 4.15), (s * .54, -2.48, 4.1)], [.11, .09, .02], za, 16, 14) for s in (-1, 1)]
+augen(('#c3d65a', '#4c7a22', '#8fae34'), weit=1.0, pup=.42, schlitz=(2.1, .80)); B_ = []
+for s in (-1, 1):
+    for i in range(9): a = v(s * rng.uniform(.8, 1.4), rng.uniform(-1.8, -1.0), 4.3); d = v(s * rng.uniform(2.2, 3.4), rng.uniform(-.3, .7), rng.uniform(-1.0, .1)) * 1.25; u = np.linspace(0, 1, 7)[:, None]; B_.append(a + d * u + v(0, -.8, -.2) * u ** 2)
+    for i in range(3): a = v(s * 1.8, 2.3 + BH, 3.6); d = v(s * rng.uniform(.3, 1), 1.6, .6); u = np.linspace(0, 1, 7)[:, None]; B_.append(a + d * u + v(0, -.3, -.6) * u ** 2)
+straehnen('schnurr', np.array(B_), haarmat('sch', .2, .3), np.tile(farbe('#f4efe6'), (len(B_), 1)), .016, .15); lage()
+# ---------- Leib, Weste, Halstuch, Schwanz ----------
+NG = not (FEIN and not NAHDRAN); h_ = .15 if NG else .085; lo, hi = (-9, -27, -9), (9, -4, 8); f = Feld(lo, hi, h_); f.ell((0, -13.2, -1.4), (4.1, 4.6, 3.6)); f.ell((0, -20, -1.2), (5.6, 6.6, 5.0), 2.5); f.strang([(0, -6, -1.4), (0, -10, -1.4)], [2.5, 3.0], 1.4, n=6)
+for s in (-1, 1): f.ell((s * 3.4, -10.9, -1.4), (2.0, 1.9, 2.0), 1.3)
+D0 = f.d.copy(); T = f.netz(70000 if NG else 200000, 1); p = T['p']; c = np.tile(GRAU, (len(p), 1)); c = misch(c, DUNK, .7 * tiger(p[:, 1] * 1.8 + rausch(p, .6, 3)) * stufe(1.2, 2.6, np.abs(p[:, 0]))); c = misch(c, WEISS, stufe(2.4, 1.6, np.abs(p[:, 0]) + .3 * rausch(p, .9, 2)) * (p[:, 2] > 0)); gm = mat('gm', Roughness=.9); nach_farbe(gm); objekt('koerper', p, T['t'], gm, c * .7)
+WE = lambda p: np.minimum(np.where(p[:, 2] > -1, np.abs(p[:, 0]) - np.maximum(0, (p[:, 1] + 15.4)) * .42, 9), np.minimum(-9.4 - p[:, 1], 9)); fr = stufe(.2, -.1, WE(p)); fell('koerperfell', T, fm, int(110000 * DI * (.4 if NG else 1)), .5, np.column_stack([p[:, 0] * .06, -1 + 0 * p[:, 0], .1 + 0 * p[:, 0]]), c, fr * (p[:, 1] > -23) + 1e-9, .014, .3, 5, .7, .4, .06, .12, 3)
+f = Feld(lo, hi, h_); f.d = D0 - .22; G_ = f.punkte((slice(None),) * 3); f.d = np.maximum(f.d, -WE(G_).reshape(f.d.shape) * .8); f.d = np.maximum(f.d, -(D0 + .05)); LZ = f.netz(90000 if NG else 240000, .8); pl = LZ['p']; sa = webstoff('samt', .05, .12, sheen=.3); tuch(LZ, farbe('#251a30'), pl[:, :2], sa, flm, 22000, .10, 'weste', 1.25, .08); go = mat('gold', Base_Color='#d8a243', Metallic=1., Roughness=.25); ks = mat('kordel', Base_Color='#b98a3a', Roughness=.6)
+rk = lambda s: [(s * 2.75, -9.6, 3), (s * 1.9, -11.2, 3.5), (s * 1.0, -13.4, 3.6), (s * .15, -15.6, 3.8), (s * .12, -21, 5)]
+for s in (-1, 1): o, nn = linie(LZ, rk(s), 80); seil([tuple(a) for a in (o + nn * .10)[::6]], .12, ks, 150)
+for yy in (-16.4, -18.2, -20.0): o, nn = auf_flaeche(LZ, [(.55, yy, 5)], .1); kugel('knopf', o[0] + nn[0] * .12, (.36, .36, .2), go, 28)
+sd = webstoff('atlas', .05, .12, .5, sheen=.3)      # plissierte Halskrause, wie im Theater
+def krause(u, w, y0, r1): a = 2 * np.pi * u; r = 2.35 + (r1 - 2.35) * w; fa = np.sin(a * 21 + .5 * np.sin(a * 2)); return np.stack([r * 1.04 * np.sin(a), y0 - .55 * w ** 2 - .25 * np.cos(a) * w + .46 * fa * w ** .7, r * np.cos(a) - 1.2], -1)
+nu, nw = 440, 16; U, W_ = np.meshgrid(np.linspace(0, 1, nu, endpoint=False), np.linspace(0, 1, nw), indexing='ij')
+for y0, r1_, hl in ((-8.9, 5.2, .92), (-8.0, 4.5, 1.05)): V = krause(U.ravel(), W_.ravel(), y0, r1_).reshape(nu, nw, 3).transpose(1, 0, 2).reshape(-1, 3); w_ = np.repeat(np.linspace(0, 1, nw), nu); o = objekt('halstuch', V, gitter(nw, nu, True), sd, np.clip(misch(np.tile(BL * hl, (len(V), 1)), farbe('#e6d9b8'), stufe(.93, .95, w_)), 0, 1)); mit_uv(o, np.column_stack([np.tile(np.linspace(0, 40, nu), nw), w_ * 3])); mo = o.modifiers.new('d', 'SOLIDIFY'); mo.thickness = .010
+kugel('glocke', (0, -10.3, 3.7), (.62, .62, .62), go, 40); loft('glocke', [(-.5, -10.5, 4.07), (0, -10.55, 4.33), (.5, -10.5, 4.07)], [.05, .06, .05], mat('schlitz', Base_Color='#1a1008', Roughness=.8), 20, 8)
+b = kurve(E['bahn'], 40); f = Feld((-2, -25, -11), (14, 0, -2), .15 if NG else .09); f.strang(E['bahn'], [1.1, 1.05, 1.0, .95, .9, .55], 0, n=46); SC = f.netz(60000 if NG else 150000, 1); ps = SC['p']; j = cKDTree(b).query(ps)[1]; tg = np.gradient(b, axis=0)[j]; tg /= np.linalg.norm(tg, axis=1, keepdims=True); c = np.tile(GRAU, (len(ps), 1)); c = misch(c, DUNK, .85 * stufe(.1, .6, np.sin(j * .85))); c = misch(c, WEISS, stufe(34, 36, j)); objekt('schwanz', ps, SC['t'], gm, c * .7); fell('schwanzfell', SC, fm, int(110000 * DI), .75, tg, c, np.ones(len(ps)), .015, .42, 6, .5, .4, .02, .12, 6, .03)
+fertig(('kopf', 'deck', 'unter', 'nase', 'zunge', 'zahn'), {'mantel': ('koerper', 'koerperfell', 'weste', 'westefl', 'seil', 'knopf'), 'schal': ('halstuch', 'glocke'), 'schwanz': ('schwanz', 'schwanzfell')})

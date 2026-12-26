@@ -25,3 +25,18 @@ Prüfen: `flimmer.js` (stark flimmernde Bildpunkte), `hoch.js` (Scheitel für `H
 `stage.js` (Menü, Gegenüberstellung, Siegesfeier).
 
 Hände prüfen: `node hand.js <Spielordner> fuchs bild.jpg 340 340 kuss:1:0:2` (Nahaufnahme der Hände), `stein.js` (Hand am Stein), `pet.js` (Streicheln an einem gedachten Rücken), `petkatze.js <Spielordner> <wer> <0 eigene Hand|1 Figur gegenüber> bild.jpg` (an der echten Katze).
+
+## Die sieben anderen Puppen (`p_baer`, `p_hase`, `p_katze`, `p_rentier`, `p_santa`, `p_frida`, `p_oskar`)
+
+Gemeinsames in `bau.py` (Gesicht, Mienen, Arme, Hände, Licht) und `menschen.py`; jede `p_*.py` bringt Formen und Stoffe mit. Was beim Packen je Figur
+anders ist (Skelett, Dreiecke, Haarbüschel), steht in `angaben.py`.
+
+1. Vorschau: `TEIL=gesicht MIENE=ruhig PROBE=nah python p_baer.py 560 700 12 bild.png .28`, Arm und Hand mit `TEIL=glieder PROBE=1`.
+2. Grob rechnen, um Packen und Bewegung zu prüfen (gut zwei Minuten je Figur, nach `/tmp/eg_<figur>`): `bash entwurf.sh baer`,
+   dann `QUELLE=/tmp/eg_baer python packen.py baer <Spielordner>`.
+3. Fein rechnen (etwa 10 bis 15 Minuten je Figur, nach `/tmp/fg_<figur>`): `bash backen.sh baer:gesicht:huelle:560:700:3 baer:voll:ruhig:1240:1550:12
+   baer:glieder:ruhig:1240:1550:12 baer:gesicht:jubelt:1240:1550:12 …` für jubelt, staunt, zielt, autsch, weint, mault, zu. Größe innerhalb einer Figur gleich lassen.
+4. `python packen.py baer <Spielordner>` schreibt `film-baer.js` und `film-baer.webp`. Fingermaße, Kiefer und Mund stehen in den Daten, der Rest in `ART` (`filmfigur.js`).
+   Was ein anderes Teil verdeckt, kommt schwarz aus dem Rechner; `packen.py` führt dort die Farbe von nebenan weiter.
+
+Finger im Modell brauchen Luft dazwischen (Radius kleiner als der halbe Abstand), sonst wachsen sie zu Schwimmhäuten zusammen.

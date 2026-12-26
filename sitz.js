@@ -89,7 +89,7 @@ function zeige(m, sek, stark = 1) { if (!akt) return; if (akt.mood === m) akt.se
    Gerechnet für den normalen Sitz, neu bei jeder Figur und jeder Bildschirmgröße; kleine Figuren bleiben klein. */
 const BREIT = 25;                         // halbe Breite samt Ohren und Schultern, bei Größe 1
 const P3 = new THREE.Vector3(), sicht = new THREE.PerspectiveCamera(); let fuer = '';
-const HOCH = { frida: 61, oskar: 74, santa: 72.5, fuchs: 72, baer: 61, hase: 67, katze: 58, rentier: 74.5 }, hoehe = () => HOCH[wer];      // Scheitel über dem Tisch bei Größe 1, in Ruhe, gemessen
+const HOCH = { frida: 60.5, oskar: 69.5, santa: 74, fuchs: 72, baer: 62.5, hase: 63, katze: 57.5, rentier: 78 }, hoehe = () => HOCH[wer];      // Scheitel über dem Tisch bei Größe 1, in Ruhe, gemessen
 const bild = (x, y) => { P3.set(SEITE + x, S.TABLE_Y + y, KANTE - 4).project(sicht); return { x: (P3.x + 1) / 2 * S.view.W, y: (1 - P3.y) / 2 * S.view.H }; };
 /* Am Tisch bleibt der Scheitel unter dem Zettel gegenüber; mit geteiltem Bildschirm liegt dort keiner, nur die Trennlinie. */
 const HINTER = 16;                       // von der anderen Seite gesehen ist der Tisch so viel länger (stube.js, TISCH)

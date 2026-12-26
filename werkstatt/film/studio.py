@@ -90,14 +90,14 @@ def fell(name, M, m, n, laenge, kamm, farben, dichte=None, dick=.02, hebt=.35, k
     C = C * rng.uniform(.88, 1.1, n)[:, None]; return straehnen(name, P, m, C, dick * rng.uniform(.7, 1.2, n))
 
 # ---------- Augen ----------
-def auge(c, r, blick, iris, name='auge', rim='#1c120c', weit=.62, pup=.42, seed=0):
+def auge(c, r, blick, iris, name='auge', rim='#1c120c', weit=.62, pup=.42, seed=0, schlitz=None):
     """Augapfel mit vertiefter Iris und klarer Hornhaut. weit: Winkel der Iris, pup: Anteil der Pupille"""
     b = np.asarray(blick, float); b /= np.linalg.norm(b); x = np.cross([0, 1, 0], b); x /= np.linalg.norm(x); R = np.stack([x, np.cross(b, x), b], 1); nt, nw = 260, 360
     th = np.concatenate([np.linspace(0, weit * 1.08, 170), np.linspace(weit * 1.1, np.pi, 90)]); w = np.linspace(0, 2 * np.pi, nw, endpoint=False); T, W = np.meshgrid(th, w, indexing='ij'); rr = np.full_like(T, r); innen = T < weit; e = np.clip(T / weit, 0, 1)
     p = np.stack([np.sin(T) * np.cos(W), np.sin(T) * np.sin(W), np.cos(T)], -1) * r; tief = r * math.cos(weit) - .10 * r + .10 * r * e ** 2; p[..., 2] = np.where(innen, tief, p[..., 2]); rng = np.random.default_rng(seed)
     f = sum(np.sin(W * q + rng.random() * 6.28 + 1.5 * np.sin(e * 3 + q)) * a for q, a in ((23, .5), (41, .5), (67, .45), (97, .35), (151, .25))) / 2; f2 = np.sin(W * 13 + 2) * .5 + np.sin(W * 29) * .5
     hell, dunkel, ring = [np.asarray(farbe(q), float) for q in iris]; q = np.clip((e - pup) / (1 - pup), 0, 1); t = np.clip(1.15 - 1.0 * q + .34 * f + .1 * f2, 0, 1)[..., None]; col = dunkel * (1 - t) + hell * t; kra = np.exp(-((q - .22 - .05 * f2) / .1) ** 2)[..., None]; col = col * (1 - .5 * kra) + ring * .5 * kra; col = col * (1 + .28 * f[..., None])
-    rand = stufe(.80, .97, e)[..., None]; col = col * (1 - rand * .93) + np.asarray(farbe(rim)) * rand * .93; pu = 1 - stufe(pup - .025, pup + .02, e)[..., None]; col = col * (1 - pu) + .004 * pu
+    rand = stufe(.80, .97, e)[..., None]; col = col * (1 - rand * .93) + np.asarray(farbe(rim)) * rand * .93; ep = e if schlitz is None else e * np.hypot(np.cos(W) * schlitz[0], np.sin(W) * schlitz[1]); pu = 1 - stufe(pup - .025, pup + .02, ep)[..., None]; col = col * (1 - pu) + .004 * pu
     weiss = np.array([.93, .90, .875]); rot = stufe(.9, 1.7, T)[..., None]; w_ = weiss * (1 - rot * [.05, .22, .25]); lim = stufe(weit - .01, weit + .05, T)[..., None]; col = np.clip(np.where(innen[..., None], col, np.asarray(farbe(rim)) * (1 - lim) + w_ * lim), 0, 1)
     m = mat(name + 'W', Roughness=.35, Subsurface_Weight=.0, Specular_IOR_Level=.3); nach_farbe(m); objekt(name, p.reshape(-1, 3) @ R.T + c, gitter(nt, nw, True), m, col.reshape(-1, 3))
     # Hornhaut: durchsichtig, spiegelt nach Fresnel, wölbt sich über der Iris
@@ -119,7 +119,7 @@ def maschen(name, flaeche, nu, nv, m, farbe_uv, rund=False, dick=.3, hoch=.35, k
 def garn(name='garn'):
     m = mat(name, Roughness=.85, Sheen_Weight=.5, Sheen_Roughness=.4, Specular_IOR_Level=.2); nach_farbe(m); return m
 def flusen(name, P, m, n, farbe_, lang=.7, dick=.008, seed=3):
-    rng = np.random.default_rng(seed); i = rng.integers(0, len(P), n); d = rng.normal(size=(n, 3)); d /= np.linalg.norm(d, axis=1, keepdims=True); e = rng.normal(size=(n, 3)) * .6; u = np.linspace(0, 1, 5)[None, :, None]; L = rng.uniform(.3, 1, n)[:, None, None] * lang; Q = P[i][:, None] + d[:, None] * u * L + e[:, None] * u ** 2 * L; return straehnen(name, Q, m, np.tile(farbe(farbe_), (n, 1)) * rng.uniform(.8, 1.2, (n, 1)), dick)
+    P = np.asarray(P); P = P[np.isfinite(P).all(-1)]; rng = np.random.default_rng(seed); i = rng.integers(0, len(P), n); d = rng.normal(size=(n, 3)); d /= np.linalg.norm(d, axis=1, keepdims=True); e = rng.normal(size=(n, 3)) * .6; u = np.linspace(0, 1, 5)[None, :, None]; L = rng.uniform(.3, 1, n)[:, None, None] * lang; Q = P[i][:, None] + d[:, None] * u * L + e[:, None] * u ** 2 * L; return straehnen(name, Q, m, np.tile(farbe(farbe_), (n, 1)) * rng.uniform(.8, 1.2, (n, 1)), dick)
 
 # ---------- Licht, Kamera, Bild ----------
 def flaechenlicht(name, ort, ziel, gr, watt, f):

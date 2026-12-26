@@ -1,7 +1,8 @@
-// node petkatze.js ordner wer s aus.jpg [B H]: die echte Katze wird gestreichelt, s 0 eigene Hand, 1 Figur gegenüber
+// node petkatze.js ordner wer s aus.jpg [B H]: die echte Katze wird gestreichelt, s 0 eigene Hand, 1 Figur gegenüber (GEG=figur legt sie fest)
 const {chromium}=require('/opt/node22/lib/node_modules/playwright'),fs=require('fs');const [,,dir,w,s,aus,W=390,H=844]=process.argv;
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const c=await b.newContext({viewport:{width:+W,height:+H},deviceScaleFactor:1});
 await c.route('**/*',r=>{const u=new URL(r.request().url());if(u.host!='x.test')return r.abort();const f=dir+(u.pathname=='/'?'/index.html':u.pathname);return fs.existsSync(f)?r.fulfill({path:f}):r.fulfill({status:404})});
+if(process.env.GEG)await c.route('**/sitz.js',r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync(dir+'/sitz.js','utf8').replace('andere = (w) => (',`andere = (w) => (w ? '${process.env.GEG}' : `)}));
 await c.addInitScript(f=>{window.__CROK_TEST=1;window.__CROK_MENU=1;localStorage.setItem('crokinole.settings.v5',JSON.stringify({ver:6,name:'T',nameGefragt:true,katze:2,fig:f}))},s=='1'?(process.env.ICH||'santa'):w);
 const p=await c.newPage();p.on('pageerror',e=>console.log('ERR',e.stack));await p.goto('http://x.test/');await p.waitForFunction(()=>window.__crok&&window.__sitz);await p.waitForTimeout(1200);
 await p.evaluate(async([w,s])=>{document.getElementById('menu').classList.remove('open');const F=await import('/figuren.js');await F.lade(w);await F.lade('santa');__crok.startLocal();

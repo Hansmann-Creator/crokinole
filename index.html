@@ -66,21 +66,19 @@
 <link rel="modulepreload" href="reaktion.js">
 <link rel="modulepreload" href="sprueche.js">
 <link rel="modulepreload" href="figuren.js">
-<link rel="modulepreload" href="sammelfigur.js">
 <link rel="modulepreload" href="filmfigur.js">
 <link rel="modulepreload" href="bewegung.js">
 <link rel="modulepreload" href="wesen.js">
 <link rel="modulepreload" href="regung.js">
 <link rel="modulepreload" href="gesten.js">
 <link rel="modulepreload" href="haende.js">
-<link rel="modulepreload" href="modell.js">
 <link rel="modulepreload" href="tisch.js">
 <link rel="modulepreload" href="handschlag.js">
 <link rel="modulepreload" href="computer.js">
 <link rel="modulepreload" href="katze.js">
 <script>
 /* Auch die eigene Figur schon jetzt; sie ist die größte Datei. */
-(function () { try { var f = (JSON.parse(localStorage.getItem('crokinole.settings.v5') || '{}').fig) || 'frida', l; if (!/^[a-z]{3,10}$/.test(f)) return; l = document.createElement('link'); l.rel = 'modulepreload'; l.href = (f === 'fuchs' || f === 'oskar' ? 'film-' : 'modell-') + f + '.js'; document.head.appendChild(l); } catch (e) { /* kommt später */ } })();
+(function () { try { var f = (JSON.parse(localStorage.getItem('crokinole.settings.v5') || '{}').fig) || 'frida', l; if (!/^[a-z]{3,10}$/.test(f)) return; l = document.createElement('link'); l.rel = 'modulepreload'; l.href = 'film-' + f + '.js'; document.head.appendChild(l); } catch (e) { /* kommt später */ } })();
 </script>
 <style>
 /* Die beiden Schriften liegen beim Spiel (SIL Open Font License): kein fremder Server beim Start, und ohne ihn kein Warten. */

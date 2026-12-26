@@ -1,0 +1,23 @@
+"""Was jede Figur beim Packen unterscheidet: Skelett (z bezogen auf Z0), Teile je Gruppe, Dreiecke je Teil, Haarbüschel (Quelle, Anzahl, Breite, Art), Nase und Nasenrücken"""
+FIG = dict(
+    baer=dict(kragenhell=(.17, 75, .66), wirbel=[[0, -6, -5], [0, 9, -5], [0, 21, -5]], hals=[[0, 32, -4]], ohrab=(2.9, 3.0), nase=([0, -.4, 6.7], 1.35), ruecken=(-.9, 1.5, 4.0),
+        gr=dict(kopf=('kopf', 'nase'), mantel=('koerper', 'latz', 'traeger', 'knopf'), schal=('halstuch',)), zl=dict(kopf=8000, nase=500, koerper=3200, latz=2600, traeger=140, knopf=70, halstuch=1700, arm=1500, hand=3600),
+        kq=dict(kopf=[('deck', 2300, .60, 0), ('wild', 260, .30, 1)], mantel=[('koerperfell', 700, .60, 0), ('latzfl', 120, .4, 2)], schal=[('halstuchfl', 120, .4, 2)], arm=[('armfell', 520, .60, 0)], hand=[('handfell', 420, .42, 0)])),
+    santa=dict(wirbel=[[0, -6, -4], [0, 8, -4], [0, 19, -4]], hals=[[0, 27, -3.4]], team=('muetze', 'hand'), kinnhell=1, kragenhell=(.24, 125, .95), halsschmal=.06,
+        gr=dict(kopf=('kopf',), mantel=('mantel', 'leiste', 'kragen2', 'knopf'), muetze=('muetze', 'krempe', 'bommel'), brille=('brille',)), zl=dict(kopf=9000, mantel=3000, leiste=500, kragen2=1300, knopf=70, muetze=2400, krempe=1300, bommel=400, brille=120, arm=1700, stulpe=700, hand=3600, nagel=24),
+        kq=dict(kopf=[('bart', 1500, .55, 0), ('schnurrbart', 200, .4, 0), ('haar', 260, .5, 0), ('brauen', 120, .3, 0)], muetze=[('krempefl', 520, .42, 0), ('bommelfl', 180, .42, 0), ('muetzefl', 120, .42, 2)], mantel=[('kragen2fl', 420, .42, 0), ('leistefl', 180, .42, 0), ('mantelfl', 160, .42, 2)], arm=[('stulpefl', 260, .42, 0), ('armfl', 80, .42, 2)], hand=[('handfilz', 160, .3, 2)])),
+    frida=dict(handton=(.87, .74, .59), wirbel=[[0, -8, -5], [0, 6, -5], [0, 17, -5]], hals=[[0, 25.5, -3.6]], halsschmal=.0, team=('band',),
+        gr=dict(kopf=('kopf', 'braue'), mantel=('pulli', 'rolli'), haar=('locke', 'haarkern'), band=('haarband',), brille=('brille',)), zl=dict(kopf=6000, braue=90, locke=60, haarkern=500, haarband=420, brille=130, hand=3200, nagel=24),
+        kq=dict(mantel=[('pullifl', 260, .42, 2)], arm=[('armfl', 160, .42, 2)])),
+    oskar=dict(handton=(.98, .90, .82), wirbel=[[0, -6, -5], [0, 8, -5], [0, 19, -5]], hals=[[0, 28, -4]], team=('muetze',), kinnhell=1, halsschmal=.06,
+        gr=dict(kopf=('kopf',), mantel=('mantel', 'traeger', 'knopf', 'kragen', 'unterhemd'), muetze=('kappe', 'bund', 'bommelkern')), zl=dict(kopf=9000, mantel=4200, traeger=260, knopf=70, kragen=160, unterhemd=300, bommelkern=300, arm=2000, hand=4200),
+        kq=dict(kopf=[('bart', 1500, .5, 0), ('schnurrbart', 180, .4, 0), ('haar', 220, .5, 0), ('brauen', 100, .3, 0)], muetze=[('muetzfl', 200, .42, 2), ('bommel', 220, .34, 0)], mantel=[('mantelfl', 220, .42, 2)], arm=[('armfl', 140, .42, 2)])),
+    hase=dict(wirbel=[[0, -8, -4], [0, 4, -4]], hals=[[0, 14, -3.6]], ohrab=(.3, 4.4), nase=([0, -.8, 5.75], .85), team=('schal',), halsschmal=-.26, halslang=1.6, kinnhell=.9,
+        gr=dict(kopf=('kopf', 'nase', 'zahn'), mantel=('kleid', 'kragen2', 'kante'), schal=('schleife',)), zl=dict(kopf=9000, nase=260, zahn=60, kleid=3000, kragen2=1300, kante=300, schleife=1800, arm=1300, hand=3200),
+        kq=dict(kopf=[('filz', 900, .40, 2), ('schopf', 160, .5, 0), ('schnurr', 0, .1, 1)], mantel=[('kleidfl', 80, .3, 2)], schal=[('schleifefl', 80, .3, 2)], hand=[('handfilz', 200, .24, 2)])),
+    katze=dict(wirbel=[[0, -8, -4], [0, 6, -4], [0, 16, -4]], hals=[[0, 24.5, -3.4]], ohrab=(1.6, 3.4), nase=([0, -.8, 4.6], .75), team=('schal',), halsschmal=.05,
+        gr=dict(kopf=('kopf', 'nase'), mantel=('koerper', 'weste', 'seil', 'knopf'), schal=('halstuch', 'glocke'), schwanz=('schwanz',)), zl=dict(kopf=9000, nase=260, koerper=2600, weste=2600, seil=100, knopf=70, halstuch=3000, glocke=700, schwanz=1400, arm=1400, hand=3200),
+        kq=dict(kopf=[('deck', 2100, .42, 0)], mantel=[('koerperfell', 260, .42, 0), ('westefl', 60, .4, 2)], schwanz=[('schwanzfell', 420, .5, 0)], arm=[('armfell', 380, .42, 0)], hand=[('handfell', 300, .24, 0)])),
+    rentier=dict(wirbel=[[0, -6, -4.6], [0, 9, -4.8], [0, 21, -5]], hals=[[0, 29, -4.6], [0, 38, -3.4]], ohrab=(3.1, -.4), nase=([0, -1.55, 6.6], 1.25), ruecken=(-1.9, 1.5, 3.4), team=('schal',), halsschmal=.14, halsvorn=1.9, halslang=.5,
+        gr=dict(kopf=('kopf', 'nase'), mantel=('pulli', 'rolli'), schal=('weste', 'knopf'), geweih=('ast',)), zl=dict(kopf=9000, nase=500, weste=3400, knopf=60, ast=1700, hand=3600),
+        kq=dict(kopf=[('deck', 2300, .60, 0), ('wild', 420, .30, 1)], mantel=[('pullifl', 200, .42, 2)], geweih=[('moos', 120, .4, 2)], arm=[('armfl', 160, .42, 2)], hand=[('handfell', 380, .34, 0)])))

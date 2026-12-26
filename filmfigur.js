@@ -15,16 +15,16 @@ const ART = {
     finger: [[-2.65, 0.82, 0.92], [-0.9, 0.86, 1.04], [0.9, 0.87, 1.08], [2.65, 0.82, 0.98]], glied: [3, 2.1, 1.7], daumen: [3, -0.6, 2, 1.25, [2.7, 2.1, 1.5]],
     mund: [-0.6, 1.5, 0.5, -2.7], zunge: 1.1, kiefer: { zielt: 0, jubelt: 1.7, autsch: 0.6, staunt: 1.45, weint: 0.75, mault: 0 }, stoff: { key: [-1, 0, 1], von: 0.0, bis: 0.12, hell: 0.36 }, wimper: 1, augmass: 0.8,
     lid: { ruhig: [-0.5, 0.5], jubelt: [-0.62, 0.1], winkt: [-0.55, 0.3], zielt: [-0.3, 0.26], verlegen: [-0.22, 0.3], klatscht: [-0.5, 0.05], lacht: [-0.2, -0.16], kichert: [-0.3, 0.06], staunt: [-0.7, 0.6] }, k: [1, 1.5, -4]
-  },
-  oskar: {
-    finger: [[-3.05, 1.12, 0.8], [-1.03, 1.2, 0.92], [1.05, 1.22, 0.95], [3.1, 1.17, 0.86]], glied: [3.4, 2.4, 1.9], daumen: [2.7, -0.5, 2.2, 1.6, [3.2, 2.5, 1.7]],
-    mund: [5.2, 1.5, 0.6, 1.8], zunge: 1.3, kiefer: { zielt: -0.9, jubelt: 0.77, autsch: -0.25, staunt: 0.55, weint: -0.1, mault: -0.9 }, stoff: { key: [-1, 0, 1], von: 0.03, bis: 0.16, hell: 0.36 }, wimper: 1,
-    lid: { ruhig: [-0.44, 0.62], jubelt: [-0.58, 0.0], winkt: [-0.6, 0.28], zielt: [-0.32, 0.26], verlegen: [-0.24, 0.3], klatscht: [-0.2, -0.22], lacht: [-0.2, -0.22], kichert: [-0.32, 0.02] }, k: [1.12, -8, -4],
-    pose: {      // was mit dem breiteren Körper anders aussehen muss
-      schade: (s, c, T, K) => { const a = Math.min(1, c.T * 3.3); K([s * (21 + 3 * a), 11 + 9 * a, 13], [s * 0.75, 0.3, 0.55], [-s * 0.15, -1, 0.3], [s * 0.6, -0.7, -0.4]); return 'offen'; }
-    }
   }
 };
+/* Die sieben anderen Puppen aus werkstatt/film/p_*.py. Finger, Kiefer und Mund stehen in ihren Daten, hier nur, was man einstellen möchte. */
+const PUPPE = { mund: 1.5, zunge: 1.1, stoff: { key: [-1, 0, 1], von: 0.02, bis: 0.09, hell: 0.36 }, wimper: 1, k: [1, 0, -4], lid: { ruhig: [-0.52, 0.46], jubelt: [-0.62, 0.1], winkt: [-0.56, 0.3], zielt: [-0.34, 0.26], verlegen: [-0.26, 0.3], klatscht: [-0.5, 0.05], lacht: [-0.22, -0.16], kichert: [-0.32, 0.06], staunt: [-0.7, 0.6] } };
+const puppe = (o = {}) => ({ ...PUPPE, ...o, lid: { ...PUPPE.lid, ...o.lid } });
+Object.assign(ART, {
+  baer: puppe({ stoff: { key: [-1, 0, 1], von: 0, bis: 0.05, hell: 0.36 }, k: [1, -4, -4] }), hase: puppe({ k: [1, 0, -4], lid: { ruhig: [-0.66, 0.52], jubelt: [-0.66, 0.24], winkt: [-0.66, 0.4], zielt: [-0.5, 0.36], verlegen: [-0.42, 0.4] } }), katze: puppe({ k: [1, -3, -4] }), rentier: puppe({ k: [1, -4, -4] }), santa: puppe({ k: [1, -3, -4] }), frida: puppe({ k: [1, -3, -4] }),
+  oskar: puppe({ stoff: { key: [-1, 0, 1], von: 0.02, bis: 0.09, hell: 0.5 }, k: [1.08, -9, -4], pose: {      // was mit dem breiteren Körper anders aussehen muss
+    schade: (s, c, T, K) => { const a = Math.min(1, c.T * 3.3); K([s * (21 + 3 * a), 13 + 9 * a, 13], [s * 0.75, 0.3, 0.55], [-s * 0.15, -1, 0.3], [s * 0.6, -0.7, -0.4]); return 'offen'; } } })
+});
 export const FILM = Object.keys(ART);
 const LEIHT = { kuss: 'zielt', zunge: 'staunt' };                      // dazu kommen Kussmund und Zunge als Körper (beiwerk in gesten.js)
 const bytes = (s) => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
@@ -72,7 +72,7 @@ const FRAGMENT = `
       float e = w + uFeld.z * u, a = uFeld.y * s, x = sin(u * s) * cos(e), z = cos(u) * cos(e); vec2 k = vec2(s * uAk.x + (x * cos(a) + z * sin(a)) * uAk.w * 1.1, uAk.y + sin(e) * uAk.w * 1.1);
       c = texture2D(uBild, k * uZu.xy + uZu.zw).rgb * mix(1., .3, uFeld.w * smoothstep(.085, .03, abs(w)) * smoothstep(1.02, .8, abs(u)));      // Wimpernrand
     } else {
-      vec3 w = vG.xyz + 1e-4; float haar = step(.5, vG.w), m = vS.x * (uMg.x + uMg.y); w = mix(w, vec3(1., 0., 0.), m * .85);
+      vec3 w = max(vG.xyz, 0.) + 1e-4; float haar = step(.5, vG.w), m = vS.x * (uMg.x + uMg.y); w = mix(w, vec3(1., 0., 0.), m * .85);
       vec4 a = texture2D(uBild, vA), b = texture2D(uBild, vB), d = texture2D(uBild, vC);
       if (m > .002) {                                                  // anderes Gesicht: nur ein anderer Ausschnitt desselben Bildes
         vec2 p = vA * uM1.xy + uM1.zw, q = vA * uM2.xy + uM2.zw; p.y -= uKu * uM1.y * uMk.x * vS.y; q.y -= uKu * uM2.y * uMk.y * vS.y;
@@ -107,7 +107,7 @@ const HAAR_F = `
   ${ZURUECK}
   void main(){
     vec4 h = texture2D(uHaar, vT); float d = h.a * vZeig; if (d < .02) discard;
-    vec4 a = texture2D(uBild, vA), b = texture2D(uBild, vB), e = texture2D(uBild, vC); vec3 w = (vG + 1e-3) * (vec3(a.a, b.a, e.a) + .02);
+    vec4 a = texture2D(uBild, vA), b = texture2D(uBild, vB), e = texture2D(uBild, vC); vec3 w = (max(vG, 0.) + 1e-3) * (vec3(a.a, b.a, e.a) + .02);
     vec3 c = (w.x * a.rgb + w.y * b.rgb + w.z * e.rgb) / (w.x + w.y + w.z); c = mix(c, min(uTeam * dot(c, vec3(.3, .59, .11)) / uStoff.z, .82), smoothstep(uStoff.x, uStoff.y, dot(c, uKey)));
     gl_FragColor = vec4(zurueck(clamp(c * (.62 + .62 * h.r / max(h.a, .01)), 0., 1.)), d);
   }`;
@@ -149,7 +149,7 @@ function bueschel(THREE, K, u, skelett) {
 }
 
 export function filmfigur(THREE, wer, farbe, M, bild) {
-  const A = ART[wer], AM = A.augmass || 1, BAU = M.bau, V = (x, y, z) => new THREE.Vector3(x, y, z), T4 = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z), W0 = WESEN[wer], S = window.__szene;
+  const BAU = M.bau, A = BAU.finger ? { ...ART[wer], finger: BAU.finger, glied: BAU.glied, daumen: BAU.daumen, kiefer: M.kiefer, mund: [M.mund[0], ART[wer].mund, 0.5, M.mund[1]] } : ART[wer], AM = A.augmass || 1, V = (x, y, z) => new THREE.Vector3(x, y, z), T4 = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z), W0 = WESEN[wer], S = window.__szene;
   const group = new THREE.Group(), wurzel = new THREE.Group(); group.add(wurzel);
 
   /* ---------- Skelett: Wirbel, Hals, Kopf, Ohren, Schwanz, Arme, Hände, in der Reihenfolge der Daten ---------- */
@@ -213,9 +213,9 @@ export function filmfigur(THREE, wer, farbe, M, bild) {
   /* Das Verhalten ist dasselbe wie bisher, nur sitzen Schultern und Kopf etwas anders */
   const [kx, ky, kz] = A.k, pose = {}; for (const m in W0.pose) pose[m] = (s, c, T, K) => W0.pose[m](s, c, T, (p, f, r, e) => K([p[0] * kx, p[1] + ky, p[2] + kz], f, r, e));
   Object.assign(pose, A.pose);
-  const wesen = Object.assign(Object.create(W0), { pose, lid: Object.assign({}, W0.lid, A.lid), eigen: null, sitz: 0 }, A.wesen);
+  const wesen = Object.assign(Object.create(W0), { pose, lid: Object.assign({}, W0.lid, A.lid), eigen: null, sitz: 0 }, BAU.finger && { griff: { ...W0.griff, dick: BAU.finger[3][1] } }, A.wesen);
   const stimm = {}; for (const m of MOODS) stimm[m] = {};
-  const leben = belebe(THREE, { group, wurzel, knochen, wirbel: BAU.wirbel.length, orte, kopf, arme, augen, ketten, teile: {}, stimm, tropfen, mimik, HK, L1, L2, lid: null, wesen, schulter: BAU.schulter, blinzel: 0.9 + wer.length * 0.37, traene: E.k[0] * M.fk[0], stirn: [9, 6], gesicht: flaeche, flaeche, beiwerk: beiwerk(THREE, { group, kopf, mund: A.mund, zunge: A.zunge, flaeche: gesicht }) });
+  const leben = belebe(THREE, { group, wurzel, knochen, wirbel: BAU.wirbel.length, orte, kopf, arme, augen, ketten, teile: {}, stimm, tropfen, mimik, HK, L1, L2, lid: null, wesen, packt: !!BAU.finger && !W0.griff.beide, schulter: BAU.schulter, blinzel: 0.9 + wer.length * 0.37, traene: E.k[0] * M.fk[0], stirn: [9, 6], gesicht: flaeche, flaeche, beiwerk: beiwerk(THREE, { group, kopf, mund: A.mund, zunge: A.zunge, flaeche: gesicht }) });
   /* Nur die Arme, für die eigene Hand beim Handschlag (handschlag.js) */
   function nurArm(an) { u.uAb.value = an ? armAb : -1; kopf.visible = !an; }
   return Object.assign(leben, { group, setFarbe, kopf, arme, nurArm, handmass: HK, scheitel: M.scheitel });
