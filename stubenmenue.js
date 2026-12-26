@@ -1,10 +1,12 @@
 /* Das Menü ist die Stube selbst: Auf dem Tisch liegt, was man wählen kann.
    - Startbild: gegenüber sitzt die eigene Figur, vorn stehen eine Tischkarte (Spielen), eine Schale mit Steinen und das Spielbuch.
-   - Neue Partie: Blick von oben aufs Brett, darauf vier Fotos. Der eigene Stein liegt auf dem Gegner, den man wählt: antippen
-     oder den Stein hinschnipsen. Davor Holzmarken für den Modus und das Holzschild zum Anfangen.
+   - Neue Partie: Blick schräg aufs Brett, darauf vier Baumscheiben mit je einem Gegenstand (auswahl.js). Der eigene Stein liegt bei dem,
+     was man wählt: antippen oder den Stein hinschnipsen. Gegenüber setzt sich dann hin, mit wem man spielt (S.view.gast). Davor
+     Lebkuchen für den Modus und das Schild zum Anfangen.
    Alles sind echte Gegenstände der Szene. Darüber liegen je Bild neu ausgerichtet die gewöhnlichen Knöpfe aus index.html, unsichtbar:
    Sie nehmen die Berührung an, sind vorlesbar und bestimmen mit ihrem Text, was auf den Gegenständen steht.
    Braucht window.__szene aus game.js, das einmal je Bild takt() ruft; den Kamerablick übernimmt es aus S.view.pose. */
+import { baueAuswahl } from './auswahl.js';
 const S = window.__szene, { THREE, scene } = S, D = document, $ = (i) => D.getElementById(i), TY = S.TABLE_Y;
 const HAND = '"Patrick Hand","Comic Sans MS",cursive', RUND = '"Fredoka","Arial Rounded MT Bold",sans-serif';
 
@@ -44,21 +46,12 @@ function tischkarte() {                          // ein gefaltetes Kärtchen, vo
   a.rotation.x = w; a.position.set(0, h, t); b.rotation.x = -w; b.position.set(0, h, -t);
   return ding(f, [a, b], (q, titel, unter) => { papierGrund(q); schreibe(q.x, titel, q.w / 2, q.h * (unter ? 0.38 : 0.52), 4.6, '#8f2a14', q.w - 3, RUND); if (unter) schreibe(q.x, unter, q.w / 2, q.h * 0.76, 2.3, '#2a1408', q.w - 2.4); });
 }
-const holzschild = (w, d) => { const f = flaeche(w, d, 26); return ding(f, [brettchen(f, 1.5, true)], (q, text, an, unter) => { holzGrund(q, an ? '#f5bd45' : '#9a5a28', an ? '#d08a1c' : '#713913'); const c = an ? '#2e0f04' : '#ffe9c4'; schreibe(q.x, text, q.w / 2, q.h * (unter ? 0.38 : 0.5), unter ? 3.7 : 2.9, c, q.w - 2, RUND); if (unter) schreibe(q.x, unter, q.w / 2, q.h * 0.76, 2, c, q.w - 2.4, RUND); }); };
-const zettelchen = (w, d) => { const f = flaeche(w, d, 26); return ding(f, [blatt(f, 0.25)], (q, text, an) => { papierGrund(q, an ? '#ffdb7a' : '#fbf0d8'); schreibe(q.x, text, q.w / 2, q.h / 2, 2.9, '#2a1408', q.w - 1.6); }); };
-const gold = new THREE.MeshStandardMaterial({ color: '#f7b52c', roughness: 0.6 });
-function foto() {                                // ein Abzug mit weißem Rand, darunter steht, wer es ist
-  const f = flaeche(15.5, 17.5, 30), rahmen = new THREE.Mesh(new THREE.BoxGeometry(17, 0.14, 19), gold); rahmen.position.y = -0.1;
-  const q = ding(f, [blatt(f), rahmen], (f2, name, unter, bild) => {
-    papierGrund(f2); const { x, w } = f2; x.fillStyle = '#6b3a20'; x.fillRect(1.2, 1.2, w - 2.4, 10.2); if (bild) x.drawImage(bild, (w - 10.2) / 2, 1.2, 10.2, 10.2);
-    schreibe(x, name, w / 2, 12.9, 2.8, '#2a1408', w - 1.8); schreibe(x, unter, w / 2, 15.5, 2.15, '#2a1408', w - 1.6);
-  }); q.rahmen = rahmen; return q;
-}
 function stein(i, x, y, z, m) { const o = new THREE.Mesh(S.discGeo, m || S.steinMat(i)); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; return o; }
 
 /* ---------- Startbild ---------- */
 let schrift = 0; const start = new THREE.Group(), neu = new THREE.Group(); start.visible = neu.visible = false; scene.add(start, neu);
 const karten = { mRuf: tischkarte(), mResume: tischkarte(), mNeu: tischkarte() }; for (const k in karten) start.add(karten[k].g);
+const A = baueAuswahl({ S, flaeche, schreibe, papierGrund, holzGrund, ding, stein, RUND });
 const obenauf = stein(0, -1.8, 3, 1.2);
 const schale = (() => {
   const f = flaeche(20, 6, 16); holzGrund(f, '#a5642f', '#6d3614');
@@ -72,12 +65,12 @@ const buch = (() => {
 })();
 
 /* ---------- Neue Partie ---------- */
-const FOTOS = { mOnline: [0, -21.5, 0.03], mKi: [20.6, -1, -0.05], mDa: [-20.6, -1, 0.05], mSolo: [0, 20.5, -0.03] }, fotos = {};
-for (const k in FOTOS) { const q = fotos[k] = foto(), [x, z, r] = FOTOS[k]; q.g.position.set(x, 0.35, z); q.g.rotation.y = r; neu.add(q.g); }
-const marken = {}, zettel = {}, los = holzschild(42, 9);
-for (const m of ['spiel', 'match', 'hundert']) neu.add((marken[m] = holzschild(16, 6)).g); for (const k of ['mTisch', 'mTeil', 'mLocal']) neu.add((zettel[k] = zettelchen(16, 5)).g); neu.add(los.g);
+const PLATZ = { mOnline: [0, -20], mKi: [21.5, -0.5], mDa: [-21.5, -0.5], mSolo: [0, 19.5] }, orte = {};
+for (const k in PLATZ) { const q = orte[k] = A.platz(k), [x, z] = PLATZ[k]; q.g.position.set(x, 0, z); neu.add(q.g); }
+const marken = {}, zettel = {}, los = A.schild(44, 11);
+for (const m of ['spiel', 'match', 'hundert']) neu.add((marken[m] = A.lebkuchen(18, 7.6)).g); for (const k of ['mTisch', 'mTeil', 'mLocal']) neu.add((zettel[k] = A.artSchild(k)).g); neu.add(los.g);
 const tablett = (() => { const f = flaeche(62, 42, 12); holzGrund(f, '#4a2412', '#371808'); const o = brettchen(f, 1.6, true); o.castShadow = o.receiveShadow = true; o.position.set(75, TY + 7.6, 0); neu.add(o); return { g: o }; })();
-const meiner = stein(0, 0, 1, 0); neu.add(meiner); const flug = { t: 1, von: [0, 0], zu: [0, 0] }, RUHT = { mOnline: [6.6, -13.6], mKi: [14, 7], mDa: [-14, 7], mSolo: [6.8, 13] };
+const meiner = stein(0, 0, 1, 0); neu.add(meiner); const flug = { t: 1, von: [0, 0], zu: [0, 0] }, RUHT = { mOnline: [11.6, -13], mKi: [10.2, 6.6], mDa: [-10.2, 6.6], mSolo: [11.8, 13.5] };
 
 /* ---------- was gewählt ist ---------- */
 let gegner = ['mOnline', 'mKi', 'mDa', 'mSolo'].includes(S.settings.gegner) ? S.settings.gegner : 'mKi', art = ['mTisch', 'mTeil', 'mLocal'].includes(S.settings.zuZweit) ? S.settings.zuZweit : 'mTisch';
@@ -87,17 +80,17 @@ waehle(gegner, true);
 const text = (id, was) => { const b = $(id).querySelector(was); return b ? b.textContent.trim() : ''; };
 const partner = () => (S.partner() || { name: '' }).name, partnerFig = () => (S.partner() || {}).fig;      // mit wem dieses Gerät zuletzt verbunden war
 const wort = () => ({ mOnline: partner() ? 'mit ' + partner() : 'zwei Geräte', mKi: 'gegen Computer', mDa: 'zu zweit', mSolo: 'üben' })[gegner];
-for (const k in FOTOS) $(k).addEventListener('click', () => { S.snd.resume(); S.snd.ui(); waehle(k); });
+for (const k in PLATZ) $(k).addEventListener('click', () => { S.snd.resume(); S.snd.ui(); waehle(k); });
 for (const k in zettel) $(k).addEventListener('click', () => { S.snd.resume(); S.snd.ui(); art = k; merke(); });
 $('mLos').addEventListener('click', () => { S.snd.resume(); S.snd.ui(); S.keepAwake(); merke(); S.los(gegner === 'mDa' ? art : gegner); });
 
-/* Den Stein hinschnipsen: Wischt man irgendwo auf dem Brett, gleitet er zu dem Foto, in dessen Richtung es geht */
+/* Den Stein hinschnipsen: Wischt man irgendwo auf dem Brett, gleitet er zu dem Platz, in dessen Richtung es geht */
 { const F = D.querySelector('.mBlatt[data-b=neu]'); let von = null, wisch = false;
   F.addEventListener('pointerdown', (e) => { von = { x: e.clientX, y: e.clientY }; wisch = false; });
   addEventListener('pointercancel', () => { von = null; });
   F.addEventListener('pointerup', (e) => {
     if (!von) return; const dx = e.clientX - von.x, dy = e.clientY - von.y; von = null; if (Math.hypot(dx, dy) < 28) return; wisch = true; setTimeout(() => { wisch = false; }, 60);
-    let best = null, wert = 0.5; for (const k in FOTOS) { if (k === gegner) continue; const x = RUHT[k][0] - meiner.position.x, y = RUHT[k][1] - meiner.position.z, c = (x * dx + y * dy) / Math.hypot(x, y) / Math.hypot(dx, dy); if (c > wert) { wert = c; best = k; } }
+    let best = null, wert = 0.5; for (const k in PLATZ) { if (k === gegner) continue; const x = RUHT[k][0] - meiner.position.x, y = RUHT[k][1] - meiner.position.z, c = (x * dx + y * dy) / Math.hypot(x, y) / Math.hypot(dx, dy); if (c > wert) { wert = c; best = k; } }
     if (best) { S.snd.resume(); waehle(best); } });
   F.addEventListener('click', (e) => { if (wisch) { e.stopPropagation(); e.preventDefault(); } }, true); }
 
@@ -115,25 +108,38 @@ for (const [reihe, name] of [['mFigur', 'nFigur'], ['mSets', 'nSteine']]) {
 /* ---------- Blick und Anordnung ---------- */
 const mix = (a, b, k) => a + (b - a) * k, sanft = (k) => k * k * (3 - 2 * k), grad = 180 / Math.PI;
 function blickStart(W, H) { const a = W / H; if (a > 1) return { e: [0, 50, 112], t: [0, 12.5, 0], fov: 52 }; const kurz = H < 600 && a < 1, f = Math.tan((kurz ? 27.5 : 28) / grad) * Math.max(1, 0.579 / a); return { e: kurz ? [0, 62, 113] : [0, 58, 112], t: [0, 0, kurz ? 16 : 15], fov: 2 * Math.atan(f) * grad }; }
-function blickNeu(W, H) {                        // von oben, mit langer Linse; quer liegt das Brett links, die Holzschilder rechts daneben
-  const a = W / H; if (a > 1) { const h = Math.max(84, 156 / a); return { e: [32.5, 150, 0.5], t: [32.5, 0, 0], fov: 2 * Math.atan(h / 2 / 150) * grad }; }
-  const hb = Math.max(30.5, 52.5 * a), mz = 65.6 - hb / a; return { e: [0, 150, mz + 0.5], t: [0, 0, mz], fov: 2 * Math.atan(hb / a / 150) * grad };
+/* Schräg von vorn, mit ruhiger Linse: So nah, dass alles aus RAHMEN ins Bild passt, und im Hochformat unten bündig mit dem Schild. Was an Höhe
+   übrig bleibt, zeigt den Platz gegenüber. Quer liegt rechts neben dem Brett ein Tablett mit allem, was sonst davor liegt. */
+const probe = new THREE.PerspectiveCamera(), RAHMEN = { hoch: [[-33, 0, 6], [33, 0, 6], [-28.6, TY, 54], [28.6, TY, 54], [-23, TY, 69], [23, TY, 69], [0, 15, -22]], quer: [[-36, 2, 0], [106, 9, 0], [106, 9, 20], [0, 0, 36], [0, 16, -22]] };
+let blickKey = '', blickDa = null;
+function blickNeu(W, H) {
+  const key = W + 'x' + H; if (key === blickKey) return blickDa; blickKey = key;
+  const quer = W > H, x = quer ? 35 : 0, R = RAHMEN[quer ? 'quer' : 'hoch'], v = new THREE.Vector3(), rand = 1 - 2 * 58 / H; let w = 0, z = 0;
+  probe.aspect = W / H;
+  const stell = (d, z) => { probe.position.set(x, d * Math.sin(w), z + d * Math.cos(w)); probe.lookAt(x, 0, z); probe.updateMatrixWorld(); probe.matrixWorldInverse.copy(probe.matrixWorld).invert(); };
+  const passt = (d) => { let a = -60, b = 90; for (let i = 0; i < 24; i++) { z = (a + b) / 2; stell(d, z); let unten = 1; for (const q of R) unten = Math.min(unten, v.set(...q).project(probe).y); if (unten < -0.965) a = z; else b = z; } return R.every((q) => { v.set(...q).project(probe); return Math.abs(v.x) < 0.985 && v.y < rand; }); };
+  const nah = () => { let d0 = 60, d1 = 600; for (let i = 0; i < 24; i++) { const d = (d0 + d1) / 2; if (passt(d)) d1 = d; else d0 = d; } passt(d1); return d1; };
+  const versuch = (fov, g) => { probe.fov = fov; probe.updateProjectionMatrix(); w = g / grad; return nah(); }, wo = (y, z) => v.set(0, y, z).project(probe).y; let d1 = 0;
+  /* Auf hohen Schirmen so, dass gegenüber das ganze Gesicht zu sehen ist; die Überschrift hängt dann links daneben. Sonst so steil, dass sie nicht halb im Bild sitzt */
+  let hoch = false; if (quer) { d1 = versuch(30, 56); for (let g = 54; W / H < 1.6 && !hoch && g >= 40; g -= 2) { const d = versuch(34, g); if (wo(56, -66) < 0.99) { d1 = d; hoch = true; } } if (!hoch) d1 = versuch(30, 56); } else { for (const f of [36, 42, 48, 54]) for (let g = 52; g >= 42 && !d1; g -= 2) { const d = versuch(f, g); if (wo(56, -66) < 0.99) { d1 = d; hoch = true; } } for (let g = 54; !d1; g += 2) { const d = versuch(34, g); if (g >= 68 || wo(TY, -56) > 0.86) d1 = d; } }
+  return blickDa = { e: [x, d1 * Math.sin(w), z + d1 * Math.cos(w)], t: [x, 0, z], fov: probe.fov, hoch };
 }
 const setz = (q, x, z, s = 1, r = 0, y = TY) => { q.g.position.set(x, y, z); q.g.rotation.y = r; q.g.userData.s = s; };
 let lage = '';
 function anordnen(W, H) {
-  const da = Object.keys(karten).filter((k) => !$(k).hidden), quer = W > H, zu = gegner === 'mDa', k = [W > H, da, zu].join(); if (k === lage) return da; lage = k;
+  const da = Object.keys(karten).filter((k) => !$(k).hidden), quer = W > H, zu = gegner === 'mDa', ohne = gegner === 'mSolo', k = [W > H, da, zu, ohne].join(); if (k === lage) return da; lage = k;
   for (const n in karten) karten[n].g.visible = da.includes(n);
   if (quer) { setz(schale, -45, 35, 1.3, 0.1); setz(buch, 46, 33, 1.3, -0.2); [[0, 49, 1.15], [29, 47, 0.8], [-28, 49, 0.7]].forEach(([x, z, s], i) => da[i] && setz(karten[da[i]], x, z, s, -x * 0.004)); }
   else { setz(schale, -15, da.length > 1 ? 49.5 : 52); setz(buch, 16.5, 53, 1, -0.16); (da.length > 1 ? [[-3.4, 66, 0.92], [13.4, 66.5, 0.64], [1.5, 50, 0.6]] : [[2.2, 65, 1]]).forEach(([x, z, s], i) => da[i] && setz(karten[da[i]], x, z, s, -0.03)); }
   tablett.g.visible = quer; const TX = 75, TH = TY + 9.6;      // quer liegt dort sonst Schmuck: ein Tablett schafft Platz
-  Object.values(marken).forEach((q, i) => (quer ? setz(q, TX + (i - 1) * 18.4, zu ? -1 : -8, 1, 0, TH) : setz(q, (i - 1) * 18.4, zu ? 50.6 : 47)));
-  Object.values(zettel).forEach((q, i) => { q.g.visible = zu; if (quer) setz(q, TX + (i - 1) * 18.4, -10.5, 1, 0, TH); else setz(q, (i - 1) * 18.4, 43.2); });
-  if (quer) setz(los, TX, 11, 1.25, 0, TH); else setz(los, 0, 60);
+  $('mModus').hidden = ohne; for (const n in marken) marken[n].g.visible = !ohne;      // beim Üben gibt es nichts zu gewinnen
+  Object.values(marken).forEach((q, i) => (quer ? setz(q, TX + (i - 1) * 18.4, zu ? 0.5 : -7, 1, 0, TH) : setz(q, (i - 1) * 19.2, zu ? 52.4 : 49.5)));
+  Object.values(zettel).forEach((q, i) => { q.g.visible = zu; if (quer) setz(q, TX + (i - 1) * 18.4, -9.5, 1, 0, TH); else setz(q, (i - 1) * 19.2, 43); });
+  if (quer) setz(los, TX, 12.5, 1.22, 0, TH); else setz(los, 0, 63.8);
   S.dirty(); return da;
 }
 /* Die unsichtbaren Knöpfe liegen genau über ihren Gegenständen */
-const box = new THREE.Box3(), P = new THREE.Vector3(), ORTE = [...Object.entries(karten), ['mStein', schale], ['mMehr', buch]], ORTEN = [...Object.entries(fotos), ...Object.entries(zettel), ['mLos', los]];
+const box = new THREE.Box3(), P = new THREE.Vector3(), ORTE = [...Object.entries(karten), ['mStein', schale], ['mMehr', buch]], ORTEN = [...Object.entries(orte), ...Object.entries(zettel), ['mLos', los]];
 const markenKnopf = Object.fromEntries(Object.keys(marken).map((m) => [m, $('mModus').querySelector(`[data-m=${m}]`)]));
 function lege(el, q) {
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; box.setFromObject(q.g);
@@ -144,22 +150,18 @@ function lege(el, q) {
 function ort(id, x, y, z) { P.set(x, y, z).project(S.cam); const s = $(id).style; s.left = ((P.x + 1) / 2 * S.view.W).toFixed(0) + 'px'; s.top = ((1 - P.y) / 2 * S.view.H).toFixed(0) + 'px'; }
 
 const bilder = {}; function bild(w) { if (!$('mFigur').querySelector(`[data-w="${w}"]`)) w = 'santa'; if (!bilder[w]) { const i = bilder[w] = new Image(); i.src = w + '.jpg'; } return bilder[w].complete && bilder[w].naturalWidth ? bilder[w] : null; }
-const zweiSteine = D.createElement('canvas'); zweiSteine.width = zweiSteine.height = 180; let zweiKey = '';
-function uebeBild() {                            // „Üben“ hat kein Gesicht, sondern die eigenen Steine
-  const i = $('mSteinBild'); if (!i.complete || !i.naturalWidth) return null; const k = i.src; if (k !== zweiKey) { zweiKey = k; const x = zweiSteine.getContext('2d'); x.clearRect(0, 0, 180, 180); x.drawImage(i, 14, 34, 84, 84); x.drawImage(i, 84, 66, 84, 84); zweiSteine.src = k; } return zweiSteine;
-}
 function beschriften(da) {
   for (const k of da) { const unter = k === 'mNeu' ? (da.length > 1 ? '' : wort() + (gegner === 'mSolo' ? '' : ', ' + S.Modi.MODI[S.settings.modus].name)) : text(k, 'small'); karten[k].male(text(k, 'b'), unter); }
   schale.male('Steine, Brett'); buch.male('Spiel-', 'buch'); const m = S.steinMat(S.settings.stein); if (obenauf.material !== m) { obenauf.material = meiner.material = m; S.dirty(); }
   if (!neu.visible) return;
-  const wahl = window.__sitz ? window.__sitz.wahl() : 'frida', er = window.__sitz ? window.__sitz.andere(wahl) : 'oskar', sonst = ['santa', 'oskar', 'frida', 'fuchs'].filter((w) => w !== er && w !== wahl && w !== partnerFig()), da2 = partnerFig() || sonst.pop(), da3 = sonst[0];
-  fotos.mOnline.male(partner() || 'Zwei Geräte', S.net.waiting ? 'wartet schon' : partner() ? 'eigenes Gerät' : 'jemand einladen', bild(da2)); fotos.mKi.male('Computer', 'mittel', bild(er));
-  fotos.mDa.male('Zu zweit', 'dieses Gerät', bild(da3)); fotos.mSolo.male('Üben', 'ganz für dich', uebeBild());
-  for (const k in fotos) { fotos[k].rahmen.visible = k === gegner; $(k).setAttribute('aria-pressed', String(k === gegner)); }
+  const ich = window.__sitz ? window.__sitz.wahl() : 'frida', er = window.__sitz ? window.__sitz.andere(ich) : 'oskar', gast = { mOnline: partnerFig() || er, mKi: er, mDa: er, mSolo: null };
+  S.view.gast = gast[gegner];
+  orte.mOnline.male(partner() || 'Zwei Geräte', S.net.waiting ? 'wartet schon' : partner() ? 'eigenes Gerät' : 'jemand einladen', gegner === 'mOnline'); orte.mKi.male('Computer', 'mittlere Stärke', gegner === 'mKi'); orte.mDa.male('Zu zweit', 'an diesem Gerät', gegner === 'mDa'); orte.mSolo.male('Üben', 'ganz für dich', gegner === 'mSolo');
+  for (const k in orte) { const q = orte[k]; q.schirm(bild(ich), gast[k] && bild(gast[k])); q.licht.visible = k === gegner; $(k).setAttribute('aria-pressed', String(k === gegner)); if (q.steine && q.steine[0].material !== m) for (const o of q.steine) o.material = m; }
   for (const k in zettel) { zettel[k].male(text(k, 'b'), k === art); $(k).setAttribute('aria-pressed', String(k === art)); $(k).hidden = gegner !== 'mDa'; }
   for (const n in marken) marken[n].male(S.Modi.MODI[n].name, n === S.settings.modus);
   const t = { mOnline: partner() ? 'Mit ' + partner() + ' anfangen' : 'Jemand einladen', mKi: 'Anfangen', mDa: 'Anfangen', mSolo: 'Üben' }[gegner], u = gegner === 'mSolo' ? 'ohne Gegner, ohne Punkte' : S.Modi.MODI[S.settings.modus].kurz;
-  los.male(t, true, u); if ($('mLos').textContent !== t) $('mLos').textContent = t;
+  los.male(t, u); if ($('mLos').textContent !== t) $('mLos').textContent = t;
 }
 
 /* ---------- einmal je Bild ---------- */
@@ -177,6 +179,7 @@ function takt(dt) {
   um = Math.min(1, Math.max(0, um + (N ? dt : -dt) / 0.55));
   const zeigStart = k > 0.02 && um < 0.7 && (an || k > 0.5), zeigNeu = k > 0.02 && um > 0.3 && an;
   if (start.visible !== zeigStart) { start.visible = zeigStart; S.dirty(); } if (neu.visible !== zeigNeu) { neu.visible = zeigNeu; S.dirty(); }
+  if (!N) S.view.gast = undefined;
   S.view.leeresBrett = zeigNeu;                  // laufende Partie: ihre Steine sind so lange weggeräumt
   if (k <= 0) { S.view.pose = null; return; }
   const a = blickStart(W, H), b = blickNeu(W, H), m = sanft(um); S.view.pose = { k: sanft(k), e: a.e.map((v, i) => mix(v, b.e[i], m)), t: a.t.map((v, i) => mix(v, b.t[i], m)), fov: mix(a.fov, b.fov, m) };
@@ -187,7 +190,8 @@ function takt(dt) {
   for (const [L, s] of [[ORTE, 1], [ORTEN, 0.85 + 0.15 * auf], [Object.entries(marken), 1]]) for (const [, q] of L) { if (q.druck) { q.druck = Math.max(0, q.druck - dt * 5); S.dirty(); } q.g.scale.setScalar((q.g.userData.s || 1) * s * (1 - 0.05 * Math.sin(Math.PI * q.druck))); }
   if (!offen('menu')) return;
   if (zeigStart && um < 0.02) { for (const [id, q] of ORTE) if (q.g.visible) lege($(id), q); ort('mVor', -33, TY + 24, -58); ort('mNach', 41, TY + 24, -58); ort('mFigurZeile', 0, 3, -36); }
-  if (zeigNeu && um > 0.5) { for (const [id, q] of ORTEN) if (q.g.visible) lege($(id), q); for (const n in marken) lege(markenKnopf[n], marken[n]); if (W > H) ort('mInfo', 101, TY + 9, gegner === 'mDa' ? -17.5 : -15); else ort('mInfo', 27.6, TY, gegner === 'mDa' ? 38 : 41.5); }
+  if (N) D.querySelector('.mBlatt[data-b=neu]').classList.toggle('hoch', b.hoch);
+  if (zeigNeu && um > 0.5) { for (const [id, q] of ORTEN) if (q.g.visible) lege($(id), q); for (const n in marken) lege(markenKnopf[n], marken[n]); if (W > H) ort('mInfo', 101, TY + 9, gegner === 'mDa' ? -17.5 : -15); else ort('mInfo', 26.5, TY, gegner === 'mDa' ? 36.5 : 42); }
 }
 for (const b of Object.values(markenKnopf)) b.addEventListener('click', () => S.dirty());
 if (D.fonts && D.fonts.load) Promise.all(['20px "Patrick Hand"', '600 20px Fredoka'].map((f) => D.fonts.load(f, 'Rü0'))).then(() => { schrift = 1; }, () => {});

@@ -46,7 +46,8 @@ function setze(w, f) {
 function besetze() {
   if (S.tisch() && !S.geteilt() && S.cs.el >= 1.4 && eigen.laeuft()) return;            // von oben sieht niemand, wer dort sitzt: erst das Emote zu Ende
   const m = S.M(), s = S.platz(), f = S.farben(), menue = $('menu') && $('menu').classList.contains('open');
-  if (menue && (!m || m.mode !== 'online')) setze(wahl(), f[0]);
+  if (menue && S.view.gast !== undefined) { if (S.view.gast) { if (S.view.gast !== wer) gruss = S.view.gast; setze(S.view.gast, f[1]); } }      // „Neue Partie“: Hier sitzt schon, mit wem man spielen wird
+  else if (menue && (!m || m.mode !== 'online')) setze(wahl(), f[0]);
   else if (!m) setze(andere(wahl()), f[1]);
   else if (m.mode === 'online') setze(gegner || andere(wahl()), f[1 - s]);
   else setze(s === 0 ? andere(wahl()) : wahl(), f[1 - s]);
@@ -296,7 +297,7 @@ function schritt(now) {
   if (kz) blick.copy(kz.g.p); if (bis && now > bis) { bis = 0; akt.setMood('ruhig'); }
   if (S.geteilt() && neben) return beide(now);
   /* Am Tisch: von ganz oben ist sie nicht im Bild, erst wenn sich jemand umsieht. */
-  const um = S.tisch() && S.platz() === 1, da = !S.tisch() || S.cs.el < 1.4; if (eigen.laeuft(akt)) { if (!da) return; eigen.ende(akt); } if (akt.group.visible !== da) { akt.group.visible = da; S.dirty(); } halter.rotation.y = um ? Math.PI : 0; halter.position.z = um ? HINTER : 0; if (um) { blick.x *= -1; blick.z *= -1; } if (!da) return;
+  const um = S.tisch() && S.platz() === 1, da = S.view.gast !== null && (!S.tisch() || S.cs.el < 1.4); if (eigen.laeuft(akt)) { if (!da) return; eigen.ende(akt); } if (akt.group.visible !== da) { akt.group.visible = da; S.dirty(); } halter.rotation.y = um ? Math.PI : 0; halter.position.z = um ? HINTER : 0; if (um) { blick.x *= -1; blick.z *= -1; } if (!da) return;
   if (akt.update((now - t0) / 1000, blick)) S.figurRegt(akt.mood === 'ruhig' && !stein ? 4 : 2);      // ihr weicher Schatten braucht nicht jedes Bild, beim Atmen noch weniger
   schild();
 }

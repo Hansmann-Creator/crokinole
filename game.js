@@ -349,7 +349,7 @@ let leer = false;
 const qYaw = new THREE.Quaternion(), qTilt = new THREE.Quaternion(), AX = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 function syncMeshes(dt) {
   const sgn = sg();
-  if (leer !== !!view.leeresBrett) { leer = !leer; for (const m of meshes.values()) m.visible = !leer; shadowFrames = 20; }      // put away while the menu lies on the board
+  if (leer !== !!view.leeresBrett) { leer = !leer; for (const m of meshes.values()) m.visible = !leer; katzenplatz.visible = !leer; shadowFrames = 20; }      // put away while the menu lies on the board
   if (replay && G.phase !== 'moving') return;      // the real discs wait unseen while the copies run
   for (const d of world.discs) {
     const m = meshes.get(d.id);
@@ -1126,7 +1126,8 @@ const lockSliders = (on) => { $('mu').disabled = on; $('rest').disabled = on; };
    (packState). A shot carries where the cat sat (k), because one phone may hear of the stroking a little later than the other.
    How often it comes is the choice of whoever invited (M.kw, that seat), as with the mode; M.kf is the last that was heard of it. */
 let kz = null, kzWeg = -9;
-const katzbild = katzenbild(THREE, scene, shadowGeo, shadowMat, (n) => { if (n) figurSoll = figurSoll ? Math.min(figurSoll, n) : n; else shadowFrames = Math.max(shadowFrames, 2); }, (art, x) => laut(snd, art, panOf(x * sg(), 0)));
+const katzenplatz = new THREE.Group(); scene.add(katzenplatz);
+const katzbild = katzenbild(THREE, katzenplatz, shadowGeo, shadowMat, (n) => { if (n) figurSoll = figurSoll ? Math.min(figurSoll, n) : n; else shadowFrames = Math.max(shadowFrames, 2); }, (art, x) => laut(snd, art, panOf(x * sg(), 0)));
 const kzNr = () => (M ? M.v : G.shots), kzGut = (a) => Array.isArray(a) && a.length === 4 && a.every(Number.isFinite) && Math.hypot(a[0], a[1]) < 21 && int(a[2], 0, 1e6);
 function setKz(k) { kz = k; if (k) K.setKatze(world, k.x, k.z); else world.katze = null; }
 const katzeSitzt = (x, z) => katzbild.sitz(x * sg(), z * sg(), kz ? kz.n : 0), kzSteine = () => world.discs.filter((q) => q.st === BOARD && q !== G.aimDisc).map((q) => ({ x: q.x * sg(), z: q.z * sg() }));

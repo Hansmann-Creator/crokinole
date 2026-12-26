@@ -20,6 +20,7 @@ und danach mit denselben Dateien in Claude, nie nur an eine der beiden Stellen.
 - `modi.js` die drei Spielmodi: Wertung, Ende der Partie, Texte
 - `stube.js` Tisch, Weihnachtsschmuck, Zimmer · `suedseite.js` die zweite Raumhälfte · `optik.js` Licht und Nachbearbeitung
 - `stubenmenue.js` das Menü: Dinge auf dem Tisch (Karten, Steinschale, Spielbuch) und „Neue Partie“ als Blick von oben aufs Brett. Unsichtbare HTML-Knöpfe liegen je Bild über den Gegenständen, der Blick kommt über `view.pose`
+- `auswahl.js` die Gegenstände für „Neue Partie“ (Handys, Tablet, Holzrechner, Steinstapel, Lebkuchen, Anhänger, Schild); `S.view.gast` sagt `sitz.js`, wer sich dabei gegenüber hinsetzt (`null`: leerer Stuhl)
 - `auftritt.js` die Bühne: beide Figuren vor der Partie einander gegenüber, am Ende der Sieger. In Tests aus, außer mit `window.__CROK_AUFTRITT`
 - `zettel.js` die eigenen Steine auf dem Tuch, Farben der Tafel, Werte am Rundenende · `ui/`, Porträts (`frida.jpg` und so weiter), Bilder der Oberfläche
 - `tisch.js` der Modus „Am Tisch“: ein Gerät liegt flach zwischen beiden, jeder hat an seinem Ende eigenen Zettel und eigene Knöpfe. Kamera, Seitenwechsel und wessen Finger zählt: `TI`, `tischPose`, `tischFremd` in `game.js`. Dazu der geteilte Bildschirm („Geteilt“, `M.geteilt`): eine Kamera, je Bild für jede Hälfte einmal gestellt (`vonSeite`, `haelften` in `game.js`), die zweite Figur ist `neben` in `sitz.js`; Test `werkstatt/test/geteilt.js`
