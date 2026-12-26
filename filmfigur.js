@@ -4,7 +4,7 @@
    Lichtberechnung. Das ist viel leichter als die Fellschalen der älteren Figuren.
    Wo Daten für Haarbüschel dabei sind (karten), steht am Umriss echtes Fell: schmale Streifen mit gezeichneten Haaren, immer zum Betrachter gedreht. Sie
    erscheinen nur dort, wo die Fläche vom Betrachter wegkippt, der Rest steckt schon im Bild. Das ist ein zweiter Zeichenaufruf.
-   filmfigur(THREE, wer, farbe, daten, bild) gibt dasselbe zurück wie sammelfigur(). Bewegung: bewegung.js, Verhalten: wesen.js und regung.js.
+   filmfigur(THREE, wer, farbe, daten, bild) -> { group, setMood, setGreif, setUmsehen, setFarbe, update(zeit, blick), mood, kopf, arme }. Bewegung: bewegung.js, Verhalten: wesen.js und regung.js.
    Daten: film-*.js und film-*.webp, erzeugt in werkstatt/film. */
 import { WESEN, beiwerk } from './haende.js';
 import { belebe, gelenke, MOODS, GES } from './bewegung.js';

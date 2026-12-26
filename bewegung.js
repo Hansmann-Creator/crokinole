@@ -1,5 +1,5 @@
 /* Das Triebwerk der Figuren: Federn, Wirbelsäule, Arme, Hand am Stein, Ohren und Schwänze, Blick und Blinzeln.
-   Wie sich jemand bewegt, steht nicht hier, sondern je Figur in wesen.js; das Skelett kommt aus sammelfigur.js. */
+   Wie sich jemand bewegt, steht nicht hier, sondern je Figur in wesen.js; das Skelett kommt aus filmfigur.js. */
 export const MOODS = ['ruhig', 'zielt', 'jubelt', 'autsch', 'staunt', 'weint', 'mault', 'kuss', 'zunge'];      // Gesichter
 export const GES = { winkt: 'jubelt', klatscht: 'jubelt', verlegen: 'jubelt', schade: 'weint', lacht: 'jubelt', kichert: 'ruhig', nickt: 'ruhig', knurrt: 'mault', bangt: 'autsch', duda: 'jubelt', bizeps: 'autsch', five: 'jubelt', schlag: 'jubelt', ichschlag: 'ruhig' };       // Stimmungen, die sich ein Gesicht leihen
 /* Eine Haltung je Hand: für kleinen Finger, Ringfinger, Mittelfinger, Zeigefinger [Spreizung, Grund-, Mittel-, Endgelenk], dann Daumen [seitlich, tief, beugen, beugen] */
