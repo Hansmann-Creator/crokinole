@@ -6,6 +6,9 @@
    - denke() ist ein Generator und gibt nach jedem kleinen Stück Rechnung ab, damit das Bild nicht stockt. Er liefert
      nach jedem Stück das bisher Beste, so darf der Aufrufer jederzeit abbrechen. */
 export const STAERKEN = {
+  /* In 120 Runden gegen Mittel holte Leicht rund jede achte, Schwer gut vier von fünf (werkstatt/test/computer.test.mjs vergleicht). */
+  leicht: { winkel: 0.07, tempo: 0.16, breit: 40, tief: 4, proben: 4 },
+  schwer: { winkel: 0.02, tempo: 0.055, breit: 170, tief: 10, proben: 10 },
   mittel: { winkel: 0.042, tempo: 0.1, breit: 110, tief: 7, proben: 8 }      // breit: durchgespielte Ideen, tief: davon genauer geprüft, je mit so vielen Proben
 };
 const gauss = (rnd) => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(6.283185307 * rnd());

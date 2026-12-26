@@ -15,6 +15,8 @@ const eigen = spiegel(S, halter, { x: SEITE, z: KANTE, gross: GROSS });
 const cache = {}, zweit = {}; let gruss = ''; let akt = null, wer = '', farbe = '', mass = GROSS, gegner = null, bis = 0;
 let vorrang = 0, plan = [], zuletzt = [];                                // bis wann ein selbst gewähltes Emote läuft; was noch kommt; was zuletzt zu sehen war
 const kennt = (w) => typeof w === 'string' && Object.hasOwn(NAMEN, w), wahl = () => (kennt(S.settings.fig) ? S.settings.fig : 'frida'), andere = (w) => (w === 'santa' ? 'rentier' : w === 'oskar' ? 'frida' : w === 'frida' ? 'oskar' : 'santa');
+/* Wer für den Computer spielt: im Menü die gemerkte Wahl, solange man es nicht selbst ist; in der Partie, wer sich zu Beginn hingesetzt hat. */
+const kiWahl = () => (kennt(S.settings.kiFig) && S.settings.kiFig !== wahl() ? S.settings.kiFig : andere(wahl())), drueben = () => { const m = S.M(); return m && m.ki && kennt(m.kiFig) ? m.kiFig : andere(wahl()); };
 /* Geteilter Bildschirm: Jeder sieht sein Gegenüber, also sitzen beide Figuren am Tisch, jede nur für die andere Hälfte sichtbar
    (fuerBlick, je Bild zweimal). akt ist wie immer die Figur der Person, die wartet; neben ist die der Person am Zug. Wechselt der
    Zug, tauschen nur die Rollen, keine setzt sich um. */
@@ -50,12 +52,12 @@ function besetze() {
   else if (menue && (!m || m.mode !== 'online')) setze(wahl(), f[0]);
   else if (!m) setze(andere(wahl()), f[1]);
   else if (m.mode === 'online') setze(gegner || andere(wahl()), f[1 - s]);
-  else setze(s === 0 ? andere(wahl()) : wahl(), f[1 - s]);
+  else setze(s === 0 ? drueben() : wahl(), f[1 - s]);
   if (S.geteilt()) setzeNeben(s === 0 ? wahl() : andere(wahl()), f[s]); else raeumeNeben();
 }
 /* Das Emote der Person s an ihrem eigenen Rand: ihre Figur, wie der andere sie sieht. Meist gibt es sie schon, aus dem Menü oder weil sie
    abwechselnd gegenüber sitzt. Nur wenn sie gerade selbst dort zu sehen ist (beide haben dieselbe gewählt), braucht es eine zweite. */
-const meine = (s) => { const m = S.M(); return m && m.mode !== 'online' && s === 1 ? andere(wahl()) : wahl(); };
+const meine = (s) => { const m = S.M(); return m && m.mode !== 'online' && s === 1 ? drueben() : wahl(); };
 function zweite(w) { return zweit[w] || (zweit[w] = figur(THREE, w)); }
 function leihe(s) {                         // ihre Figur, und was zu tun ist, wenn sie wieder frei ist
   const w = meine(s); if (!bereit(w)) { lade(w).catch(() => {}); return null; }
@@ -76,7 +78,7 @@ const ruhig = () => S.G.phase !== 'moving' && !S.ptr.mode && !S.replay(); let wa
 function vorwaermen(now) {
   if (now < waermeAb || !akt || !ruhig()) return; waermeAb = now + 1500;
   for (const s of S.M() ? [S.seat(), 1 - S.seat()] : [0, 1]) {
-    const w = S.M() ? werIst(s) : s ? andere(wahl()) : wahl(); if (!bereit(w)) { lade(w).catch(() => {}); return; }
+    const w = S.M() ? werIst(s) : s ? (S.settings.gegner === 'mKi' ? kiWahl() : andere(wahl())) : wahl(); if (!bereit(w)) { lade(w).catch(() => {}); return; }
     const f = S.M() && s === S.seat() && w === wer ? zweite(w) : cache[w] || (cache[w] = figur(THREE, w)); if (!eigen.warm(f)) { eigen.waerme(f, ruhig); return; }
   }
 }
@@ -373,6 +375,6 @@ window.__sitz = {
   },
   protokoll(an) { return an === undefined ? protokoll : (protokoll = an ? [] : null); },
   nebenDa: () => !!neben && !!akt && akt !== neben, moods: () => { const a = [akt, neben].map((f) => f && f.mood); return S.platz() ? a : a.reverse(); },
-  schritt, aktuell: () => akt, scheitel: () => akt ? hoehe() * akt.group.scale.x : 62, zeige, wahl, andere
+  schritt, aktuell: () => akt, scheitel: () => akt ? hoehe() * akt.group.scale.x : 62, zeige, wahl, andere, kiWahl
 };
 knoepfe(); besetze();      // schritt() ruft game.js einmal je Bild

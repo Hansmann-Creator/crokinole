@@ -1102,8 +1102,9 @@ const lokalName = (s) => { const n = nameRein(s ? settings.name2 : settings.name
 /* Someone else plays the other side, on another phone or the computer (M.ki, its strength): this device then has one seat only,
    and the figure opposite does the other one's moves by hand. */
 const kiGibt = (s) => typeof s === 'string' && Object.hasOwn(STAERKEN, s);
+const kiName = (f) => (f && figName(f)) || 'Computer';      // it goes by the name of the figure that plays for it
 const gegenueber = () => !!M && (M.mode === 'online' || !!M.ki);
-const nameOf = (s) => (gegenueber() ? (s === seat ? 'Du' : M.ki ? 'Computer' : gegner()) : lokalName(s) || farbe(s));
+const nameOf = (s) => (gegenueber() ? (s === seat ? 'Du' : M.ki ? kiName(M.kiFig) : gegner()) : lokalName(s) || farbe(s));
 function legeAuf(a, b) {                      // the discs on the table change their dress, and the colours on screen follow
   liegen = [a, b]; const root = document.documentElement.style;
   for (const d of world.discs) { const m = meshes.get(d.id); if (m) m.material = discMat(d.owner); }
@@ -1518,7 +1519,7 @@ function histRound() {                         // may be called again for the sa
   L.rounds[M.nr - 1] = [r.tot[0], r.tot[1], r.tw[0], r.tw[1], Modi.spielNr(M)]; L.sig = sig;
   if (M.phase === 'matchEnd') {
     L.done = true;
-    const e = { t: Date.now(), mode: M.mode === 'online' ? 'online' : 'local', me: gegenueber() ? seat : -1, ki: M.ki, opp: M.mode === 'online' ? net.oppName : '', wer: gegenueber() ? undefined : [nameOf(0), nameOf(1)], modus: M.modus, pts: Modi.endstand(M), rounds: Array.from({ length: M.nr }, (_, k) => L.rounds[k] || null) };
+    const e = { t: Date.now(), mode: M.mode === 'online' ? 'online' : 'local', me: gegenueber() ? seat : -1, ki: M.ki, kiFig: M.kiFig, opp: M.mode === 'online' ? net.oppName : '', wer: gegenueber() ? undefined : [nameOf(0), nameOf(1)], modus: M.modus, pts: Modi.endstand(M), rounds: Array.from({ length: M.nr }, (_, k) => L.rounds[k] || null) };
     if (okEntry(e)) { hist.list.unshift(e); hist.list.length = Math.min(hist.list.length, HMAX); }
   }
   saveHist();
@@ -1548,7 +1549,7 @@ function showHist() {
       if (r) { twA += r[2 + a]; twB += r[2 + b]; }
       rounds.append(c);
     });
-    const who = el('div', 'hWho', Modi.MODI[e.modus || 'spiel'].name + ' · ' + (e.ki ? 'Du : Computer' : online ? 'Du : ' + (nameRein(e.opp) || 'Gegner') + ' · zwei Geräte' : wer.join(' : ') + ' · ein Gerät') + ' · '); who.append(el('i', 'ic-hole'), ' ' + twA + ' : ' + twB);
+    const who = el('div', 'hWho', Modi.MODI[e.modus || 'spiel'].name + ' · ' + (e.ki ? 'Du : ' + (e.kiFig ? kiName(e.kiFig) + ' (Computer, ' + e.ki + ')' : 'Computer') : online ? 'Du : ' + (nameRein(e.opp) || 'Gegner') + ' · zwei Geräte' : wer.join(' : ') + ' · ein Gerät') + ' · '); who.append(el('i', 'ic-hole'), ' ' + twA + ' : ' + twB);
     row.append(top, who, rounds);
     box.append(row);
   }
@@ -1624,7 +1625,7 @@ function startLocal(amTisch, teil) {
 }
 function startKi() {
   net.fresh = false; leaveMatch(); wipeBoard(); resetView();
-  newMatch('local', { ki: 'mittel' }); seat = 0; enterMatch(); const erst = auftakt();
+  newMatch('local', { ki: kiGibt(settings.kiStaerke) ? settings.kiStaerke : 'mittel', kiFig: window.__sitz ? window.__sitz.kiWahl() : undefined }); seat = 0; enterMatch(); const erst = auftakt();
   toast('Du beginnst, deine Steine: ' + deineSteine(0) + '. ' + Modi.MODI[M.modus].kurz, 4);
   after(0.3 + erst, beginTurn);
 }
@@ -1692,12 +1693,12 @@ function validState(s) {                      // what another phone sends is che
    fetched, the menu offers to go on with it. The latest one only, for half a day. */
 const LSAVE = 'crokinole.lokal.v1', LSEATS = ['seite0', 'seite1'];
 const lokal = {
-  merke() { try { localStorage.setItem(LSAVE, JSON.stringify({ ...packState(), seats: LSEATS, tisch: !!M.tisch, geteilt: !!M.geteilt, ki: M.ki })); } catch (e) { /* no storage */ } },
+  merke() { try { localStorage.setItem(LSAVE, JSON.stringify({ ...packState(), seats: LSEATS, tisch: !!M.tisch, geteilt: !!M.geteilt, ki: M.ki, kiFig: M.kiFig })); } catch (e) { /* no storage */ } },
   weg() { try { localStorage.removeItem(LSAVE); } catch (e) { /* no storage */ } },
   da() { try { const s = JSON.parse(localStorage.getItem(LSAVE) || 'null'); return validState(s) && s.seats[0] === LSEATS[0] && Date.now() - s.t < 12 * 3600000 ? s : null; } catch (e) { return null; } },
   weiter(st) {
     net.fresh = false; leaveMatch(); wipeBoard(); resetView();
-    newMatch('local', { id: st.id, v: st.v, round: st.round, first: st.first, starter: st.starter, turn: st.turn, left: st.left, tw: st.tw, pts: st.pts, phase: st.phase, res: st.res, phys: st.phys, won: Array.isArray(st.won) ? st.won : [], steine: steineVon(st), ...modusOf(st), ...(st.tisch === true ? { tisch: true, geteilt: st.geteilt === true } : kiGibt(st.ki) ? { ki: st.ki } : null) });
+    newMatch('local', { id: st.id, v: st.v, round: st.round, first: st.first, starter: st.starter, turn: st.turn, left: st.left, tw: st.tw, pts: st.pts, phase: st.phase, res: st.res, phys: st.phys, won: Array.isArray(st.won) ? st.won : [], steine: steineVon(st), ...modusOf(st), ...(st.tisch === true ? { tisch: true, geteilt: st.geteilt === true } : kiGibt(st.ki) ? { ki: st.ki, kiFig: st.kiFig } : null) });
     seat = M.ki ? 0 : M.turn; enterMatch();
     for (const [u, o, x, z] of st.discs) { const d = K.addDisc(world, o, x, z); d.uid = u; addMesh(d); }
     katzeStell(st.kz); if (kz) kz.g = st.kzg || 0; lokal.merke(); scoreHud();
@@ -1706,7 +1707,7 @@ const lokal = {
 };
 const resumeUi = () => {                       // which match goes on: after a reload that may be an older one on this device alone, not the last one with the other phone
   const st = M ? null : lokal.da(), an = M ? M.mode === 'online' : false; $('mResume').hidden = !M && !st;
-  if (M || st) $('mResumeSub').textContent = an ? 'auf zwei Geräten' : (M || st).ki ? 'gegen den Computer' : (M || st).geteilt ? 'Geteilt, an diesem Gerät' : (M || st).tisch ? 'Am Tisch, an diesem Gerät' : 'Im Wechsel, an diesem Gerät';
+  if (M || st) $('mResumeSub').textContent = an ? 'auf zwei Geräten' : (M || st).ki ? 'gegen ' + ((M || st).kiFig && figName((M || st).kiFig) ? figName((M || st).kiFig) + ', ' + (M || st).ki : 'den Computer') : (M || st).geteilt ? 'Geteilt, an diesem Gerät' : (M || st).tisch ? 'Am Tisch, an diesem Gerät' : 'Im Wechsel, an diesem Gerät';
 };
 let auftaktT = -1e9;                             // not again when the same match is merely loaded a second time
 function loadState(st) {
@@ -1965,7 +1966,7 @@ const net = {
 /* Outside Claude the lobby shows the link to pass on: as a QR code for the phone next to you, and as a share button. */
 let qrFor = '';
 const linkUrl = () => location.href.split('#')[0] + '#spiel-' + net.code;
-const figName = (f) => { const b = document.querySelector('#mFigur [data-w="' + CSS.escape(f || '') + '"]'); return b ? b.textContent : 'Unbekannt'; };
+const figName = (f) => { const b = document.querySelector('#mFigur [data-w="' + CSS.escape(f || '') + '"]'); return b ? b.textContent : ''; };
 /* With someone this phone has played before there is nothing to scan: the lobby only waits. The code and the ways to
    meet somebody else are one tap away. */
 function lobbyOpen() {

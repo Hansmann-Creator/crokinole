@@ -14,7 +14,7 @@ async function seite(c) {
 }
 const teile = {
   async partie(c) {
-    const p = await seite(c); await p.evaluate(() => { const b = document.getElementById('mKi'); if (b) { b.click(); document.getElementById('mLos').click(); } else window.__crok.startKi(); });
+    const p = await seite(c); await p.evaluate(() => { const b = document.getElementById('mKi'); if (b) { b.click(); for (const i of ['g-baer', 'kSchwer', 'mLos']) document.getElementById(i).click(); } else window.__crok.startKi(); });
     const r = await p.evaluate(async () => {
       const k = window.__crok, z = { ich: 0, ki: 0, pass: 0, titel: [], turn: new Set(), zeit: 0, hud: '' }; let warten = 0, wart = 0, letzte = -1;
       for (let i = 0; i < 400000 && z.titel.length < 12; i++) {
@@ -25,11 +25,11 @@ const teile = {
         if (w === 1) { wart++; z.zeit = Math.max(z.zeit, wart / 60); z.turn.add(document.getElementById('turn').textContent); } else { if (letzte === 1 && k.G.phase === 'moving') z.ki++; wart = 0; } letzte = w;
         if (document.getElementById('round').classList.contains('open')) { z.titel.push(document.getElementById('roundTitle').textContent); if (k.M().phase === 'matchEnd') break; document.getElementById('roundGo').click(); }
       }
-      z.turn = [...z.turn]; z.runden = k.M().nr; z.ende = k.M().phase; k.showHist(); z.verlauf = document.getElementById('histSum').textContent + ' / ' + document.querySelector('.hEntry').textContent; z.eintrag = k.hist().list[0]; return z;
+      z.turn = [...z.turn]; z.runden = k.M().nr; z.ende = k.M().phase; k.showHist(); z.verlauf = document.getElementById('histSum').textContent + ' / ' + document.querySelector('.hEntry').textContent; z.sitzt = window.__sitz.werIst(1); z.eintrag = k.hist().list[0]; return z;
     });
-    console.log(JSON.stringify(r)); ok('Partie kommt zu Ende', r.ende === 'matchEnd'); ok('beide schießen je 8 Steine in jeder Runde', r.ich === r.runden * 8 && r.ki === r.runden * 8); ok('nie Gerät weitergeben', r.pass === 0);
-    ok('Hinweis nennt den Computer', r.turn.includes('Computer ist dran'), r.turn.join()); ok('Zug dauert höchstens 6 s', r.zeit < 6, r.zeit); ok('Verlauf', /Computer: /.test(r.verlauf) && r.eintrag.ki === 'mittel');
-    await p.reload(); await p.waitForFunction(() => window.__szene && window.__sitz); ok('Verlauf übersteht das Neuladen', await p.evaluate(() => window.__crok.hist().list.length === 1 && window.__crok.hist().list[0].ki === 'mittel'));
+    console.log(JSON.stringify(r)); ok('Partie kommt zu Ende', r.ende === 'matchEnd'); ok('beide schießen je 8 Steine in jeder Runde', r.ich === r.runden * 8 && r.ki === r.runden * 8); ok('gegenüber sitzt Bruno', r.sitzt === 'baer', r.sitzt); ok('nie Gerät weitergeben', r.pass === 0);
+    ok('Hinweis nennt die gewählte Figur', r.turn.includes('Bruno ist dran'), r.turn.join()); ok('Zug dauert höchstens 6 s', r.zeit < 6, r.zeit); ok('Verlauf', /Computer: /.test(r.verlauf) && r.eintrag.ki === 'schwer' && /Bruno \(Computer, schwer\)/.test(r.verlauf), r.verlauf);
+    await p.reload(); await p.waitForFunction(() => window.__szene && window.__sitz); ok('Verlauf übersteht das Neuladen', await p.evaluate(() => window.__crok.hist().list.length === 1 && window.__crok.hist().list[0].ki === 'schwer'));
     ok('keine Skriptfehler', !p.fehler.length, p.fehler.join());
   },
   async laden(c) {
@@ -40,7 +40,7 @@ const teile = {
     ok('mein Finger bewegt seinen Stein nicht', await p.evaluate(() => { const k = window.__crok, q = k.discPx && k.G.aimDisc && k.toScreen(k.G.aimDisc.x, 0, k.G.aimDisc.z), gl = document.getElementById('gl'), e = (t, y) => gl.dispatchEvent(new PointerEvent(t, { pointerId: 5, isPrimary: true, clientX: q.x, clientY: y, bubbles: true })); e('pointerdown', q.y + 40); for (let i = 1; i < 8; i++) e('pointermove', q.y + 40 - i * 20); e('pointerup', q.y - 120); return k.G.phase === 'aim'; }));
     ok('offenes Fenster hält ihn an', await p.evaluate(() => { document.getElementById('btnMenu').click(); for (let i = 0; i < 900; i++) window.__crok.tick(1 / 60); const r = window.dran() === 1; document.getElementById('mResume').click(); return r; }));
     const vor = await p.evaluate(() => JSON.stringify([window.__crok.M().left, window.__crok.packState().discs])); await p.close(); p = await seite(c);
-    ok('Weiterspielen nennt den Computer', /Computer/.test(await p.evaluate(() => document.getElementById('mResumeSub').textContent))); await p.evaluate(() => document.getElementById('mResume').click());
+    ok('Weiterspielen nennt Figur und Stärke', /gegen \S+, mittel/.test(await p.evaluate(() => document.getElementById('mResumeSub').textContent))); await p.evaluate(() => document.getElementById('mResume').click());
     ok('gleicher Stand nach dem Neuladen', vor === await p.evaluate(() => JSON.stringify([window.__crok.M().left, window.__crok.packState().discs]))); ok('ich sitze auf meiner Seite', await p.evaluate(() => window.__crok.seat() === 0 && window.__crok.M().ki === 'mittel'));
     await bis(1); await bis(0); ok('Computer macht seinen Zug, dann bin ich dran', await p.evaluate(() => window.dran() === 0 && window.__crok.M().left.join() === '7,7'), await p.evaluate(() => window.__crok.M().left.join()));
     await p.evaluate(() => window.__crok.startLocal()); await bis(0); await p.evaluate(() => window.mensch()); await p.evaluate(() => { for (let i = 0; i < 700; i++) window.__crok.tick(1 / 60); });

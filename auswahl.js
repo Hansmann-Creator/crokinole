@@ -110,6 +110,15 @@ export function baueAuswahl(W) {
     mTeil(x) { x.strokeRect(-2.5, -1.5, 5, 3); x.beginPath(); x.moveTo(0, -1.5); x.lineTo(0, 1.5); x.stroke(); mensch(x, -1.25, 0.1, 0.85); mensch(x, 1.25, 0.1, 0.85); },
     mLocal(x) { x.strokeRect(-0.8, -1.3, 1.6, 2.6); for (const s of [1, -1]) { x.beginPath(); x.arc(0, 0, 2.15, s > 0 ? -0.95 : Math.PI - 0.95, s > 0 ? 0.75 : Math.PI + 0.75); x.stroke(); const a = s > 0 ? 0.85 : Math.PI + 0.85, u = Math.cos(a) * 2.15, v = Math.sin(a) * 2.15; x.beginPath(); x.moveTo(u + 0.72 * s, v - 0.5 * s); x.lineTo(u - 0.5 * s, v + 0.75 * s); x.lineTo(u - 0.65 * s, v - 0.65 * s); x.fill(); } }
   };
+  /* und für die Stärke des Computers: einer bis drei Sterne */
+  ['kLeicht', 'kMittel', 'kSchwer'].forEach((k, n) => { zeichen[k] = (x) => { for (let i = 0; i <= n; i++) { x.beginPath(); for (let j = 0; j < 10; j++) { const a = j * Math.PI / 5 - Math.PI / 2, r = j % 2 ? 0.5 : 1.15; x[j ? 'lineTo' : 'moveTo']((i - n / 2) * 2.1 + r * Math.cos(a), r * Math.sin(a)); } x.closePath(); x.fill(); } }; });
+  /* Wer für den Computer spielt: Spielsteine mit Gesicht. Der gewählte liegt erhöht in einem goldenen Ring. */
+  const randM = matt({ color: '#e8c894' }), wahlM = matt({ color: '#c62d20' }), ringM = matt({ color: '#e2ad4a', roughness: 0.55, metalness: 0.25 });
+  function kopfstein() {
+    const f = flaeche(7, 7, 30), rand = netz(new THREE.CylinderGeometry(3.55, 3.55, 1.5, 40), randM, 0, 0.75), bild = netz(new THREE.CircleGeometry(3.15, 40).rotateX(-Math.PI / 2), matt({ map: f.t, emissive: '#ffffff', emissiveMap: f.t, emissiveIntensity: 0.25 }), 0, 1.53), ring = netz(new THREE.TorusGeometry(3.55, 0.34, 10, 48).rotateX(Math.PI / 2), ringM, 0, 1.5);
+    { const p = bild.geometry.attributes.position, uv = bild.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) / 7 + 0.5, 0.5 - p.getZ(i) / 7); }
+    const q = ding(f, [rand, bild, ring], (a, i, an) => { gesicht(a.x, i || null, 0, 0, 7, 7, '#7a4a2a', 0.94); rand.material = an ? wahlM : randM; ring.visible = an; }); return q;
+  }
   const artSchild = (k) => anhaenger(17.4, 6.4, (f, text, an) => {
     papierGrund(f, an ? '#a81f1a' : '#f7e6c2', false); const { x, w, h } = f, c = an ? '#fff3da' : '#4a2410'; x.strokeStyle = an ? 'rgba(255,226,170,.8)' : 'rgba(120,70,30,.4)'; x.lineWidth = 0.12; x.strokeRect(2.55, 0.45, w - 3, h - 0.9);
     x.save(); x.translate(5.35, h / 2); x.scale(0.76, 0.76); x.strokeStyle = x.fillStyle = c; x.lineWidth = 0.34; x.lineJoin = x.lineCap = 'round'; zeichen[k](x); x.restore(); schreibe(x, text, 12.2, h / 2, 2.65, c, 8);
@@ -144,5 +153,5 @@ export function baueAuswahl(W) {
     const fuss = [-1, 1].map((s) => netz(new THREE.BoxGeometry(3, 1.5, 6), klotz, s * (a - 3.4), 0.75, 0.4)), q = ding(f, [g, ...fuss], (t, text) => { holzGrund(t, '#b9251d', '#8c1712'); schreibe(t.x, text, w / 2, H * 0.56, 5.3, '#5a0d08', w - 3.4, RUND); schreibe(t.x, text, w / 2, H * 0.56 - 0.16, 5.3, '#ffe9bd', w - 3.4, RUND); });
     licht.castShadow = false; return q;
   }
-  return { platz, lebkuchen, artSchild, schild, aufsteller };
+  return { platz, lebkuchen, artSchild, schild, aufsteller, kopfstein };
 }

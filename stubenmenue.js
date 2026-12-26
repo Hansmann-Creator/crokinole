@@ -3,7 +3,8 @@
      Kärtchen zum Weiterspielen, darunter eine Schale mit Steinen und das Spielbuch.
    - Neue Partie: Blick schräg aufs Brett, darauf vier Baumscheiben mit je einem Gegenstand (auswahl.js). Der eigene Stein liegt bei dem,
      was man wählt: antippen oder den Stein hinschnipsen. Gegenüber setzt sich dann hin, mit wem man spielt (S.view.gast). Davor
-     Lebkuchen für den Modus und das Schild zum Anfangen.
+     Lebkuchen für den Modus und das Schild zum Anfangen. Gegen den Computer kommen Steine mit Gesicht (wer für ihn spielt) und
+     Anhänger mit Sternen (wie stark er ist) dazu.
    Alles sind echte Gegenstände der Szene. Darüber liegen je Bild neu ausgerichtet die gewöhnlichen Knöpfe aus index.html, unsichtbar:
    Sie nehmen die Berührung an, sind vorlesbar und bestimmen mit ihrem Text, was auf den Gegenständen steht.
    Braucht window.__szene aus game.js, das einmal je Bild takt() ruft; den Kamerablick übernimmt es aus S.view.pose. */
@@ -71,13 +72,18 @@ const buch = (() => {
 /* ---------- Neue Partie ---------- */
 const PLATZ = { mOnline: [0, -20], mKi: [21.5, -0.5], mDa: [-21.5, -0.5], mSolo: [0, 19.5] }, orte = {};
 for (const k in PLATZ) { const q = orte[k] = A.platz(k), [x, z] = PLATZ[k]; q.g.position.set(x, 0, z); neu.add(q.g); }
-const marken = {}, zettel = {}, los = A.schild(44, 11);
-for (const m of ['spiel', 'match', 'hundert']) neu.add((marken[m] = A.lebkuchen(18, 7.6)).g); for (const k of ['mTisch', 'mTeil', 'mLocal']) neu.add((zettel[k] = A.artSchild(k)).g); neu.add(los.g);
+const marken = {}, zettel = {}, stufen = {}, koepfe = {}, los = A.schild(44, 11);
+for (const m of ['spiel', 'match', 'hundert']) neu.add((marken[m] = A.lebkuchen(18, 7.6)).g); for (const k of ['mTisch', 'mTeil', 'mLocal']) neu.add((zettel[k] = A.artSchild(k)).g); for (const k of ['kLeicht', 'kMittel', 'kSchwer']) neu.add((stufen[k] = A.artSchild(k)).g); neu.add(los.g);
+for (const b of $('mFigur').querySelectorAll('[data-w]')) {      // je Figur ein Stein mit ihrem Gesicht und ein Knopf dazu
+  const w = b.dataset.w, k = 'g-' + w, q = koepfe[k] = A.kopfstein(), t = D.createElement('button'); q.wer = w; neu.add(q.g); t.type = 'button'; t.id = k; t.textContent = 'Gegen ' + b.textContent.trim(); $('mModus').before(t);
+  t.addEventListener('click', () => { S.snd.resume(); S.snd.ui(); S.settings.kiFig = w; merke(); S.dirty(); });
+}
 const tablett = (() => { const f = flaeche(62, 42, 12); holzGrund(f, '#4a2412', '#371808'); const o = brettchen(f, 1.6, true); o.castShadow = o.receiveShadow = true; o.position.set(75, TY + 7.6, 0); neu.add(o); return { g: o }; })();
 const meiner = stein(0, 0, 1, 0); neu.add(meiner); const flug = { t: 1, von: [0, 0], zu: [0, 0] }, RUHT = { mOnline: [11.6, -13], mKi: [10.2, 6.6], mDa: [-10.2, 6.6], mSolo: [11.8, 13.5] };
 
 /* ---------- was gewählt ist ---------- */
 let gegner = ['mOnline', 'mKi', 'mDa', 'mSolo'].includes(S.settings.gegner) ? S.settings.gegner : 'mKi', art = ['mTisch', 'mTeil', 'mLocal'].includes(S.settings.zuZweit) ? S.settings.zuZweit : 'mTisch';
+const staerke = () => (['leicht', 'mittel', 'schwer'].includes(S.settings.kiStaerke) ? S.settings.kiStaerke : 'mittel');
 const merke = () => { S.settings.gegner = gegner; S.settings.zuZweit = art; S.saveSettings(); };
 function waehle(k, still) { if (k !== gegner || flug.t >= 1 && still) { flug.von = [meiner.position.x, meiner.position.z]; flug.zu = RUHT[k]; flug.t = still ? 1 : 0; } gegner = k; if (!still) merke(); }
 waehle(gegner, true);
@@ -85,6 +91,7 @@ const text = (id, was) => { const b = $(id).querySelector(was); return b ? b.tex
 const partner = () => (S.partner() || { name: '' }).name, partnerFig = () => (S.partner() || {}).fig;      // mit wem dieses Gerät zuletzt verbunden war
 for (const k in PLATZ) $(k).addEventListener('click', () => { S.snd.resume(); S.snd.ui(); waehle(k); });
 for (const k in zettel) $(k).addEventListener('click', () => { S.snd.resume(); S.snd.ui(); art = k; merke(); });
+for (const k in stufen) $(k).addEventListener('click', () => { S.snd.resume(); S.snd.ui(); S.settings.kiStaerke = k.slice(1).toLowerCase(); merke(); });
 $('mLos').addEventListener('click', () => { S.snd.resume(); S.snd.ui(); S.keepAwake(); merke(); S.los(gegner === 'mDa' ? art : gegner); });
 
 /* Den Stein hinschnipsen: Wischt man irgendwo auf dem Brett, gleitet er zu dem Platz, in dessen Richtung es geht */
@@ -114,10 +121,10 @@ function blickStart(W, H) { const a = W / H; if (a > 1) return { e: [0, 50, 112]
 /* Schräg von vorn, mit ruhiger Linse: So nah, dass alles aus RAHMEN ins Bild passt, und im Hochformat unten bündig mit dem Schild. Was an Höhe
    übrig bleibt, zeigt den Platz gegenüber. Quer liegt rechts neben dem Brett ein Tablett mit allem, was sonst davor liegt. */
 const probe = new THREE.PerspectiveCamera(), RAHMEN = { hoch: [[-33, 0, 6], [33, 0, 6], [-28.6, TY, 54], [28.6, TY, 54], [-23, TY, 69], [23, TY, 69], [0, 15, -22]], quer: [[-36, 2, 0], [106, 9, 0], [106, 9, 20], [0, 0, 36], [0, 16, -22]] };
-let blickKey = '', blickDa = null;
-function blickNeu(W, H) {
-  const key = W + 'x' + H; if (key === blickKey) return blickDa; blickKey = key;
-  const quer = W > H, x = quer ? 35 : 0, R = RAHMEN[quer ? 'quer' : 'hoch'], v = new THREE.Vector3(), rand = 1 - 2 * 58 / H; let w = 0, z = 0;
+const blicke = new Map(), VORN = 6;             // gegen den Computer liegt eine Reihe mehr vor dem Brett
+function blickNeu(W, H, ki) {
+  const key = W + 'x' + H + ki; if (blicke.has(key)) return blicke.get(key); if (blicke.size > 8) blicke.clear();
+  const quer = W > H, x = quer ? 35 : 0, R = quer ? RAHMEN.quer : RAHMEN.hoch.map(([a, b, c]) => [a, b, ki && c > 60 ? c + VORN : c]), v = new THREE.Vector3(), rand = 1 - 2 * 58 / H; let w = 0, z = 0;
   probe.aspect = W / H;
   const stell = (d, z) => { probe.position.set(x, d * Math.sin(w), z + d * Math.cos(w)); probe.lookAt(x, 0, z); probe.updateMatrixWorld(); probe.matrixWorldInverse.copy(probe.matrixWorld).invert(); };
   const passt = (d) => { let a = -60, b = 90; for (let i = 0; i < 24; i++) { z = (a + b) / 2; stell(d, z); let unten = 1; for (const q of R) unten = Math.min(unten, v.set(...q).project(probe).y); if (unten < -0.965) a = z; else b = z; } return R.every((q) => { v.set(...q).project(probe); return Math.abs(v.x) < 0.985 && v.y < rand; }); };
@@ -125,12 +132,12 @@ function blickNeu(W, H) {
   const versuch = (fov, g) => { probe.fov = fov; probe.updateProjectionMatrix(); w = g / grad; return nah(); }, wo = (y, z) => v.set(0, y, z).project(probe).y; let d1 = 0;
   /* Auf hohen Schirmen so, dass gegenüber das ganze Gesicht zu sehen ist; die Überschrift hängt dann links daneben. Sonst so steil, dass sie nicht halb im Bild sitzt */
   let hoch = false; if (quer) { d1 = versuch(30, 56); for (let g = 54; W / H < 1.6 && !hoch && g >= 40; g -= 2) { const d = versuch(34, g); if (wo(56, -66) < 0.99) { d1 = d; hoch = true; } } if (!hoch) d1 = versuch(30, 56); } else { for (const f of [36, 42, 48, 54]) for (let g = 52; g >= 42 && !d1; g -= 2) { const d = versuch(f, g); if (wo(56, -66) < 0.99) { d1 = d; hoch = true; } } for (let g = 54; !d1; g += 2) { const d = versuch(34, g); if (g >= 68 || wo(TY, -56) > 0.86) d1 = d; } }
-  return blickDa = { e: [x, d1 * Math.sin(w), z + d1 * Math.cos(w)], t: [x, 0, z], fov: probe.fov, hoch };
+  const da = { e: [x, d1 * Math.sin(w), z + d1 * Math.cos(w)], t: [x, 0, z], fov: probe.fov, hoch }; blicke.set(key, da); return da;
 }
 const setz = (q, x, z, s = 1, r = 0, y = TY) => { q.g.position.set(x, y, z); q.g.rotation.y = r; q.g.userData.s = s; };
 let lage = '';
-function anordnen(W, H) {
-  const da = Object.keys(karten).filter((k) => !$(k).hidden), quer = W > H, zu = gegner === 'mDa', ohne = gegner === 'mSolo', k = [W, H, da, zu, ohne].join(); if (k === lage) return da; lage = k;
+function anordnen(W, H, ich) {
+  const da = Object.keys(karten).filter((k) => !$(k).hidden), quer = W > H, zu = gegner === 'mDa', ki = gegner === 'mKi', ohne = gegner === 'mSolo', k = [W, H, da, zu, ki, ohne, ich].join(); if (k === lage) return da; lage = k;
   for (const n in karten) karten[n].g.visible = da.includes(n);
   /* Startbild: der Aufsteller in der Mitte, Weiterspielen rechts daneben, wer ruft, links; darunter Steine und Spielbuch (quer daneben) */
   const viel = da.length > 1, ruf = da.includes('mRuf'), tief = Math.min(1, Math.max(0, (0.562 - W / H) / 0.11));      // hohe Schirme zeigen vorn mehr Tisch
@@ -141,13 +148,16 @@ function anordnen(W, H) {
   }
   tablett.g.visible = quer; const TX = 75, TH = TY + 9.6;      // quer liegt dort sonst Schmuck: ein Tablett schafft Platz
   $('mModus').hidden = ohne; for (const n in marken) marken[n].g.visible = !ohne;      // beim Üben gibt es nichts zu gewinnen
-  Object.values(marken).forEach((q, i) => (quer ? setz(q, TX + (i - 1) * 18.4, zu ? 0.5 : -7, 1, 0, TH) : setz(q, (i - 1) * 19.2, zu ? 52.4 : 49.5)));
+  Object.values(marken).forEach((q, i) => (quer ? setz(q, TX + (i - 1) * 18.4, ki ? 1.6 : zu ? 0.5 : -7, 1, 0, TH) : setz(q, (i - 1) * (ki ? 18.2 : 19.2), ki ? 59.2 : zu ? 52.4 : 49.5, ki ? 0.95 : 1)));
   Object.values(zettel).forEach((q, i) => { q.g.visible = zu; if (quer) setz(q, TX + (i - 1) * 18.4, -9.5, 1, 0, TH); else setz(q, (i - 1) * 19.2, 43); });
-  if (quer) setz(los, TX, 12.5, 1.22, 0, TH); else setz(los, 0, 63.8);
+  Object.values(stufen).forEach((q, i) => { q.g.visible = ki; if (quer) setz(q, TX + (i - 1) * 18.4, -6.8, 1, 0, TH); else setz(q, (i - 1) * 18.4, 50.6, 0.96); });
+  for (const n in koepfe) koepfe[n].g.visible = ki && koepfe[n].wer !== ich;
+  Object.values(koepfe).filter((q) => q.wer !== ich).forEach((q, i) => (quer ? setz(q, TX + (i - 3) * 8.2, -15.2, 1, 0, TH) : setz(q, (i - 3) * 8.2, 42.6)));
+  if (quer) setz(los, TX, 12.5, 1.22, 0, TH); else setz(los, 0, ki ? 63.8 + VORN : 63.8);
   S.dirty(); return da;
 }
 /* Die unsichtbaren Knöpfe liegen genau über ihren Gegenständen */
-const box = new THREE.Box3(), P = new THREE.Vector3(), ORTE = [...Object.entries(karten), ['mStein', schale], ['mMehr', buch]], ORTEN = [...Object.entries(orte), ...Object.entries(zettel), ['mLos', los]];
+const box = new THREE.Box3(), P = new THREE.Vector3(), ORTE = [...Object.entries(karten), ['mStein', schale], ['mMehr', buch]], ORTEN = [...Object.entries(orte), ...Object.entries(zettel), ...Object.entries(stufen), ...Object.entries(koepfe), ['mLos', los]];
 const markenKnopf = Object.fromEntries(Object.keys(marken).map((m) => [m, $('mModus').querySelector(`[data-m=${m}]`)]));
 function lege(el, q) {
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; box.setFromObject(q.g);
@@ -162,11 +172,13 @@ function beschriften(da) {
   for (const k of da) karten[k].male(text(k, 'b'), text(k, 'small'));
   schale.male('Steine, Brett'); buch.male('Spiel-', 'buch'); const m = S.steinMat(S.settings.stein); if (obenauf.material !== m) { obenauf.material = meiner.material = m; S.dirty(); }
   if (!neu.visible) return;
-  const ich = window.__sitz ? window.__sitz.wahl() : 'frida', er = window.__sitz ? window.__sitz.andere(ich) : 'oskar', gast = { mOnline: partnerFig() || er, mKi: er, mDa: er, mSolo: null };
+  const ich = window.__sitz ? window.__sitz.wahl() : 'frida', er = window.__sitz ? window.__sitz.andere(ich) : 'oskar', kf = window.__sitz ? window.__sitz.kiWahl() : er, st = staerke(), gast = { mOnline: partnerFig() || er, mKi: kf, mDa: er, mSolo: null };
   S.view.gast = gast[gegner];
-  orte.mOnline.male(partner() || 'Zwei Geräte', S.net.waiting ? 'wartet schon' : partner() ? 'eigenes Gerät' : 'jemand einladen', gegner === 'mOnline'); orte.mKi.male('Computer', 'mittlere Stärke', gegner === 'mKi'); orte.mDa.male('Zu zweit', 'an diesem Gerät', gegner === 'mDa'); orte.mSolo.male('Üben', 'ganz für dich', gegner === 'mSolo');
+  orte.mOnline.male(partner() || 'Zwei Geräte', S.net.waiting ? 'wartet schon' : partner() ? 'eigenes Gerät' : 'jemand einladen', gegner === 'mOnline'); orte.mKi.male('Computer', $('mFigur').querySelector(`[data-w="${kf}"]`).textContent.trim(), gegner === 'mKi'); orte.mDa.male('Zu zweit', 'an diesem Gerät', gegner === 'mDa'); orte.mSolo.male('Üben', 'ganz für dich', gegner === 'mSolo');
   for (const k in orte) { const q = orte[k]; q.schirm(bild(ich), gast[k] && bild(gast[k])); q.licht.visible = k === gegner; $(k).setAttribute('aria-pressed', String(k === gegner)); if (q.steine && q.steine[0].material !== m) for (const o of q.steine) o.material = m; }
   for (const k in zettel) { zettel[k].male(text(k, 'b'), k === art); $(k).setAttribute('aria-pressed', String(k === art)); $(k).hidden = gegner !== 'mDa'; }
+  for (const k in stufen) { const an = k.slice(1).toLowerCase() === st; stufen[k].male(text(k, 'b'), an); $(k).setAttribute('aria-pressed', String(an)); $(k).hidden = gegner !== 'mKi'; }
+  for (const k in koepfe) { const q = koepfe[k], an = q.wer === kf; $(k).hidden = gegner !== 'mKi' || q.wer === ich; if (!$(k).hidden) { q.male(bild(q.wer), an); $(k).setAttribute('aria-pressed', String(an)); } }
   for (const n in marken) marken[n].male(S.Modi.MODI[n].name, n === S.settings.modus);
   const t = { mOnline: partner() ? 'Mit ' + partner() + ' anfangen' : 'Jemand einladen', mKi: 'Anfangen', mDa: 'Anfangen', mSolo: 'Üben' }[gegner], u = gegner === 'mSolo' ? 'ohne Gegner, ohne Punkte' : S.Modi.MODI[S.settings.modus].kurz;
   los.male(t, u); if ($('mLos').textContent !== t) $('mLos').textContent = t;
@@ -174,7 +186,7 @@ function beschriften(da) {
 
 /* ---------- einmal je Bild ---------- */
 const ZEIGT = ['lobby', 'help', 'hist', 'appInfo', 'nameKarte', 'info'], offen = (i) => $(i).classList.contains('open');
-let im = null, k = 0, um = 0, warNeu = false;
+let im = null, k = 0, um = 0, vorn = -1, warNeu = false;
 function takt(dt) {
   const an = offen('menu') || (im && ZEIGT.some(offen)), { W, H } = S.view;
   if (an !== im) {
@@ -190,16 +202,17 @@ function takt(dt) {
   if (!N) S.view.gast = undefined;
   S.view.leeresBrett = zeigNeu;                  // laufende Partie: ihre Steine sind so lange weggeräumt
   if (k <= 0) { S.view.pose = null; return; }
-  const a = blickStart(W, H), b = blickNeu(W, H), m = sanft(um); S.view.pose = { k: sanft(k), e: a.e.map((v, i) => mix(v, b.e[i], m)), t: a.t.map((v, i) => mix(v, b.t[i], m)), fov: mix(a.fov, b.fov, m) };
+  const vz = gegner === 'mKi' ? 1 : 0; if (vorn < 0 || um < 0.05) vorn = vz; else if (vorn !== vz) { vorn = Math.abs(vz - vorn) < dt / 0.4 ? vz : vorn + Math.sign(vz - vorn) * dt / 0.4; S.dirty(); }
+  const a = blickStart(W, H), b0 = blickNeu(W, H, 0), b1 = blickNeu(W, H, 1), v = sanft(vorn), b = v <= 0 ? b0 : v >= 1 ? b1 : { e: b0.e.map((q, i) => mix(q, b1.e[i], v)), t: b0.t.map((q, i) => mix(q, b1.t[i], v)), fov: mix(b0.fov, b1.fov, v), hoch: vz ? b1.hoch : b0.hoch }, m = sanft(um); S.view.pose = { k: sanft(k), e: a.e.map((v, i) => mix(v, b.e[i], m)), t: a.t.map((v, i) => mix(v, b.t[i], m)), fov: mix(a.fov, b.fov, m) };
   if (!an) return;
-  const da = anordnen(W, H); beschriften(da);
+  const da = anordnen(W, H, window.__sitz ? window.__sitz.wahl() : 'frida'); beschriften(da);
   if (flug.t < 1) { flug.t = Math.min(1, flug.t + dt / 0.45); const f = 1 - (1 - flug.t) ** 3; meiner.position.x = mix(flug.von[0], flug.zu[0], f); meiner.position.z = mix(flug.von[1], flug.zu[1], f); if (flug.t >= 1) S.snd.place(); S.dirty(); } else { meiner.position.x = flug.zu[0]; meiner.position.z = flug.zu[1]; }
   const auf = sanft(Math.min(1, Math.max(0, (um - 0.3) / 0.6)));
   for (const [L, s] of [[ORTE, 1], [ORTEN, 0.85 + 0.15 * auf], [Object.entries(marken), 1]]) for (const [, q] of L) { if (q.druck) { q.druck = Math.max(0, q.druck - dt * 5); S.dirty(); } q.g.scale.setScalar((q.g.userData.s || 1) * s * (1 - 0.05 * Math.sin(Math.PI * q.druck))); }
   if (!offen('menu')) return;
   if (zeigStart && um < 0.02) { for (const [id, q] of ORTE) if (q.g.visible) lege($(id), q); ort('mVor', -33, TY + 24, -58); ort('mNach', 41, TY + 24, -58); ort('mFigurZeile', 0, 3, -36); }
   if (N) D.querySelector('.mBlatt[data-b=neu]').classList.toggle('hoch', b.hoch);
-  if (zeigNeu && um > 0.5) { for (const [id, q] of ORTEN) if (q.g.visible) lege($(id), q); for (const n in marken) lege(markenKnopf[n], marken[n]); if (W > H) ort('mInfo', 101, TY + 9, gegner === 'mDa' ? -17.5 : -15); else ort('mInfo', 26.5, TY, gegner === 'mDa' ? 36.5 : 42); }
+  if (zeigNeu && um > 0.5) { for (const [id, q] of ORTEN) if (q.g.visible) lege($(id), q); for (const n in marken) lege(markenKnopf[n], marken[n]); if (W > H) ort('mInfo', 101, TY + 9, gegner === 'mDa' ? -17.5 : gegner === 'mKi' ? -24.5 : -15); else ort('mInfo', 26.5, TY, gegner === 'mDa' ? 36.5 : gegner === 'mKi' ? 35 : 42); }
 }
 for (const b of Object.values(markenKnopf)) b.addEventListener('click', () => S.dirty());
 if (D.fonts && D.fonts.load) Promise.all(['20px "Patrick Hand"', '600 20px Fredoka'].map((f) => D.fonts.load(f, 'Rü0'))).then(() => { schrift = 1; }, () => { schrift = schrift || 1; });
