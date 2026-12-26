@@ -219,7 +219,8 @@ const brettMat = [], wirft = [];         // brettMat: field, ditch, wall and flo
     const m = new THREE.Mesh(geo, mat); m.position.y = y; m.castShadow = cast; m.receiveShadow = recv; scene.add(m); wirft.push(m); return m;
   };
   const std = (o) => new THREE.MeshStandardMaterial(o), phys = (o) => new THREE.MeshPhysicalMaterial(o);
-  add(flat(new THREE.RingGeometry(C.R_HOLE, C.R_SURF, 160, 1)), brettMat[0] = phys({ bumpScale: 0.035, roughness: 0.52, clearcoat: 0.45, clearcoatRoughness: 0.28 }));
+  // a silky wax, not varnish: from above the lamp's reflection used to lie across the board like a white veil and bleach wood and discs
+  add(flat(new THREE.RingGeometry(C.R_HOLE, C.R_SURF, 160, 1)), brettMat[0] = phys({ bumpScale: 0.035, roughness: 0.62, specularIntensity: 0.3, clearcoat: 0.08, clearcoatRoughness: 0.45 }));
   add(new THREE.CylinderGeometry(C.R_HOLE, C.R_HOLE, C.HOLE_DEPTH, 48, 1, true), brettMat[2] = std({ roughness: 0.75, side: THREE.BackSide }), -C.HOLE_DEPTH / 2);
   add(flat(new THREE.CircleGeometry(C.R_HOLE, 48)), brettMat[3] = std({ roughness: 0.85 }), -C.HOLE_DEPTH);
   add(new THREE.CylinderGeometry(C.R_SURF, C.R_SURF, C.DITCH_DROP, 160, 1, true), brettMat[4] = std({ roughness: 0.6 }), -C.DITCH_DROP / 2, true);
@@ -227,7 +228,7 @@ const brettMat = [], wirft = [];         // brettMat: field, ditch, wall and flo
   // the rail: rounded on top, stained and lacquered
   const prof = [new THREE.Vector2(R_OUT, TABLE_Y), new THREE.Vector2(R_OUT, RAIL_TOP - 0.7)]
     .concat(arc(R_OUT - 0.7, RAIL_TOP - 0.7, 0.7, 0, Math.PI / 2, 6), arc(C.R_DITCH + 0.7, RAIL_TOP - 0.7, 0.7, Math.PI / 2, Math.PI, 6), [new THREE.Vector2(C.R_DITCH, -C.DITCH_DROP)]);
-  add(new THREE.LatheGeometry(prof, 160), brettMat[5] = phys({ roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.25, side: THREE.DoubleSide }), 0, true);
+  add(new THREE.LatheGeometry(prof, 160), brettMat[5] = phys({ roughness: 0.5, specularIntensity: 0.6, clearcoat: 0.25, clearcoatRoughness: 0.32, side: THREE.DoubleSide }), 0, true);
   // the posts: turned metal with a small foot and a domed head
   const brass = brettMat[6] = std({ metalness: 0.9, roughness: 0.34, envMapIntensity: 2.6 });
   const pegProf = [new THREE.Vector2(C.R_PEG + 0.13, 0), new THREE.Vector2(C.R_PEG + 0.13, 0.07), new THREE.Vector2(C.R_PEG, 0.17), new THREE.Vector2(C.R_PEG, C.H_PEG - C.R_PEG)]
@@ -293,9 +294,9 @@ const discGeo = (() => {
   g.computeVertexNormals();
   return g;
 })();
-const lacq = (dark, light, seed) => new THREE.MeshPhysicalMaterial({ map: discFace(dark, light, seed), roughness: 0.4, clearcoat: 0.85, clearcoatRoughness: 0.18, side: THREE.DoubleSide });
-const metal = (c) => new THREE.MeshStandardMaterial({ color: c, metalness: 1, roughness: 0.27, envMapIntensity: 2.2, side: THREE.DoubleSide });
-const stone = (dark, light, seed, g) => new THREE.MeshPhysicalMaterial({ map: discFace(dark, light, seed, g), roughness: 0.22, clearcoat: 0.7, clearcoatRoughness: 0.1, envMapIntensity: 1.3, side: THREE.DoubleSide });
+const lacq = (dark, light, seed) => new THREE.MeshPhysicalMaterial({ map: discFace(dark, light, seed), roughness: 0.55, specularIntensity: 0.5, clearcoat: 0.25, clearcoatRoughness: 0.3, side: THREE.DoubleSide });
+const metal = (c) => new THREE.MeshStandardMaterial({ color: c, metalness: 1, roughness: 0.36, envMapIntensity: 1.8, side: THREE.DoubleSide });
+const stone = (dark, light, seed, g) => new THREE.MeshPhysicalMaterial({ map: discFace(dark, light, seed, g), roughness: 0.4, specularIntensity: 0.6, clearcoat: 0.3, clearcoatRoughness: 0.22, envMapIntensity: 1.1, side: THREE.DoubleSide });
 const glass = (c) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.03, transparent: true, opacity: 0.84, envMapIntensity: 2.4, side: THREE.DoubleSide });
 /* Ten kinds of discs, one physics: a kind changes only what a disc looks like, never how it slides or bounces. Everybody
    chooses their own and plays with it, whatever the other side has chosen. The first two, the next two and so on are made of
@@ -574,7 +575,7 @@ function tischPruefe() {
   const an = !!(M && M.tisch) && !NICHT_AM_TISCH.some((o) => $(o).classList.contains('open'));
   const teil = an && !!M.geteilt;
   if (an === tisch && teil === geteilt) return;
-  tisch = an; geteilt = teil; cam.up.set(0, 1, 0); brettMat[0].clearcoat = an ? 0.06 : 0.45; brettMat[0].roughness = an ? 0.8 : 0.52;      // from above the lamp's reflection would lie across one player's fields
+  tisch = an; geteilt = teil; cam.up.set(0, 1, 0); brettMat[0].clearcoat = an ? 0.03 : 0.08; brettMat[0].roughness = an ? 0.8 : 0.62;      // from above the lamp's reflection would lie across one player's fields
   $('app').classList.toggle('amTisch', an); $('app').classList.toggle('geteilt', teil); $('sensPanel').hidden = true; emoOffen(false);
   ptr.id = null; ptr.mode = null; pinch = null; touches.clear(); shadowFrames = 20;
   TI.wart = null; TI.en = TI.ende ? 1 : 0; TI.endeWar = TI.ende;

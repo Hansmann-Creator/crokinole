@@ -131,7 +131,7 @@ export function nachbild(renderer, { RDISC, HDISC, HFOKUS }) {
           if (n > 0.) c = jetzt ? mix(c, s / n, .75) : mix(c, s / n, n / 10.);
         }
       }
-      if (uMit.z > .5) c += texture2D(tG, vUv).rgb * .2;
+      if (uMit.z > .5) c += texture2D(tG, vUv).rgb * .16;
       gl_FragColor = sRGBTransferOETF(vec4(ACESFilmicToneMapping(max(c, 0.)), 1.));
     }`);
   /* Last of all, on the finished colours: edges that move by less than a pixel per frame would jump from step to step.
@@ -208,7 +208,7 @@ export function nachbild(renderer, { RDISC, HDISC, HFOKUS }) {
       const auto = renderer.autoClear; renderer.autoClear = false; if (!tiefeOk && (mitAo || mitLinse)) pruefeTiefe();
       if (mitGlanz) {
         const r = (q, z, s) => { uQ.value = q.texture; uQp.value.set(1 / q.width, 1 / q.height); uSchw.value = s; zeichne(renderer, mRunter, z); }, h = (q, z) => { uQ.value = q.texture; uQp.value.set(1 / q.width, 1 / q.height); zeichne(renderer, mHoch, z); };
-        r(bild, g1, 1.7); r(g1, g2, 0); r(g2, g3, 0); r(g3, g4, 0); h(g4, g3); h(g3, g2); h(g2, g1);
+        r(bild, g1, 2.2); r(g1, g2, 0); r(g2, g3, 0); r(g3, g4, 0); h(g4, g3); h(g3, g2); h(g2, g1);
       }
       mEnde.uniforms.toneMappingExposure.value = renderer.toneMappingExposure;
       for (const s of seiten) {
