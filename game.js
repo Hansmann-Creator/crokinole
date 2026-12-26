@@ -52,7 +52,7 @@ const SET_HEX = '255,201,74';
 
 /* ---------- settings and statistics (this device only) ---------- */
 const SKEY = 'crokinole.settings.v5', Modi = window.CrokModi;
-const settings = { sound: true, sens: 100, mu: 10, e: 80, off: 0, run: false, xmas: true, stein: 0, modus: 'spiel', katze: 2, katzeVor: 2, ver: 6 };   // mu and e in hundredths, off in per cent
+const settings = { sound: true, sens: 100, mu: 10, e: 80, off: 0, run: false, xmas: true, stein: 0, modus: 'spiel', katze: 2, katzeVor: 2, grafik: 'auto', linse: true, glanz: true, spar: false, ver: 6 };   // mu and e in hundredths, off in per cent
 try {
   const st = JSON.parse(localStorage.getItem(SKEY) || '{}');
   Object.assign(settings, st);
@@ -62,6 +62,8 @@ try {
   /* Up to version 5 a stroke that passed a little beside the middle of the disc sent it off to the side. On a phone the
      disc is some 6 mm across and lies under the fingertip: nobody can steer by which side of it the finger passes, so
      that only made shots wander. It is off unless switched on by hand, also for those who had the old default stored. */
+  if (!['auto', 'schoen', 'fluessig'].includes(settings.grafik)) settings.grafik = 'auto';
+  for (const [k, sonst] of [['linse', true], ['glanz', true], ['spar', false]]) if (typeof settings[k] !== 'boolean') settings[k] = sonst;
   settings.stein = Math.floor(settings.stein);
   settings.katze = Math.round(settings.katze); settings.katzeVor = Math.round(settings.katzeVor);
   if (st.ver !== 6) { settings.off = 0; settings.ver = 6; }
@@ -2333,7 +2335,7 @@ function menuBlatt(name) {
   $('mBlaetter').hidden = !name; for (const b of $('mBlaetter').children) { b.hidden = b.dataset.b !== name; b.scrollTop = 0; }
   if (name === 'steine') { steinFuer = 0; zeigeSteine(); }
 }
-click('mNeu', () => menuBlatt('neu')); click('mStein', () => menuBlatt('steine')); click('mMehr', () => { bildZeile(); menuBlatt('mehr'); });
+click('mNeu', () => menuBlatt('neu')); click('mStein', () => menuBlatt('steine')); click('mMehr', () => menuBlatt('mehr'));
 for (const b of document.querySelectorAll('.mZu')) b.addEventListener('click', () => { snd.resume(); snd.ui(); menuBlatt(null); });
 $('mBlaetter').addEventListener('click', (e) => { if (e.target === $('mBlaetter')) menuBlatt(null); });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('mBlaetter').hidden) menuBlatt(null); });
@@ -2566,13 +2568,30 @@ function setDpr(v) { if (v === DPR) return; DPR = v; renderer.setPixelRatio(v); 
 const LEITER = [[2, 3], [1.625, 3], [1.625, 2], [1.25, 2], [1.25, 1], [1.25, 0]].map(([d, q]) => [Math.min(d, DPR), q]).filter(([d, q], i, l) => !i || d !== l[i - 1][0] || q !== l[i - 1][1]);
 const pace = tempo(LEITER, ([d, q]) => { nach.stufe = q; setDpr(d); }, () => G.phase !== 'moving' && !replay);
 function watchPace(raw) {
-  if (raw > 0.25 || !ofen.fertig() || (window.__sitz && window.__sitz.eigen.laeuft())) return;      // the page was in the background, the light is still being worked out, or for two seconds there is a second figure to draw
+  if (settings.spar || raw > 0.25 || !ofen.fertig() || (window.__sitz && window.__sitz.eigen.laeuft())) return;      // thirty pictures a second are wanted, the page was in the background, the light is still being worked out, or for two seconds there is a second figure to draw
   pace.miss(raw);
 }
-/* One quiet line under „Mehr“: what this phone shows, so that two phones can be compared. */
+/* What one chooses under „Mehr“, „Grafik“, kept on this device only. Automatic: every rung of the ladder. „Schön“ stays on the best even if
+   it stutters, „Flüssig“ begins at the coarser picture, still with the lens, and may go down from there but not up. */
+const GRAFIK = { auto: ['Automatisch', 'So schön, wie dieses Gerät es flüssig schafft.'], schoen: ['Schön', 'Immer das volle Bild, auch wenn es einmal ruckelt.'], fluessig: ['Flüssig', 'Gröberes Bild, dafür schneller und kühler.'] };
+const SPARSTUFE = LEITER.findIndex(([d, q]) => q === 2 && d === LEITER[LEITER.length - 1][0]);
+function grafikAn() {
+  const g = settings.grafik; nach.linse = settings.linse; nach.glanz = settings.glanz;
+  pace.grenzen(g === 'fluessig' ? SPARSTUFE : 0, g === 'schoen' ? 0 : LEITER.length - 1);
+}
+function grafikUi() {
+  for (const b of $('mGrafArt').children) b.setAttribute('aria-pressed', String(b.dataset.g === settings.grafik));
+  for (const b of document.querySelectorAll('[data-gs]')) b.setAttribute('aria-checked', String(settings[b.dataset.gs]));
+  $('mGrafSatz').textContent = GRAFIK[settings.grafik][1]; $('mGrafik').textContent = 'Grafik: ' + GRAFIK[settings.grafik][0]; bildZeile();
+}
+function grafikWahl(k, v) { settings[k] = v; saveSettings(); snd.ui(); if (k === 'spar') pace.neu(); else grafikAn(); grafikUi(); }
+for (const b of $('mGrafArt').children) b.addEventListener('click', () => { if (b.dataset.g !== settings.grafik) grafikWahl('grafik', b.dataset.g); });
+for (const b of document.querySelectorAll('[data-gs]')) b.addEventListener('click', () => grafikWahl(b.dataset.gs, !settings[b.dataset.gs]));
+click('mGrafik', () => { grafikUi(); menuBlatt('grafik'); });
+/* One quiet line under „Grafik“: what this phone shows, so that two phones can be compared. */
 function bildZeile() {
   const t = pace.stand(), z = nach.zustand(), q = nach.ok() ? nach.stufe : -1;
-  $('mBild').textContent = `Grafik: Stufe ${t.von - t.i} von ${t.von}${t.bilder ? ', ' + t.bilder + ' Bilder/s' : ''}, Unschärfe ${q > 1 && z.tiefe ? 'an' : 'aus'} (${[q, z.tiefe, z.glatt ? 4 : 0, DPR.toFixed(2)].join('/')})`;
+  $('mBild').textContent = `Grafik: Stufe ${t.von - t.i} von ${t.von}${settings.spar ? ', 30 Bilder/s' : t.bilder ? ', ' + t.bilder + ' Bilder/s' : ''}, Unschärfe ${q > 1 && nach.linse && z.tiefe ? 'an' : 'aus'} (${[q, z.tiefe, z.glatt ? 4 : 0, DPR.toFixed(2)].join('/')})`;
 }
 /* A step that fails is reported and left out; the next picture comes all the same. (One error used to stop the game for good.) */
 let fehler = 0;
@@ -2585,7 +2604,7 @@ const ruht = (now) => now - regung > RUHIG && G.phase !== 'moving' && !replay &&
 function frame(now) {
   requestAnimationFrame(frame);
   const ruhe = ruht(now);
-  if (now - lastT < (ruhe ? BILD_RUHE : BILD_MIN)) return;
+  if (now - lastT < (ruhe || settings.spar ? BILD_RUHE : BILD_MIN)) return;
   const raw = (now - lastT) / 1000 || 0.016, dt = Math.min(0.05, raw);
   lastT = now; frameDt = dt; if (!ruhe) watchPace(raw);
   sicher(() => tick(dt, Math.max(dt, Math.min(0.16, raw)))); sicher(figurSchritt, now); sicher(Ruf.takt);
@@ -2607,7 +2626,7 @@ function glWarte() {
 }
 document.addEventListener('visibilitychange', () => { if (glWeg && !document.hidden) glWarte(); });
 function start() {
-  layout(); setSoundIcon(); setFullIcon(); hud(); setMode('view');
+  grafikAn(); grafikUi(); layout(); setSoundIcon(); setFullIcon(); hud(); setMode('view');
   rooms.load(); net.connect(); resumeUi();
   if (TEST && !window.__CROK_MENU) startSolo();           // tests of the flick itself skip the menu
   setTimeout(() => snd.prepare(), 400);            // compute the sounds before the first touch needs them
@@ -2616,7 +2635,7 @@ function start() {
 const hot = window.claude && window.claude.hot;
 if (hot && hot.ready) hot.ready(start); else start();
 
-window.__szene = { THREE, scene, cam, renderer, stube, nach, ofen, TABLE_Y, RAIL_TOP, R_OUT, discGeo, discMat, shadowGeo, shadowMat, G, cs, view, M: () => M, world: () => world, dirty: () => { shadowFrames = 20; }, figurRegt: (n) => { figurSoll = figurSoll ? Math.min(figurSoll, n) : n; },
+window.__szene = { THREE, scene, cam, renderer, stube, nach, pace, ofen, TABLE_Y, RAIL_TOP, R_OUT, discGeo, discMat, shadowGeo, shadowMat, G, cs, view, M: () => M, world: () => world, dirty: () => { shadowFrames = 20; }, figurRegt: (n) => { figurSoll = figurSoll ? Math.min(figurSoll, n) : n; },
   sg, C, settings, saveSettings, farben: discHud, STEINE, steinMat, replay: () => replay,
   tisch: () => tisch, geteilt: () => geteilt, teile(an) { if (!M || !M.tisch) return; M.geteilt = an; if (M.phase === 'play' && G.phase !== 'moving') lokal.merke(); tischPruefe(); }, vonSeite, tischLuft, platz, drehung, TI, setMode, ptr, askReplay, canReplay, tischOk, lobbyUi, EMO, EMO_NAME, EMO_PAUSE, UMZCH, snd, buzz, keepAwake,
   katze: { da: () => !!kz && !kz.p && !replay, streichle: () => streichle(), bild: () => katzbild }, K, Modi, ansage: { banner, toast, cue }, net, toScreen, resetView, nameOf, lokalName, seat: () => seat, hist: () => hist,

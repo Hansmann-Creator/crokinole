@@ -1,5 +1,5 @@
 // Was eine App aushalten muss: Neuladen mitten in der Partie an einem Gerät, verlorener Grafikspeicher, ein Fehler im Bildtakt, kaputte
-// Einstellungen, tote Leitung zum Vermittler, sparsames Zeichnen. Aufruf: node werkstatt/test/robust.js [partie|grafik|treiber|stufen|takt|netz] (ohne Angabe alles).
+// Einstellungen, tote Leitung zum Vermittler, sparsames Zeichnen. Aufruf: node werkstatt/test/robust.js [partie|grafik|treiber|optionen|stufen|takt|netz] (ohne Angabe alles).
 // PW = Pfad zu playwright. Der Teil netz braucht werkstatt/vendor (siehe README).
 const { chromium } = require(process.env.PW || '/opt/node-tools/node_modules/playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const root = path.resolve(__dirname, '../..'), TYP = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.json': 'application/json', '.woff2': 'font/woff2' };
@@ -44,6 +44,18 @@ const teile = {
         for (let i = 0; i < 10; i++) { k.tick(1 / 60); k.render(); } return { ...S.nach.zustand(), ok: S.nach.ok(), err: gl.getError() }; }, art);
       ok('Treiber ' + (art || 'heil') + ': Unschärfe und Bild sind da', z.ok && z.tiefe === tiefe && z.glatt === glatt && !z.err, JSON.stringify(z)); ok('keine Skriptfehler', !p.fehler.length, p.fehler.join()); await c.close();
     }
+  },
+  /* Die Auswahl unter „Mehr“, „Grafik“: wirkt sofort, hält die Bildstufen in ihren Grenzen und ist nach dem Neuladen noch da. */
+  async optionen(b) {
+    const c = await kontext(b); let p = await seite(c); const zu = async () => { await p.click('#mMehr'); await p.click('#mGrafik'); };
+    const st = () => p.evaluate(() => { const S = window.__szene; S.pace.neu(); return { st: S.nach.stufe, l: S.nach.linse, g: S.nach.glanz, i: S.pace.stand().i, px: S.renderer.getPixelRatio() }; });
+    const zeit = (d, n) => p.evaluate(([d, n]) => { for (let i = 0; i < n; i++) window.__szene.pace.miss(d); }, [d, n]);
+    await zu(); const vor = await st(); await p.click('[data-g=schoen]'); await zeit(0.05, 3000); let s = await st(); ok('Schön bleibt auch bei Ruckeln voll', s.i === 0 && s.st === 3 && s.px === vor.px, JSON.stringify(s));
+    await p.click('[data-g=fluessig]'); s = await st(); ok('Flüssig: noch mit Unschärfe, ohne Eckenschatten', s.st === 2 && s.i > 0, JSON.stringify(s)); const i = s.i; await zeit(1 / 60, 9000); ok('Flüssig steigt nicht von selbst', (await st()).i === i);
+    await p.click('[data-gs=linse]'); await p.click('[data-gs=glanz]'); await p.click('[data-gs=spar]'); s = await st(); ok('Schalter wirken', !s.l && !s.g, JSON.stringify(s));
+    const e = await p.evaluate(() => { for (let i = 0; i < 4; i++) { window.__crok.tick(1 / 60); window.__crok.render(); } return window.__szene.renderer.getContext().getError(); }); ok('Bild ohne Effekte fehlerfrei', e === 0, e);
+    await p.close(); p = await seite(c); await zu(); s = await st(); ok('nach dem Neuladen noch da', !s.l && !s.g && s.i === i && await p.evaluate(() => window.__crok.settings.spar && document.querySelector('[data-g=fluessig]').getAttribute('aria-pressed') === 'true'), JSON.stringify(s));
+    await p.click('[data-g=auto]'); await zeit(1 / 60, 9000); ok('Automatisch steigt wieder bis oben', (await st()).i === 0); ok('keine Skriptfehler', !p.fehler.length, p.fehler.join()); await c.close();
   },
   async stufen(b) {
     const c = await kontext(b), p = await seite(c), r = await p.evaluate(async () => { const { tempo } = await import('./optik.js'), aus = {};

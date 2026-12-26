@@ -613,11 +613,12 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 #mSets button{position:relative;height:58px;padding:0;border:0;border-radius:14px;background:none;font-size:0}
 #mSets img{position:relative;display:block;width:min(50px,100%);height:auto;margin:0 auto;transition:transform .2s}
 #mSets button[aria-pressed=true]{background:rgba(74,28,8,.62);box-shadow:inset 0 2px 5px rgba(30,8,0,.7),0 1px 0 rgba(255,246,222,.6)}
-#mModus{display:grid;grid-template-columns:1fr 1fr 1fr 44px;border-radius:16px;background:rgba(40,14,5,.72);box-shadow:inset 0 2px 5px rgba(20,6,0,.7),0 1px 0 rgba(255,220,180,.18)}
-#mModus button{min-height:44px;padding:0;border:0;background:none;color:#eac9a0;font-weight:500;font-size:16px;border-radius:16px;white-space:nowrap}
-#mModus [aria-pressed=true]{color:#43190a;font-weight:600;background:url(ui/mapleBig.webp) center/160% 190% #dcb57c;box-shadow:0 2px 4px rgba(15,3,0,.6),inset 0 1px 0 rgba(255,250,232,.75)}
+#mModus,#mGrafArt{display:grid;grid-template-columns:1fr 1fr 1fr 44px;border-radius:16px;background:rgba(40,14,5,.72);box-shadow:inset 0 2px 5px rgba(20,6,0,.7),0 1px 0 rgba(255,220,180,.18)}
+#mModus button,#mGrafArt button{min-height:44px;padding:0;border:0;background:none;color:#eac9a0;font-weight:500;font-size:16px;border-radius:16px;white-space:nowrap}
+#mModus [aria-pressed=true],#mGrafArt [aria-pressed=true]{color:#43190a;font-weight:600;background:url(ui/mapleBig.webp) center/160% 190% #dcb57c;box-shadow:0 2px 4px rgba(15,3,0,.6),inset 0 1px 0 rgba(255,250,232,.75)}
 #mInfo{display:grid;place-items:center}#mInfo .iZch{width:24px;height:24px;font-size:16px;background:#ffeccb;color:#5a2410}
-#mModusKurz{margin:-3px 0 2px;min-height:17px;font:500 13.5px/17px "Fredoka","Arial Rounded MT Bold",system-ui,sans-serif;text-align:center;color:#f3dcb8;text-shadow:0 1px 3px rgba(20,6,0,.8)}
+#mGrafArt{grid-template-columns:1fr 1fr 1fr}
+#mModusKurz,#mGrafSatz{margin:-3px 0 2px;min-height:17px;font:500 13.5px/17px "Fredoka","Arial Rounded MT Bold",system-ui,sans-serif;text-align:center;color:#f3dcb8;text-shadow:0 1px 3px rgba(20,6,0,.8)}
 #infoRegeln{margin:4px 0 14px;text-align:left;font-size:18px;line-height:1.25}#infoRegeln dt{font-size:21px;color:var(--i0)}#infoRegeln dd{margin:0 0 9px}
 #roundWie{margin:6px 0 2px;font-size:18px;line-height:1.2;color:var(--cream)}#lobbyModus:empty{display:none}
 .hRounds{flex-wrap:wrap}.hRounds span{min-width:52px}
@@ -651,6 +652,10 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 #mWessen{display:flex;gap:4px;padding:4px;border-radius:16px;background:rgba(20,7,2,.5)}#mWessen button{flex:1;min-width:0;height:44px;padding:0 8px;border:0;border-radius:12px;background:none;color:#eac9a0;font:500 16px "Fredoka","Arial Rounded MT Bold",system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mWessen button[aria-pressed=true]{background:rgba(255,226,170,.18);color:#fff3dc;box-shadow:inset 0 0 0 1.5px rgba(255,201,74,.6)}
 .mSatz{margin:0;text-align:center;font:500 14.5px/1.35 "Fredoka","Arial Rounded MT Bold",system-ui,sans-serif;color:#eac9a0}.mSatz b{font-weight:600;font-size:17px;color:#ffeccb}
 #menu .links{display:flex;flex-direction:column;gap:8px}
+#menu .mSchalter{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left}.mSchalter small{display:block;font-size:13px;line-height:16px;color:#eac9a0}
+.mSchalter i{flex:none;width:46px;height:26px;border-radius:13px;background:rgba(20,6,0,.75);box-shadow:inset 0 2px 4px rgba(10,3,0,.7);position:relative;transition:background .15s}
+.mSchalter i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#c9a27c;transition:transform .15s}
+.mSchalter[aria-checked=true] i{background:#c98a22}.mSchalter[aria-checked=true] i::after{transform:translateX(20px);background:#fff3d6}
 @media (max-height:760px) and (orientation:portrait){
   .mWrap h1 img{width:min(150px,22vh)}#mRaum{bottom:56px}#nFigur{font-size:26px;line-height:30px}.mPfeil{bottom:6px}
   .mUnten{gap:8px}#menu .mTaste{min-height:52px;padding:4px 10px 8px}#menu .mTaste.haupt{min-height:62px}#menu .mTaste.haupt b{font-size:21px}
@@ -696,7 +701,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
   #menu .mTaste{min-height:48px;padding:3px 10px 7px;border-radius:17px}#menu .mTaste.haupt{min-height:58px;border-radius:20px}
   #menu .mTaste b{font-size:17px}#menu .mTaste small{font-size:12px}#menu .mTaste.haupt b{font-size:20px}#menu .mTaste.haupt small{font-size:12.5px}
   #mBlaetter{align-items:center;justify-content:flex-end;padding:calc(var(--st) + 6px) calc(var(--sr) + 14px) calc(var(--sb) + 6px)}
-  .mBlatt{max-width:min(420px,56%);gap:6px;padding:9px 13px 11px}.mBlatt h2{font-size:20px}.mBlatt h3{display:none}#menu #mModus button{min-height:40px}
+  .mBlatt{max-width:min(420px,56%);gap:6px;padding:9px 13px 11px}.mBlatt h2{font-size:20px}.mBlatt h3{display:none}#menu :is(#mModus,#mGrafArt) button{min-height:40px}
   #menu .mDrei .mTaste{padding:4px 2px 9px}#menu .mDrei b{font-size:15px}#menu .mDrei svg{width:30px;height:30px}#menu .mDrei small{display:none}
   #menu .mZeile{min-height:42px;font-size:16px}#menu .links{display:grid;grid-template-columns:1fr 1fr}
   #round{place-items:center end;background:linear-gradient(90deg,transparent 45%,rgba(20,8,2,.5))}#round .card{width:min(350px,46vw)}
@@ -832,8 +837,15 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
     <p class="mSatz"><b id="nSteine" aria-live="polite"></b><br><span id="mSteinSatz"></span></p>
   </div>
   <div class="mBlatt" data-b="mehr" role="dialog" aria-label="Mehr" hidden><button type="button" class="mZu" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2>Mehr</h2>
-    <div class="links"><button type="button" class="mZeile" id="mTut">Tutorial</button><button type="button" class="mZeile" id="mHelp">Regeln und Hilfe</button><button type="button" class="mZeile" id="mKatze" aria-pressed="true">Katze auf dem Brett: an</button><button type="button" class="mZeile" id="mHist">Bisherige Partien</button><button type="button" class="mZeile" id="mApp" hidden>Als App einrichten</button></div>
+    <div class="links"><button type="button" class="mZeile" id="mTut">Tutorial</button><button type="button" class="mZeile" id="mHelp">Regeln und Hilfe</button><button type="button" class="mZeile" id="mKatze" aria-pressed="true">Katze auf dem Brett: an</button><button type="button" class="mZeile" id="mGrafik">Grafik: Automatisch</button><button type="button" class="mZeile" id="mHist">Bisherige Partien</button><button type="button" class="mZeile" id="mApp" hidden>Als App einrichten</button></div>
     <p id="mStand" hidden></p>
+  </div>
+  <div class="mBlatt" data-b="grafik" role="dialog" aria-label="Grafik" hidden><button type="button" class="mZu" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2>Grafik</h2>
+    <div id="mGrafArt" role="group" aria-label="Grafikqualität"><button type="button" data-g="auto">Automatisch</button><button type="button" data-g="schoen">Schön</button><button type="button" data-g="fluessig">Flüssig</button></div>
+    <p id="mGrafSatz" aria-live="polite"></p>
+    <button type="button" class="mZeile mSchalter" role="switch" data-gs="linse"><span>Unschärfe im Hintergrund</span><i></i></button>
+    <button type="button" class="mZeile mSchalter" role="switch" data-gs="glanz"><span>Leuchten der Lichter</span><i></i></button>
+    <button type="button" class="mZeile mSchalter" role="switch" data-gs="spar"><span>Akku schonen<small>30 statt 60 Bilder pro Sekunde</small></span><i></i></button>
     <p id="mBild"></p>
   </div>
 </div></div>

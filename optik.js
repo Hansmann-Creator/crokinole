@@ -113,9 +113,9 @@ export function nachbild(renderer, { RDISC, HDISC, HFOKUS }) {
     void main(){ gl_FragColor = vec4((h(-1., -1.) + h(1., -1.) + h(-1., 1.) + h(1., 1.) + 2. * (h(0., -1.) + h(0., 1.) + h(-1., 0.) + h(1., 0.)) + 4. * h(0., 0.)) / 16., 1.); }`, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, transparent: true });
   /* The last step also blurs running discs. For every pixel near one: how much of the time the shutter was open did the
      disc cover it? The path is followed on the board itself, so the streak lies flat on the wood, in true perspective. */
-  const uVP = { value: new THREE.Matrix4() }, uVPI = { value: new THREE.Matrix4() }, uN = { value: 0 }, uC = { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uW = { value: [0, 1, 2, 3].map(() => new THREE.Vector2()) }, uStufe = { value: 3 };
-  const mEnde = pass({ toneMappingExposure: { value: 1 }, tB, tA: { value: ao2.texture }, tW: { value: weich.texture }, tG: { value: g1.texture }, uVP, uVPI, uN, uC, uW, uStufe }, '#include <tonemapping_pars_fragment>\n' + HEIL + GLATT + `varying vec2 vUv; uniform sampler2D tB, tA, tW, tG; uniform mat4 uVP, uVPI; uniform int uN; uniform vec3 uC[4]; uniform vec2 uW[4]; uniform float uStufe;
-    vec3 roh(vec2 uv){ vec4 t = texture2D(tB, uv); vec3 c = heil(t.rgb); if (uStufe > 2.5) { float a = texture2D(tA, uv).r; c *= mix(vec3(a) * vec3(1., .93, .86) , vec3(1.), a); } if (uStufe > 1.5) { vec4 w = texture2D(tW, uv); w *= glatt(t); c = c * (1. - w.a) + w.rgb; } return c; }
+  const uVP = { value: new THREE.Matrix4() }, uVPI = { value: new THREE.Matrix4() }, uN = { value: 0 }, uC = { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uW = { value: [0, 1, 2, 3].map(() => new THREE.Vector2()) }, uMit = { value: new THREE.Vector3(1, 1, 1) };      // ambient occlusion, lens, glow
+  const mEnde = pass({ toneMappingExposure: { value: 1 }, tB, tA: { value: ao2.texture }, tW: { value: weich.texture }, tG: { value: g1.texture }, uVP, uVPI, uN, uC, uW, uMit }, '#include <tonemapping_pars_fragment>\n' + HEIL + GLATT + `varying vec2 vUv; uniform sampler2D tB, tA, tW, tG; uniform mat4 uVP, uVPI; uniform int uN; uniform vec3 uC[4]; uniform vec2 uW[4]; uniform vec3 uMit;
+    vec3 roh(vec2 uv){ vec4 t = texture2D(tB, uv); vec3 c = heil(t.rgb); if (uMit.x > .5) { float a = texture2D(tA, uv).r; c *= mix(vec3(a) * vec3(1., .93, .86) , vec3(1.), a); } if (uMit.y > .5) { vec4 w = texture2D(tW, uv); w *= glatt(t); c = c * (1. - w.a) + w.rgb; } return c; }
     vec2 bei(vec3 p){ vec4 q = uVP * vec4(p, 1.); return q.xy / q.w * .5 + .5; }
     void main(){
       vec3 c = roh(vUv);
@@ -129,7 +129,7 @@ export function nachbild(renderer, { RDISC, HDISC, HFOKUS }) {
           if (n > 0.) c = jetzt ? mix(c, s / n, .75) : mix(c, s / n, n / 10.);
         }
       }
-      if (uStufe > .5) c += texture2D(tG, vUv).rgb * .2;
+      if (uMit.z > .5) c += texture2D(tG, vUv).rgb * .2;
       gl_FragColor = sRGBTransferOETF(vec4(ACESFilmicToneMapping(max(c, 0.)), 1.));
     }`);
   /* Last of all, on the finished colours: edges that move by less than a pixel per frame would jump from step to step.
@@ -166,7 +166,8 @@ export function nachbild(renderer, { RDISC, HDISC, HFOKUS }) {
   }
   return {
     stufe: 3,                                    // 3 everything, 2 without ambient occlusion, 1 without the lens too, 0 only the bare picture
-    /* for the line under „Mehr“: does the depth arrive (1), is it drawn by itself (2), not at all (0); is the picture drawn without samples */
+    linse: true, glanz: true,                    // switched off by hand under „Mehr“, „Grafik“, whatever the step
+    /* for the line under „Grafik“: does the depth arrive (1), is it drawn by itself (2), not at all (0); is the picture drawn without samples */
     zustand: () => ({ tiefe: tiefeOk < 1 ? 0 : eigene ? 2 : 1, glatt: bild.samples > 0 }),
     ok: () => !kaputt,
     neu() { alt.set(0, 0); geprueft = schwarz = tiefeOk = tiefeFehlt = 0; kaputt = false; },      // after the graphics memory was lost
@@ -179,13 +180,14 @@ export function nachbild(renderer, { RDISC, HDISC, HFOKUS }) {
       if (kaputt) { scene.traverse((o) => { const d = o.material && o.material.userData; if (d && d.fell) o.material.blendDstAlpha = THREE.OneFactor; if (d && d.film) d.film.value = 1; }); renderer.setRenderTarget(null);      // straight to the screen fur must stay opaque
         for (const s of seiten) { if (haelften) { const [x, y, b, h] = haelften.teil(s), g = renderer.getSize(gr); haelften.stell(s); renderer.setScissorTest(true); renderer.setScissor(x * g.x, y * g.y, b * g.x, h * g.y); } renderer.render(scene, cam); }
         renderer.setScissorTest(false); return; }
+      const mitAo = this.stufe > 2, mitLinse = this.stufe > 1 && this.linse, mitGlanz = this.stufe > 0 && this.glanz;
       groesse(); for (const t of [bild, eigene, ao, ao2, weich, ende]) if (t) t.scissorTest = false;
-      for (const s of seiten) { if (haelften) { haelften.stell(s); nur(s, bild); } renderer.setRenderTarget(bild); renderer.render(scene, cam); if (eigene && this.stufe > 1) { nur(s, eigene); renderer.setRenderTarget(eigene); renderer.render(scene, cam); } }
+      for (const s of seiten) { if (haelften) { haelften.stell(s); nur(s, bild); } renderer.setRenderTarget(bild); renderer.render(scene, cam); if (eigene && (mitAo || mitLinse)) { nur(s, eigene); renderer.setRenderTarget(eigene); renderer.render(scene, cam); } }
       let n = 0; const schnell = [];
       for (const m of laeufer) { const p = m.userData.vorher; if (p && m.visible) { let x = m.position.x - p.x, z = m.position.z - p.z, l = Math.hypot(x, z); if (l > 0.12 && l < 14 && Math.abs(m.position.y - p.y) < 0.4) { const k = 0.85 * Math.min(1, 5 / l); schnell.push([l, m.position, x * k, z * k]); } p.copy(m.position); } else m.userData.vorher = m.position.clone(); }
-      schnell.sort((a, b) => b[0] - a[0]); for (const s of schnell.slice(0, 4)) { uC.value[n].copy(s[1]); uW.value[n].set(s[2], s[3]); n++; } uN.value = n; uStufe.value = this.stufe; mKante.uniforms.uZ.value = (ka = (ka + 1) % 8) * 5.588;
-      const auto = renderer.autoClear; renderer.autoClear = false; if (!tiefeOk && this.stufe > 1) pruefeTiefe();
-      if (this.stufe > 0) {
+      schnell.sort((a, b) => b[0] - a[0]); for (const s of schnell.slice(0, 4)) { uC.value[n].copy(s[1]); uW.value[n].set(s[2], s[3]); n++; } uN.value = n; uMit.value.set(+mitAo, +mitLinse, +mitGlanz); mKante.uniforms.uZ.value = (ka = (ka + 1) % 8) * 5.588;
+      const auto = renderer.autoClear; renderer.autoClear = false; if (!tiefeOk && (mitAo || mitLinse)) pruefeTiefe();
+      if (mitGlanz) {
         const r = (q, z, s) => { uQ.value = q.texture; uQp.value.set(1 / q.width, 1 / q.height); uSchw.value = s; zeichne(renderer, mRunter, z); }, h = (q, z) => { uQ.value = q.texture; uQp.value.set(1 / q.width, 1 / q.height); zeichne(renderer, mHoch, z); };
         r(bild, g1, 1.7); r(g1, g2, 0); r(g2, g3, 0); r(g3, g4, 0); h(g4, g3); h(g3, g2); h(g2, g1);
       }
@@ -193,8 +195,8 @@ export function nachbild(renderer, { RDISC, HDISC, HFOKUS }) {
       for (const s of seiten) {
         if (haelften) { haelften.stell(s); nur(s, ao, ao2, weich, ende); }
         uP.value.copy(cam.projectionMatrix); uPI.value.copy(cam.projectionMatrixInverse); uVP.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); uVPI.value.copy(uVP.value).invert();
-        if (this.stufe > 1) {
-          if (this.stufe > 2) { zeichne(renderer, mAO, ao); zeichne(renderer, mAO2, ao2); }
+        if (mitAo) { zeichne(renderer, mAO, ao); zeichne(renderer, mAO2, ao2); }
+        if (mitLinse) {
           const f = sw.set(0, 0, cam.position.z < 0 ? HFOKUS : -HFOKUS).distanceTo(cam.position); uFok.value.set(f + 25, f + 330, gr.y * 0.0021); zeichne(renderer, mWeich, weich);
         }
         zeichne(renderer, mEnde, ende);
@@ -216,19 +218,20 @@ export function nachbild(renderer, { RDISC, HDISC, HFOKUS }) {
    phone. And it goes back up: when it has run smoothly for a while, the next better rung is tried again, ever more rarely if
    that fails. leiter: rungs from best to coarsest; stell(rung) sets one; darf(): may the picture change upwards just now? */
 export function tempo(leiter, stell, darf) {
-  const LANG = 0.0235, GLATT = 0.0195; let i = 0, zeiten = [], pause = 90, last = 0, probe = 0, egal = 0, ruhig = 0, warte = 10, schnitt = 0;
+  const LANG = 0.0235, GLATT = 0.0195; let i = 0, zeiten = [], pause = 90, last = 0, probe = 0, egal = 0, ruhig = 0, warte = 10, schnitt = 0, oben = 0, unten = leiter.length - 1;
   const geh = (n) => { i = n; pause = 10; stell(leiter[i]); };
   return {
     stand: () => ({ i, von: leiter.length, bilder: schnitt ? Math.round(1 / schnitt) : 0 }),
     neu() { pause = 90; zeiten = []; },
+    grenzen(a, b) { oben = a; unten = b; zeiten = []; probe = egal = ruhig = 0; warte = 10; geh(Math.min(unten, Math.max(oben, i))); },      // chosen by hand: no better than a, no coarser than b
     miss(raw) {
       if (pause > 0) { pause--; return; }
       if (zeiten.push(raw) < 120) return;
       zeiten.sort((a, b) => a - b); const avg = schnitt = zeiten.slice(0, 108).reduce((a, b) => a + b, 0) / 108, p = probe; zeiten = []; probe = 0;
       if (p < 0) { if (avg > last * 0.93) { egal = avg; geh(i - 1); return; } }      // coarser did not help: the phone itself holds the pace (saving power), so the good picture stays
       else if (p > 0 && avg > LANG) { warte = Math.min(warte * 3, 270); ruhig = 0; geh(i + 1); return; }      // finer was too much
-      if (avg > Math.max(LANG, egal * 1.3)) { ruhig = 0; if (i < leiter.length - 1) { last = avg; probe = -1; geh(i + 1); } return; }      // egal: a pace at which a coarser picture gained nothing; tried again only if it gets clearly worse, as when the phone runs hot
-      if (avg > GLATT || !i) { ruhig = 0; return; }
+      if (avg > Math.max(LANG, egal * 1.3)) { ruhig = 0; if (i < unten) { last = avg; probe = -1; geh(i + 1); } return; }      // egal: a pace at which a coarser picture gained nothing; tried again only if it gets clearly worse, as when the phone runs hot
+      if (avg > GLATT || i <= oben) { ruhig = 0; return; }
       if (++ruhig >= warte && darf()) { ruhig = 0; probe = 1; geh(i - 1); }
     }
   };
