@@ -940,7 +940,7 @@ function spawnAim(owner) {
   if (!(gegenueber() && owner !== seat && window.__sitz && window.__sitz.legtAuf(d, m, () => snd.place()))) snd.place();      // the figure opposite lays its disc down by hand
   return d;
 }
-function nextDisc() { if (M) return; if (T && T.setup) { const f = T.setup; T.setup = null; f(); } spawnAim(0); if (T) T.phi0 = G.aimDisc.phi; if (!G.cued) { G.cued = true; cue('Schnipsen', 0); } }
+function nextDisc() { if (M) return; if (T && T.setup) { const f = T.setup; T.setup = null; f(); } spawnAim(0); grundstellung(); sagUmschalten(1.6); if (T) T.phi0 = G.aimDisc.phi; if (!G.cued) { G.cued = true; cue('Schnipsen', 0); } }
 function cue(text, owner) {
   if (tisch) return;                          // both score sheets say whose turn it is
                    // a finger flicking a disc, shown briefly: your move
@@ -1251,8 +1251,7 @@ function enterMatch() {
   scoreHud();
 }
 function leaveMatch() {
-  tutEnd(false);
-  if (G.mode !== 'flick') setMode('flick');
+  tutEnd(false); grundstellung();
   if (M && M.mode === 'online') net.leave();
   if (M && M.mode === 'local') lokal.weg();
   M = null; seat = 0; emoWart[0] = emoWart[1] = null; if (handschlag()) handschlag().weg(); tischPruefe();
@@ -1297,7 +1296,8 @@ function beginTurn() {
   const d = spawnAim(M.turn);
   d.uid = (M.round - 1) * 2 * DISCS + (2 * DISCS - M.left[0] - M.left[1]) + 1;
   scoreHud();
-  if (own) { if (G.mode !== 'flick') setMode('flick'); cue(gegenueber() ? 'Du bist dran' : nameOf(M.turn) + ' ist dran', M.turn); }
+  grundstellung();
+  if (own) { sagUmschalten(tisch ? 5 : 4.6); cue(gegenueber() ? 'Du bist dran' : nameOf(M.turn) + ' ist dran', M.turn); }
   if (M.mode === 'online') { if (own) net.set({ aim: d.phi }, true); else net.process(); }
 }
 function matchSettle() {
@@ -1486,10 +1486,10 @@ function showHist() {
 /* ---------- tutorial: four small tasks on the practice board ---------- */
 let T = null;
 const TUT = [
-  { title: 'Schnipsen', text: 'Setz den Finger knapp neben den Stein, auf deiner Seite, und wisch schnell durch ihn hindurch, zur Brettmitte hin.', shot: () => true },
-  { title: 'Dosieren', text: 'Je schneller der Finger, desto weiter läuft der Stein. Versuch, ihn im innersten Feld (15) liegen zu lassen oder ins Loch zu treffen.', shot: (r) => r.in20 || r.zone === 15, max: 4, miss: 'Fast. Etwas schneller oder langsamer wischen und nochmal.', setup: () => tutClear() },
-  { title: 'Ausrichten', text: 'Tippe unten links auf das Pfeilkreuz. Fass dann den Stein an und schieb ihn auf der Linie zur Seite. Daneben ziehen dreht den Blick, mit zwei Fingern zoomst du.', poll: () => T.sawAim && T.moved && G.mode === 'flick',
-    hint: () => (T.sawAim && T.moved ? 'Gut. Tippe unten links auf den Stein, dann kannst du wieder schnipsen.' : null) },
+  { title: 'Schnipsen', text: 'Tippe unten links auf den Stein, das schaltet auf Schnipsen. Setz dann den Finger knapp neben deinen Stein, auf deiner Seite, und wisch schnell durch ihn hindurch, zur Brettmitte hin.', shot: () => true },
+  { title: 'Dosieren', text: 'Vor jedem neuen Stein steht der Umschalter wieder auf Umsehen, also erst umschalten. Je schneller der Finger, desto weiter läuft der Stein. Versuch, ihn im innersten Feld (15) liegen zu lassen oder ins Loch zu treffen.', shot: (r) => r.in20 || r.zone === 15, max: 4, miss: 'Fast. Etwas schneller oder langsamer wischen und nochmal.', setup: () => tutClear() },
+  { title: 'Umsehen', text: 'Unten links ist das Pfeilkreuz an, damit siehst du dich um. Fass den Stein an und schieb ihn auf der Linie zur Seite. Daneben ziehen dreht den Blick, mit zwei Fingern zoomst du.', poll: () => T.sawAim && T.moved && G.mode === 'flick',
+    hint: () => (T.sawAim && T.moved ? 'Gut. Tippe unten links auf den Stein, dann kannst du schnipsen.' : null) },
   { title: 'Gegner treffen', text: 'Liegt ein gegnerischer Stein auf dem Brett, musst du ihn treffen, sonst kommt dein Stein vom Brett. Schnips ihn an.', shot: (r) => r.hitOpp, max: 4, miss: 'Nicht getroffen. Schieb den Stein zurecht oder ziele etwas anders, und nochmal.',
     setup: () => { tutClear(); const d = K.addDisc(world, 1, 2, 12); addMesh(d, 2); if (G.aimDisc) setPhi(G.aimDisc, 0); } }
 ];
@@ -1936,7 +1936,7 @@ function lobbyUi() {
    - 'flick', "Schnipsen": every touch is a flick attempt. The finger has to come from outside the disc and strike it
      in one quick stroke; a finger laid on the disc, or a slow push, does nothing. The view does not move in this mode.
      While it is the other player's turn a tap is shown to them.
-   - 'view', "Ausrichten": dragging moves the head, a finger on the disc slides it along the line, two fingers zoom,
+   - 'view', "Umsehen", the one every turn begins with (grundstellung): dragging moves the head, a finger on the disc slides it along the line, two fingers zoom,
      shift and turn the view. Nothing shoots in this mode. */
 const REST = 55;            // px/s: below this the finger counts as standing still
 const MIN_FINGER = 10;      // cm/s on the glass: slower than this is a push, not a flick
@@ -2121,7 +2121,7 @@ gl.addEventListener('pointerdown', (e) => {
     s: [{ t: e.timeStamp, x: e.clientX, y: e.clientY, v: 0 }], sx: e.clientX, sy: e.clientY, pass: null });
   if (G.mode === 'view') {
     ptr.mode = 'look';
-    const p = mineDisc() ? discPx() : null;
+    const p = ptr.stein = mineDisc() ? discPx() : null;
     if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) < p.grab) {       // finger on the disc: slide it along the line
       ptr.mode = 'grab';
       const b = toBoard(e.clientX, e.clientY, 0);
@@ -2172,8 +2172,8 @@ function endPointer(e) {
   if (ptr.mode === 'stroke' && ptr.pass) strike();                        // lifted right after the disc: that was the flick
   else if (ptr.mode !== 'grab' && ptr.moved < 12 && e.timeStamp - ptr.t0 < 320) {      // a plain tap
     if (G.mode === 'view' && e.timeStamp - lastTap < 380) { resetView(); lastTap = 0; }          // twice: sit up straight again
-    else { lastTap = e.timeStamp; if (ptr.mode === 'tap') sendTap(ptr.x0, ptr.y0); }
-  }
+    else { lastTap = e.timeStamp; if (ptr.mode === 'tap' || ptr.mode === 'look' && !myTurn()) sendTap(ptr.x0, ptr.y0); }
+  } else if (ptr.mode === 'look' && ptr.stein && e.timeStamp - ptr.t0 < 400 && segDist(ptr.x0, ptr.y0, e.clientX, e.clientY, ptr.stein.x, ptr.stein.y) < ptr.stein.hit) { gesagt = true; sag(umschaltSatz(), 3); }      // a quick wipe through the disc was meant to be a flick
   ptr.id = null; ptr.mode = null;
 }
 gl.addEventListener('pointerup', endPointer);
@@ -2185,13 +2185,17 @@ gl.addEventListener('wheel', (e) => {                 // mouse wheel stands in f
   focusAt(e.clientX, e.clientY);
   zoomFrom(cs.fwT, cs.elT, -e.deltaY * 0.0007);
 }, { passive: false });
-let toldView = false;
+/* Every turn begins with looking around; to flick, the player changes over. With the controls hidden there is nothing to change
+   over with, so there a finger flicks. */
+function grundstellung() { const m = $('app').classList.contains('bare') ? 'flick' : 'view'; if (G.mode !== m) setMode(m); }
+const umschaltSatz = () => (tisch ? 'Zum Schnipsen links umschalten.' : 'Zum Schnipsen unten links umschalten.'), sag = (t, s) => { if (tisch) window.__tisch.sagt(t, s, seat); else toast(t, s); };
+let gesagt = false;
+function sagUmschalten(warte) { if (gesagt || T) return; after(warte, () => { if (gesagt || T || G.mode !== 'view' || !mineDisc()) return; gesagt = true; sag('Erst umsehen oder den Stein verschieben. ' + umschaltSatz(), 4.5); }); }      // once, if nobody has found the switch by then
 function setMode(m) {
   G.mode = m;
   const b = $('modeBtn'), v = m === 'view';
-  b.setAttribute('aria-pressed', String(v));
+  b.setAttribute('aria-pressed', String(v)); if (!v) gesagt = true;
   ptr.id = null; ptr.mode = null; pinch = null; touches.clear(); lastTap = 0;
-  if (v && !toldView && !T) { toldView = true; const t = 'Ziehen: umsehen. Stein anfassen: verschieben. Zwei Finger: zoomen.'; if (tisch) window.__tisch.sagt(t, 4, seat); else toast(t, 4); }
 }
 
 /* ---------- a little company while waiting: a tap the other one sees, and eleven faces ----------
@@ -2603,7 +2607,7 @@ function glWarte() {
 }
 document.addEventListener('visibilitychange', () => { if (glWeg && !document.hidden) glWarte(); });
 function start() {
-  layout(); setSoundIcon(); setFullIcon(); hud(); setMode('flick');
+  layout(); setSoundIcon(); setFullIcon(); hud(); setMode('view');
   rooms.load(); net.connect(); resumeUi();
   if (TEST && !window.__CROK_MENU) startSolo();           // tests of the flick itself skip the menu
   setTimeout(() => snd.prepare(), 400);            // compute the sounds before the first touch needs them

@@ -12,7 +12,7 @@ ok('geteilt',await E(()=>__szene.geteilt()&&__crok.G.phase==='aim'));
 // Punkt in der Hälfte der Person s, von ihr aus gesehen: rechts/vor der Bildschirmmitte
 const pkt=(s,x,y)=>E(([s,x,y])=>{const a=__szene.drehung(s)*Math.PI/180;return[innerWidth/2+x*Math.cos(a)-y*Math.sin(a),innerHeight/2+x*Math.sin(a)+y*Math.cos(a)]},[s,x,y]);
 const lang=Math.max(w,h)/2;
-const schuss=async(v,id=7,prim=true,quer=0)=>{const P=await E(([v,quer])=>{const c=__crok,d=c.discPx(),a=__szene.drehung(c.seat())*Math.PI/180+quer,ux=Math.sin(a),uy=-Math.cos(a),P=[];for(let k=-3;k<=4;k++)P.push([d.x+ux*k*v*.016,d.y+uy*k*v*.016]);return P},[v,quer]);await L.wisch(p,P,id,prim);return E(()=>{const d=__crok.world().discs.find(d=>Math.hypot(d.vx,d.vz)>1);return d?{o:d.owner,v:Math.hypot(d.vx,d.vz),q:Math.abs(d.vx/d.vz)}:null})};
+const schuss=async(v,id=7,prim=true,quer=0)=>{await E(()=>{if(__crok.G.mode!=='flick')__crok.setMode('flick')});const P=await E(([v,quer])=>{const c=__crok,d=c.discPx(),a=__szene.drehung(c.seat())*Math.PI/180+quer,ux=Math.sin(a),uy=-Math.cos(a),P=[];for(let k=-3;k<=4;k++)P.push([d.x+ux*k*v*.016,d.y+uy*k*v*.016]);return P},[v,quer]);await L.wisch(p,P,id,prim);return E(()=>{const d=__crok.world().discs.find(d=>Math.hypot(d.vx,d.vz)>1);return d?{o:d.owner,v:Math.hypot(d.vx,d.vz),q:Math.abs(d.vx/d.vz)}:null})};
 // Stein liegt in der eigenen Hälfte, frei vom Zettel und mit Abstand zum Geräterand
 const lage=()=>E(()=>{const d=__crok.discPx(),a=-__szene.drehung(__crok.seat())*Math.PI/180;return (d.x-innerWidth/2)*Math.sin(a)+(d.y-innerHeight/2)*Math.cos(a)});
 {const y=await lage();ok('Stein in der eigenen Hälfte, Abstand zum Rand',y>0&&lang-y>95,Math.round(lang-y)+' px')}
@@ -27,7 +27,7 @@ ok('Zug gewechselt, Blick wieder normal',await E(()=>__crok.seat()===1&&__crok.T
 {const y=await lage();ok('auch hier in der eigenen Hälfte',y>0&&lang-y>95,Math.round(lang-y)+' px')}
 const b=await schuss(2200,7,true,.12);ok('gleicher Wisch, gleicher Schuss',a&&b&&b.o===1&&Math.abs(a.v-b.v)<.5&&Math.abs(a.q-b.q)<.002,JSON.stringify(b));await E(()=>go(8));await shot('spiel');
 // Umsehen der Person am Zug, dann schießen; beide Seiten
-for(const s of [0,1]){await p.click(`.tS.s${s} .tUm`);const c=[await pkt(s,0,lang*.45),await pkt(s,10,lang*.45+60),await pkt(s,20,lang*.45+110)];await L.wisch(p,c,5);await E(()=>go(.8));
+for(const s of [0,1]){ok('Zug beginnt mit Umsehen '+s,await E(()=>__crok.G.mode==='view'));const c=[await pkt(s,0,lang*.45),await pkt(s,10,lang*.45+60),await pkt(s,20,lang*.45+110)];await L.wisch(p,c,5);await E(()=>go(.8));
  ok('Umsehen am Zug '+s,await E(()=>__crok.cs.el>__crok.TI.el+.2),await E(()=>__crok.cs.el.toFixed(2)));await p.click(`.tS.s${s} .tUm`);const r=await schuss(1500);ok('Schuss danach '+s,r&&r.o===s,JSON.stringify(r));await E(()=>go(8))}
 await E(()=>{__crok.TI.blick=[null,null];__szene.resetView();go(1)});
 // zweimal tippen in der wartenden Hälfte: Blick zurück

@@ -111,7 +111,7 @@ function male(p, M, brett) {
   p.el.classList.toggle('dran', dran);
   const wer = [[q('.tW:not(.er)'), ich], [q('.tW.er'), er]];
   for (const [e, s] of wer) { const bild = figur(s) + '.jpg', im = e.querySelector('img'); if (im.getAttribute('src') !== bild) im.src = bild; e.querySelector('b').textContent = jetzt[s]; e.querySelector('i').style.setProperty('--n', M.left[s]); }
-  const zeile = q('.tM strong'), text = !frei ? 'Wiederholung' : !play ? 'Runde aus' : dran ? (S.G.mode === 'view' ? 'Umsehen' : 'Du bist dran') : S.nameOf(M.turn) + ' ist dran';
+  const zeile = q('.tM strong'), text = !frei ? 'Wiederholung' : !play ? 'Runde aus' : dran ? 'Du bist dran' : S.nameOf(M.turn) + ' ist dran';
   zeile.textContent = text; zeile.style.fontSize = text.length > 14 ? (280 / text.length).toFixed(1) + 'px' : '';      // ein langer Name rückt nicht an die Zahlen
 q('.tM small').innerHTML = klein; q('.tM small').setAttribute('aria-label', an.sagt);
   const um = q('.tUm'); um.setAttribute('aria-pressed', String(S.G.mode === 'view')); um.disabled = !dran;

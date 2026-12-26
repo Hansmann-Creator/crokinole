@@ -17,7 +17,7 @@ const ok=(t,c,x='')=>console.log(c?'ok  ':'FEHLER',t,x);const E=(f,a)=>p.evaluat
 p.setDefaultTimeout(6000);await E(()=>go(1));await p.click('#mNeu'); await p.click('#mTisch');await E(()=>{go(1.5);bild(40)});
 // Schuss: von hinter dem Stein durch ihn zur Mitte, Tempo in px/s
 const ziel=()=>E(()=>{const c=__crok,d=c.discPx(),W=innerWidth/2,H=innerHeight/2,dx=W-d.x,dy=H-d.y,l=Math.hypot(dx,dy);return{x:d.x,y:d.y,ux:dx/l,uy:dy/l}});
-const schuss=async(v,id=7,prim=true)=>{const z=await ziel(),P=[];for(let k=-4;k<=4;k++)P.push([z.x+z.ux*k*v*.016,z.y+z.uy*k*v*.016]);await L.wisch(p,P,id,prim);return E(()=>{const d=__crok.world().discs.find(d=>Math.hypot(d.vx,d.vz)>1);return d?{o:d.owner,v:Math.hypot(d.vx,d.vz)}:null})};
+const schuss=async(v,id=7,prim=true)=>{await E(()=>{if(__crok.G.mode!=='flick')__crok.setMode('flick')});const z=await ziel(),P=[];for(let k=-4;k<=4;k++)P.push([z.x+z.ux*k*v*.016,z.y+z.uy*k*v*.016]);await L.wisch(p,P,id,prim);return E(()=>{const d=__crok.world().discs.find(d=>Math.hypot(d.vx,d.vz)>1);return d?{o:d.owner,v:Math.hypot(d.vx,d.vz)}:null})};
 // Fremde Berührung: Spieler 1 wischt in seiner Hälfte, während 0 dran ist
 {const z=await ziel(),W=w,H=h,P=[];for(let k=-4;k<=4;k++){const x=z.x+z.ux*k*20,y=z.y+z.uy*k*20;P.push([W-x,H-y])}await L.wisch(p,P,3,true);ok('Wisch der anderen Person zählt nicht',await E(()=>__crok.G.phase==='aim'))}
 // Fremder Finger liegt auf, der eigene ist nicht der erste
@@ -27,7 +27,7 @@ await E(()=>{const g=document.getElementById('gl');for(const i of [3,4])g.dispat
 ok('Seite gewechselt',await E(()=>__crok.M().turn===1&&__crok.seat()===1&&__crok.TI.seite===1&&__crok.G.phase==='aim'));
 const b=await schuss(2600);ok('gleicher Wisch, gleicher Schuss',a&&b&&b.o===1&&Math.abs(a.v-b.v)<.5,JSON.stringify(b));await E(()=>go(8));await shot('spiel');
 // umsehen Spieler 0 und 1
-for(const s of [0,1]){await p.click(`.tS.s${s} .tUm`);ok('Umsehen '+s,await E(()=>__crok.G.mode==='view'));
+for(const s of [0,1]){ok('Zug beginnt mit Umsehen '+s,await E(()=>__crok.G.mode==='view'));
  const f=await E(([s])=>{const D=__szene.drehung(s)*Math.PI/180;return [-Math.sin(D)*-1,-Math.cos(D)]},[s]); // "weg vom Spieler" auf dem Schirm
  const c=[w/2+30,h/2+20],P=[];for(let k=0;k<12;k++)P.push([c[0]+f[0]*k*14,c[1]+f[1]*k*14]);await L.wisch(p,P,5);await E(()=>go(.8));
  ok('Blick geneigt '+s,await E(()=>__crok.cs.el<1.1),await E(()=>__crok.cs.el.toFixed(2)));await E(()=>bild(3));await p.waitForTimeout(1500);await shot('blick'+s);
