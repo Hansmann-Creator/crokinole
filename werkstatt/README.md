@@ -78,6 +78,7 @@ Nachrichten), `serve.js`, `browser2.js`.
 | `run25` | Wische mit echtem Tempoverlauf (nur Ausgabe, keine Prüfung) |
 | `run26` | Auge (alles ausblenden), Tippen neben Karten schließt |
 | `robust` | Neuladen mitten in der Partie, verlorener Grafikspeicher, Fehler im Bildtakt, kaputte Einstellungen, tote Leitung, sparsame Schatten |
+| `laden` | Ladebildschirm: geht erst weg, wenn das Menü fertig ist, hängt nie fest, meldet sich ohne Verbindung |
 | `gleich` | Gleichlauf zweier Handys in Echtzeit: Rückstand bei Verschieben, Schuss und Endlage, mit Verzögerung, Verlust, Abriss, langsamem Gerät, älterem Stand (Umgebungsvariablen im Kopf der Datei) |
 | `katze` | Katze auf dem Brett: Häufigkeit, Abprallen und Wertung, Antippen und Streicheln, Pfoten beim Umdrehen, Regler, langes Überlegen, Spiel mit den Steinen, zwei Geräte (`regeln`, `geraet` oder `netz` als Angabe für einen Teil) |
 | `runde` | Rundenende: Zwei Geräte gehen erst weiter, wenn beide bestätigt haben; Neuladen, Verbindung weg, Revanche, älterer Stand (`ALT`) |

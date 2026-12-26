@@ -51,6 +51,8 @@
 <title>Cozy Crokinole</title>
 <meta name="claude:search" content="Cozy Crokinole: Crokinole auf einem 3D-Holzbrett bei Kerzenlicht, mit echtem Schnipsen per Wisch. Zu zweit auf zwei Handys in Echtzeit (jeder sieht die Schüsse des anderen live), zu zweit an einem Handy oder Tablet, das flach zwischen beiden liegt oder weitergereicht wird, oder allein üben. Volle Regeln: 8 Steine je Runde, gültiger Schuss, 20er-Loch, Wertung über 4 Runden. Physik mit Reibung, Drall und Stößen, berechnete Holzklänge. Auch: Knipsbrett, Flick-Spiel, Mehrspieler, Brettspiel.">
 <script type="importmap">{"imports":{"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js":"./three.module.min.js"}}</script>
+<!-- Der Ladebildschirm zuerst, alles andere danach -->
+<link rel="preload" as="image" href="ui/laden/aus.webp" fetchpriority="high"><link rel="preload" as="image" href="ui/laden/an.webp" fetchpriority="high"><link rel="preload" as="image" href="ui/logo.webp" fetchpriority="high">
 <!-- Alle Teile auf einmal holen statt eines nach dem anderen. Die Zuordnung (importmap) muss davor stehen. -->
 <link rel="modulepreload" href="three.module.min.js">
 <link rel="modulepreload" href="game.js">
@@ -100,6 +102,102 @@ button,input{font:inherit;color:inherit}
 </style>
 </head>
 <body>
+<style>
+/* Der Ladebildschirm: Blick aufs eigene Brett, die Lampe ist noch fast aus. Eine Lichterkette um die Stifte geht Lämpchen für Lämpchen an, so weit
+   das Spiel geladen ist; ist alles da, gleitet der eigene Stein ins 20er-Loch, und das Menü erscheint. Die Bilder sind im Spiel selbst aufgenommen
+   (werkstatt/laden). Bewegt wird nur, was auch weiterläuft, während das Spiel rechnet: transform und opacity. */
+#laden{position:fixed;inset:0;z-index:1000;overflow:hidden;background:#1a0e07;visibility:visible;touch-action:none;--S:max(112vh,215vw);--x:50%;--y:54%;transition:opacity .5s ease-in}
+#laden *{position:absolute;pointer-events:none}
+#lBrett{width:var(--S);height:var(--S);left:calc(var(--x) - var(--S)*.5);top:calc(var(--y) - var(--S)*.49);transform-origin:50% 49%;transition:transform 1s cubic-bezier(.5,0,.8,.6);animation:lDa .5s ease-out}
+#lBrett>img{inset:0;width:100%;height:100%}#lAn{opacity:0;transition:opacity .5s}
+#lKette i{width:15%;height:15%;margin:-7.5%;opacity:0;background:url(ui/laden/an.webp) 0 0/666.67% 666.67%;-webkit-mask:radial-gradient(closest-side,#000 30%,transparent);mask:radial-gradient(closest-side,#000 30%,transparent)}
+#lKette i.an{opacity:1;animation:lAn .45s ease-out backwards,lFlacker 2.4s ease-in-out infinite alternate}
+#lStein{left:45.5%;top:44.5%;width:9%;height:9%;transform:translateY(345%) scale(1.22);transition:transform .5s cubic-bezier(.15,.55,.45,1)}
+#lStein::before{content:"";position:absolute;inset:20% 6% 2% 4%;border-radius:50%;background:radial-gradient(closest-side,rgba(20,6,0,.8) 60%,transparent);transform:translate(4%,14%);transition:opacity .15s}
+#lStein img{inset:0;width:100%;height:100%;transition:transform .16s ease-in,filter .16s}
+#lBlitz{left:35%;top:34%;width:30%;height:30%;border-radius:50%;opacity:0;background:radial-gradient(closest-side,rgba(255,226,160,.9),rgba(255,140,40,.45) 35%,transparent);mix-blend-mode:screen}
+#lRand{inset:0;background:linear-gradient(rgba(16,7,2,.78),rgba(16,7,2,.35) 30%,transparent 46%),radial-gradient(ellipse 95% 75% at var(--x) var(--y),transparent 50%,rgba(16,7,2,.5))}
+#lLogo{left:0;right:0;top:calc(env(safe-area-inset-top) + 5vh);display:flex;justify-content:center;transition:opacity .35s;animation:lLogo .7s cubic-bezier(.3,1.3,.5,1) backwards}
+#lLogo img{position:static;width:min(66vw,42vh);height:auto;filter:drop-shadow(0 8px 16px rgba(10,3,0,.7))}
+#lHinweis{left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 22px);text-align:center;font:500 17px/1.35 var(--display);color:#ffe9c4;text-shadow:0 1px 4px #1a0800,0 0 10px #1a0800}
+#lHinweis span{position:static}#lHinweis button{position:static;display:block;margin:10px auto 0;min-height:48px;padding:0 24px;border:0;border-radius:24px;background:linear-gradient(#ffdc7a,#f2a928);color:#4a2204;font:600 18px var(--display);pointer-events:auto;cursor:pointer}
+@media (orientation:landscape){#laden{--S:max(141vw,150vh);--x:70%;--y:52%}#lLogo{left:calc(env(safe-area-inset-left) + 3vw);right:auto;top:0;bottom:0;align-items:center}#lLogo img{width:min(35vw,95vh)}
+#lRand{background:linear-gradient(90deg,rgba(16,7,2,.82),rgba(16,7,2,.4) 36%,transparent 52%),radial-gradient(ellipse 75% 95% at var(--x) var(--y),transparent 50%,rgba(16,7,2,.5))}}
+#laden.schuss #lStein{transform:none}
+/* im Loch: 6 mm tiefer, der vordere Lochrand verdeckt den Fuß des Steins */
+#laden.drin #lStein{clip-path:polygon(0 0,100% 0,100% 56%,84.4% 56.4%,83.5% 62.2%,81.0% 67.7%,76.9% 72.6%,71.4% 76.7%,64.9% 79.8%,57.7% 81.7%,50.0% 82.4%,42.3% 81.7%,35.1% 79.8%,28.6% 76.7%,23.1% 72.6%,19.0% 67.7%,16.5% 62.2%,15.6% 56.4%,0 56%)}#laden.drin #lStein img{transform:translateY(8.5%);filter:brightness(.9)}#laden.drin #lStein::before{opacity:0}#laden.drin #lAn{opacity:1}#laden.drin #lBlitz{animation:lBlitz .7s ease-out}#laden.drin #lBrett{transform:scale(1.3)}
+#laden.weg{opacity:0;pointer-events:none}#laden.weg #lLogo{opacity:0}
+@keyframes lDa{from{opacity:0}}@keyframes lAn{from{opacity:0}60%{opacity:1}}@keyframes lFlacker{from{opacity:1}to{opacity:.8}}
+@keyframes lLogo{from{opacity:0;transform:translateY(-14px) scale(.92)}}@keyframes lBlitz{0%{opacity:0;transform:scale(.3)}25%{opacity:1}100%{opacity:0;transform:scale(1.5)}}
+</style>
+<div id="laden" role="progressbar" aria-label="Cozy Crokinole wird geladen" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+  <div id="lBrett"><img src="ui/laden/aus.webp" alt=""><div id="lKette" style="inset:0"></div><img id="lAn" src="ui/laden/an.webp" alt=""><div id="lBlitz"></div><div id="lStein" hidden><img alt="" fetchpriority="high"></div></div>
+  <div id="lRand"></div>
+  <div id="lLogo"><img src="ui/logo.webp" alt=""></div><!-- dasselbe Bild wie im Menü: ein neues Logo kommt von selbst mit -->
+  <div id="lHinweis" role="status" hidden><span></span><button type="button" hidden>Neu laden</button></div>
+</div>
+<script>
+(function () {
+  var D = document, W = window, el = D.getElementById('laden'), $ = function (i) { return D.getElementById(i); };
+  if (W.__CROK_TEST && !W.__CROK_LADEN) { el.remove(); return; }
+  /* Lage der Lämpchen in Prozent des Bildes, in der Reihenfolge der Kette (werkstatt/laden/mische.py druckt sie) */
+  var LAMPEN = [[30.7,94.0],[29.2,88.6],[35.6,85.1],[33.3,78.7],[33.6,74.1],[33.7,68.3],[40.0,66.4],[41.7,62.6],[38.3,59.1],[33.5,57.6],[34.1,52.8],[31.6,48.7],[34.5,45.5],[34.7,41.1],[39.8,39.8],[42.8,36.3],[48.9,37.6],[53.0,36.2],[57.5,38.4],[63.2,39.4],[64.0,42.7],[67.9,46.6],[65.8,50.2],[68.3,53.8],[63.2,57.8],[61.8,61.7],[57.8,64.0],[64.2,65.7],[65.6,70.5],[69.7,76.3],[64.5,78.9],[66.1,84.7],[67.5,91.7],[71.0,96.4]];
+  var GROSS = 15, ab = performance.now(), kette = $('lKette'), birnen = [], an = 0, gezeigt = 0, kernAb = 0, bilder = 0, letztes = 0, ruhig = 0, zu = false, uhr, zuletzt = 0, geholt = false, set = {};
+  try { set = JSON.parse(localStorage.getItem('crokinole.settings.v5') || '{}') || {}; } catch (e) { /* Grundstellung */ }
+  $('lStein').firstChild.onload = function () { $('lStein').hidden = false; };
+  $('lStein').firstChild.src = 'ui/laden/stein' + (set.stein >= 0 && set.stein <= 9 ? set.stein | 0 : 0) + '.webp';
+  LAMPEN.forEach(function (p, n) {
+    var i = D.createElement('i'), l = function (v) { return ((v - GROSS / 2) / (100 - GROSS) * 100).toFixed(2) + '%'; };
+    i.style.left = p[0] + '%'; i.style.top = p[1] + '%'; i.style.backgroundPosition = l(p[0]) + ' ' + l(p[1]); kette.appendChild(i); birnen.push(i);
+  });
+  W.__laden = true;                                       // solange misst game.js nicht, wie schnell das Gerät zeichnet, und rechnet das Licht schneller fertig
+  /* Was geladen sein muss: die Dateien nach ungefährer Größe, dann Brett und Figur, Licht und Grafik, Schrift und Bilder, zuletzt die Figuren zum Blättern */
+  function dateien() {
+    var da = {}, alle = 0, fertig = 0; performance.getEntriesByType('resource').forEach(function (r) { if (r.responseEnd) da[r.name] = 1; });
+    D.querySelectorAll('link[rel=modulepreload],script[src]').forEach(function (l) { var u = l.href || l.src, g = /film-/.test(u) ? 12 : /three\./.test(u) ? 6 : /mqtt/.test(u) ? 3 : 1; alle += g; if (da[u]) fertig += g; });
+    return alle ? fertig / alle : 0;
+  }
+  function lage() {
+    var S = W.__szene, F = W.__sitz, M = W.__menue, figur = !!(F && F.aktuell()), grafik = !!(S && S.startklar()), kern = figur && grafik && !!M;
+    if (kern && !geholt) { geholt = true; F.nachbarn(); }
+    var schrift = !!(M && M.schrift()), bild = [].every.call(D.querySelectorAll('#menu img:not([loading=lazy])'), function (b) { return b.complete; }), nachbarn = kern && (F.nachbarnDa() || !!S.M());
+    return { kern: kern, alles: kern && schrift && bild && nachbarn, p: 0.5 * dateien() + 0.05 * !!S + 0.1 * figur + 0.2 * grafik + 0.05 * (schrift && bild) + 0.1 * nachbarn };
+  }
+  function lichter(p) {
+    var r = kette.getBoundingClientRect(), da = birnen.filter(function (b, n) { var x = r.left + r.width * LAMPEN[n][0] / 100, y = r.top + r.height * LAMPEN[n][1] / 100; return x > 0 && x < innerWidth && y > 0 && y < innerHeight; }), n = Math.round(p * da.length), neu = 0;
+    da.forEach(function (b, i) { if (i < n && b.className !== 'an') { var v = neu++ * 45; b.style.animationDelay = v + 'ms,' + (v + 450 + (i * 377) % 900) + 'ms'; b.className = 'an'; } });
+    el.setAttribute('aria-valuenow', Math.round(p * 100));
+  }
+  function hinweis(t, knopf) { var h = $('lHinweis'); if (h.firstChild.textContent !== t) h.firstChild.textContent = t; h.hidden = false; h.lastChild.hidden = !knopf; }
+  $('lHinweis').lastChild.onclick = function () { location.reload(); };
+  /* Erst wenn das Menü einige Bilder lang wirklich gezeichnet wurde, darf es zu sehen sein */
+  function bildTakt(t) { if (zu) return; if (kernAb) { bilder++; ruhig = t - letztes < 70 ? ruhig + 1 : 0; } letztes = t; requestAnimationFrame(bildTakt); }
+  requestAnimationFrame(bildTakt);
+  function schau() {
+    var j = performance.now(), l = lage();
+    if ($('ovErr') && $('ovErr').classList.contains('open')) { weg(); return; }
+    if (l.kern && !kernAb) kernAb = j;
+    var warte = kernAb ? j - kernAb : 0, steht = bilder > 5 && (ruhig > 8 || warte > 2500), fertig = l.kern && steht && (l.alles || warte > 10000) && D.documentElement.style.visibility !== 'hidden';
+    var ziel = fertig ? 1 : Math.min(0.96, l.p + 0.03 * (1 - Math.exp(-(j - ab) / 4000)));
+    var takte = Math.min(6, (j - (zuletzt || j)) / 60); zuletzt = j;      // auch wenn das Gerät gerade kaum dazu kommt: gleich schnell nach der Uhr
+    gezeigt = Math.max(gezeigt, gezeigt + takte * Math.min(0.05, (ziel - gezeigt) * 0.2 + (fertig ? 0.01 : 0))); if (gezeigt > 1) gezeigt = 1; lichter(gezeigt);
+    if (gezeigt >= 1 && fertig) { schuss(); return; }
+    if (!l.kern && j - ab > 30000) hinweis('Das Spiel kommt nicht an. Ist das Internet da?', true); else if (!l.kern && j - ab > 12000) hinweis('Es dauert heute etwas länger, gleich geht es los.'); else if (l.kern) $('lHinweis').hidden = true;
+    uhr = setTimeout(schau, 60);
+  }
+  function schuss() {
+    W.__laden = 'schuss';                                 // das Menü ist fertig gezeichnet und wartet, das Gerät hat den Schuss für sich
+    $('lHinweis').hidden = true;
+    setTimeout(function () { el.classList.add('schuss'); }, 250); setTimeout(function () { el.classList.add('drin'); }, 730); setTimeout(weg, 1150);
+  }
+  function weg() {
+    if (zu) return; zu = true; clearTimeout(uhr); el.classList.add('weg'); $('app').inert = false; W.__laden = false; if (W.__szene) W.__szene.pace.neu();
+    setTimeout(function () { el.remove(); }, 600);
+  }
+  D.addEventListener('DOMContentLoaded', function () { if (!zu) $('app').inert = true; });
+  schau();
+})();
+</script>
 <div id="app">
 
 <style>
