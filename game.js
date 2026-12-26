@@ -5,7 +5,7 @@ import { baueStube, TISCH } from './stube.js';
 import { backofen, nachbild, tempo, WIRFT } from './optik.js';
 import { denke, streue, STAERKEN } from './computer.js';
 import * as Ruf from './sprueche.js';
-import { zug as katzenZug, STUFEN as KATZE_STUFEN, katzenbild, laut } from './katze.js';
+import { zug as katzenZug, STUFEN as KATZE_STUFEN, katzenbild, laut, platz as katzenPlatz, spiel as katzenSpiel, denkpause, bahnFrei, sitzFrei, ERST, NOCH, MAL } from './katze.js';
 
 const K = window.CrokCore, C = K.C;
 const { BOARD, HOLE, DITCH, GONE } = K;
@@ -407,7 +407,7 @@ function syncMeshes(dt) {
       sh.visible = false;
       a.t += dt;
       if (a.t < 0) continue;
-      const k = clamp(a.t / a.dur, 0, 1), e = k * k * (3 - 2 * k);
+      const k = clamp(a.t / a.dur, 0, 1), e = a.aus ? 1 - (1 - k) * (1 - k) * (1 - k) : k * k * (3 - 2 * k);      // aus: pushed off at once, running out
       m.position.set(a.fx + (a.tx - a.fx) * e, a.fy + (a.ty - a.fy) * e + a.arc * Math.sin(Math.PI * k), a.fz + (a.tz - a.fz) * e);
       if (a.shrink) m.scale.setScalar(1 - 0.8 * e);
       if (a.spin) m.rotation.x = a.spin * k * 6.2832;
@@ -963,6 +963,7 @@ const phiAt = (b, owner) => { let a = Math.atan2(b.x, b.z) - (owner ? Math.PI : 
 function launch(d, vx, vz, w = 0, fromNet = false) {
   const sp = Math.hypot(vx, vz);
   endReplay();                                  // the other phone may be done watching a moment earlier and shoot: the real discs must be seen
+  if (!fromNet) katzeHalt(d);
   d.vx = vx; d.vz = vz; d.w = w;
   if (tisch) TI.blick[d.owner] = [cs.sxT, cs.elT];
   setKz(kz);                                   // the cat, as it sits right now, is part of the shot
@@ -1064,11 +1065,11 @@ function freeDitchSpot(ang) {
   }
   return { x: Math.sin(ang) * rr, z: Math.cos(ang) * rr };
 }
-function toDitch(d) {
+function toDitch(d, arc = 3.2) {
   const m = meshes.get(d.id), r = Math.hypot(d.x, d.z);
   const s = freeDitchSpot(r > 3 ? Math.atan2(d.x, d.z) : (rand() - 0.5) * 0.8);
   d.st = GONE;
-  d.anim = { t: 0, dur: 0.5, fx: m.position.x, fy: m.position.y, fz: m.position.z, tx: s.x * sg(), ty: -C.DITCH_DROP + C.H_DISC / 2, tz: s.z * sg(), bx: s.x, bz: s.z, arc: 3.2, ditch: true,
+  d.anim = { t: 0, dur: 0.5, fx: m.position.x, fy: m.position.y, fz: m.position.z, tx: s.x * sg(), ty: -C.DITCH_DROP + C.H_DISC / 2, tz: s.z * sg(), bx: s.x, bz: s.z, arc, ditch: true,
     done: () => { d.x = s.x; d.z = s.z; d.st = DITCH; d.out = true; snd.ditch(50, 0, panOf(s.x, s.z)); dustAt(s.x, s.z); } };
 }
 function flyOut(d, delay) {
@@ -1190,7 +1191,8 @@ function katzeZug(getroffen) {
 function katzeStell(k, laeuft) {                  // the cat as it is to be now; laeuft: seen from the board, not after a reload
   if (Array.isArray(k)) k = kzGut(k) ? { x: k[0], z: k[1], n: k[2], p: !!k[3], t: 0.6 } : null;
   const war = kz; if (war && k && war.n === k.n) k.p = k.p || war.p, k.t = war.t === undefined ? k.t : war.t;
-  setKz(k || null);
+  if (war && k && war !== k && war.n === k.n) k.l = war.l, k.s = war.s, k.m = war.m, k.g = war.g;
+  kzTat = null; setKz(k || null);
   if (!k) { if (war) { kzWeg = kzNr(); katzbild.geht(kzSteine()); } return false; }
   if (war && war.x === k.x && war.z === k.z) return false;
   if (!laeuft) { katzeSitzt(k.x, k.z); return false; }
@@ -1203,20 +1205,85 @@ function katzeWieDrueben(k) {                     // the other phone's shot is a
   const da = Array.isArray(k) && kzGut([k[0], k[1], 0, 0]);
   if (!da) { if (kz) { setKz(null); kzWeg = kzNr(); katzbild.geht(kzSteine()); } return; }
   if (kz && kz.x === k[0] && kz.z === k[1]) return;
-  setKz({ x: k[0], z: k[1], n: kzNr(), p: false }); katzeSitzt(k[0], k[1]);
+  const war = kz; kzTat = null; setKz({ ...(war || { n: kzNr(), p: false }), x: k[0], z: k[1] }); if (war) katzbild.bleib(k[0] * sg(), k[1] * sg(), kz.n); else katzeSitzt(k[0], k[1]);
 }
 function streichle(vonDrueben) {
   if (!kz || kz.p || replay || (G.phase === 'moving' && !vonDrueben)) return;
-  kz.p = true; kz.t = 3.4; katzbild.genuss(); laut(snd, 'schnurrt', panOf(kz.x, kz.z)); buzz([10, 60, 10, 60, 10]);
+  kz.p = true; kz.t = 3.4; kzTat = null; katzbild.genuss(); laut(snd, 'schnurrt', panOf(kz.x, kz.z)); buzz([10, 60, 10, 60, 10]);
   const { x, z } = kz; regung = performance.now(); addLabel('🤚', 'streichelt', x, 15.5, z, 2.4);
   for (let i = 0; i < 5; i++) after(0.4 + i * 0.5, () => addLabel('❤️', 'herz', x + (i % 2 ? 3.4 : -3.4), 12 + i % 3, z, 1.2));
-  if (!vonDrueben && M && M.mode === 'online') net.set({ str: M.id + '.' + kz.n }, true);
+  if (!vonDrueben && M && M.mode === 'online') net.set({ str: kzTag() }, true);
 }
-function katzeHoert(pr) { if (kz && !kz.p && M && pr.str === M.id + '.' + kz.n) streichle(true); }
+const kzTag = () => M.id + '.' + kz.n + (kz.g ? '.' + kz.g : '');      // which visit is meant; g: it came while someone was thinking, as the g-th thing it did there
+function katzeHoert(pr) { if (kz && !kz.p && M && pr.str === kzTag()) streichle(true); }
+/* While someone is thinking. The longer they do not flick, the likelier it comes (DENKT in katze.js); left alone for long, it plays with the
+   discs: it goes to one (zu), then pushes it along or off the board (schlag). That changes the board between two shots, so on two phones the
+   one whose turn it is decides and tells the other: M.kg counts what it has done since the last shot (M.kgv), the state carries that number,
+   the whole board and kt, what it was doing. The other phone takes over any newer number before it looks at a shot. While a finger flicks, it waits.
+   If the shot comes first, it stays where it is just then (katzeHalt), and the disc it was after stays, too. */
+let kzTat = null, kzDenk = { d: null, t: 0, soll: Infinity }, kzWarnt = 2;
+const kgNr = () => (M && M.kgv === M.v ? M.kg : 0);
+const denkt = () => mineDisc() && !T && !G.aimDisc.anim && !replay && ptr.mode !== 'stroke' && (!M || M.mode !== 'online' || !!net.opp) && !document.querySelector('.ov.open') && $('sensPanel').hidden;
+function katzeSagt(kt) {                         // it has done something: count it, tell the other phone, keep it for a reload
+  if (!M) return; M.kg = kgNr() + 1; M.kgv = M.v; M.kt = kt; if (kt.a === 'kommt') kz.g = M.kg;
+  if (M.mode === 'online') net.stand(); else lokal.merke(); scoreHud();
+}
+function katzeDenkt(dt) {
+  const d = G.aimDisc, neu = d !== kzDenk.d;
+  if (neu) kzDenk = { d, t: 0, soll: d ? denkpause(haeufig(), rand) : Infinity, st: haeufig() };
+  if (!d || !denkt()) return;
+  if (kzDenk.st !== haeufig()) kzDenk = { d, t: 0, soll: denkpause(haeufig(), rand), st: haeufig() };
+  if (!kz) {
+    if (katzbild.art() !== 'weg' || (kzDenk.t += dt) < kzDenk.soll) return;
+    const p = katzenPlatz(K, world.discs, rand); kzDenk.t = 0; kzDenk.soll = denkpause(haeufig(), rand) * 1.4; if (!p) return;
+    katzeStell({ ...p, n: kzNr(), p: false }, true); katzeSagt({ a: 'kommt' }); return;
+  }
+  if (kz.p) return;
+  if (kzTat) {
+    if ((kzTat.t -= dt) > 0) return; const q = kzTat; kzTat = null; kz.l = 0; kz.s = NOCH + rand() * 6;
+    if (q.d.st !== BOARD || q.d.x !== q.von[0] || q.d.z !== q.von[1] || !bahnFrei(K, q.d, q.nx, q.nz, world.discs)) { katzbild.bleib(kz.x * sg(), kz.z * sg(), kz.n); return; }      // something is in the way now
+    kz.m = (kz.m || 0) + 1; katzbild.schlag(q.raus); steinRutscht(q.d, q.nx, q.nz, q.raus); katzeSagt({ a: 'schlag', u: q.d.uid, x: q.nx, z: q.nz, raus: q.raus }); return;
+  }
+  if ((kz.m || 0) >= MAL || (kz.l || 0) < (kz.s || ERST) || !['sitzt', 'weg'].includes(katzbild.art())) return;
+  const q = katzenSpiel(K, kz, world.discs, d, d.owner, (kz.m || 0) > 0 && rand() < 0.6, rand); if (!q) { kz.l -= 4; return; }
+  kzTat = { ...q, von: [q.d.x, q.d.z], t: 0 }; katzeZu(q.x, q.z, q.d); kzTat.t = kzDauer + 0.9; katzeSagt({ a: 'zu', u: q.d.uid });
+}
+function katzeZu(x, z, d) {
+  kz.x = x; kz.z = z; setKz(kz); kzDauer = katzbild.zu(x * sg(), z * sg(), { x: d.x * sg(), z: d.z * sg() }); regung = performance.now();
+  if (kzWarnt-- > 0) toast('Der Katze ist langweilig, sie spielt mit den Steinen. Streicheln hilft.', 3.6);
+}
+/* A disc pushed by the paw. The board counts it as moved (or gone) at once, the picture follows. */
+function steinRutscht(d, x, z, raus) {
+  const m = meshes.get(d.id), w = Math.hypot(x - d.x, z - d.z); if (d.anim) d.anim.done(); d.x = r4(x); d.z = r4(z); d.vx = d.vz = d.w = 0; if (raus) d.st = GONE; regung = performance.now();
+  snd.play('place', { gain: raus ? 0.5 : 0.3, rate: raus ? 1.25 : 1, at: 0.08, pan: panOf(x, z) });
+  if (!m) return; d.anim = { t: -0.08, dur: raus ? 0.16 + w / 90 : 0.3 + w / 25, fx: m.position.x, fy: C.H_DISC / 2, fz: m.position.z, tx: d.x * sg(), ty: C.H_DISC / 2, tz: d.z * sg(), arc: 0, aus: !raus, done() { if (raus) toDitch(d, 1); } };
+  if (raus) pop('Raus', 'sad', x, z);
+}
+function katzeHalt(d) {                          // the shot goes now: where it is just then, or, if that is no place to be, where it was going
+  kzTat = null; if (!kz) return; const art = katzbild.art(); if (art !== 'kommt' && art !== 'spielt') return;
+  const w = katzbild.wo(), x = w && Math.round(w.x * sg() * 100) / 100, z = w && Math.round(w.z * sg() * 100) / 100, da = w && sitzFrei(K, x, z, world.discs);
+  if (!da && art === 'kommt') { setKz(null); kzWeg = kzNr(); katzbild.geht(kzSteine()); return; }
+  if (da) { kz.x = x; kz.z = z; } if (!kz.p) katzbild.bleib(kz.x * sg(), kz.z * sg(), kz.n); void d;
+}
+/* What the other phone's cat has done since. Only while the other one thinks and nothing rolls. */
+function katzeDrueben(st) {
+  if (!M || !st || st.id !== M.id || st.v !== M.v || M.phase !== 'play' || M.turn === seat || world.shot || !((st.kg || 0) > kgNr())) return;
+  const kt = st.kt || {}, war = kz, d = kt.u && byUid(kt.u), neu = kzGut(st.kz) ? st.kz : null; M.kg = st.kg; M.kgv = st.v; M.kt = st.kt || null;
+  if (war && neu && war.n === neu[2] && (war.g || 0) === (st.kzg || 0)) {
+    if (war.x !== neu[0] || war.z !== neu[1]) { if (kt.a === 'zu' && d && !war.p) katzeZu(neu[0], neu[1], d); else { kz.x = neu[0]; kz.z = neu[1]; setKz(kz); katzbild.bleib(kz.x * sg(), kz.z * sg(), kz.n); } }
+    kz.l = 0; if (neu[3] && !kz.p) streichle(true);
+  } else if (!(war === null && neu && kzWeg === M.v && kt.a !== 'kommt')) { katzeStell(null); katzeStell(neu, true); if (kz) kz.g = st.kzg || 0; }      // else: it has already left here
+  if (kt.a === 'schlag' && kz && !kz.p) { kz.m = (kz.m || 0) + 1; katzbild.schlag(kt.raus === true); }
+  const da = new Map(st.discs.map((q) => [q[0], q]));
+  for (const q of world.discs.slice()) { if (q.st !== BOARD || q === G.aimDisc || !q.uid) continue; const s = da.get(q.uid); if (!s) { const r = Math.hypot(q.x, q.z) || 1, h = kt.a === 'schlag' && kt.u === q.uid && kt.raus === true && Number.isFinite(kt.x + kt.z) && Math.hypot(kt.x, kt.z) < C.R_SURF + 1; steinRutscht(q, h ? kt.x : q.x / r * (C.R_SURF + 0.4), h ? kt.z : q.z / r * (C.R_SURF + 0.4), true); } else if (s[2] !== q.x || s[3] !== q.z) steinRutscht(q, s[2], s[3], false); }
+  scoreHud(); net.stand();
+}
 function katzeTakt(dt) {
   const d = G.aimDisc, b = $('btnKatze'), an = !!kz && !kz.p && !replay && !tisch && (!M || M.phase === 'play');
   if (b.hidden === an) b.hidden = !an;
   if (haeufig() > 0 || kz) katzbild.lade();
+  if (kz && !kz.p && G.phase === 'aim' && !replay) kz.l = (kz.l || 0) + dt;
+  katzeDenkt(dt);
   if (kz && !kz.p && haeufig() === 0 && (!M || M.mode !== 'online' || net.opp)) { kz.p = true; kz.t = 0; }      // switched off while it sits there
   if (kz && kz.p && G.phase !== 'moving' && !replay && (kz.t -= dt) <= 0) { setKz(null); kzWeg = kzNr(); katzbild.geht(kzSteine()); }
   if (katzbild.art() === 'weg') return;
@@ -1238,7 +1305,7 @@ function setKatzeOft(n) { settings.katze = n; if (n) settings.katzeVor = n; save
 function wipeBoard() {
   endReplay(); lastShot = null; rpOut = rpIn = null;          // a cleared board has no last shot
   for (const d of world.discs) removeMesh(d);
-  timers.length = 0; kz = null; kzWeg = -9; katzbild.weg();
+  timers.length = 0; kz = kzTat = null; kzWeg = -9; katzbild.weg();
   world = K.makeWorld(); G.aimDisc = null; G.phase = 'wait';
   ptr.id = null; ptr.mode = null;
   snd.slide(0);
@@ -1353,7 +1420,7 @@ function conclude(sum, st) {
   M.left[sum.s] = Math.max(0, M.left[sum.s] - 1); M.turn = 1 - sum.s; M.sum = sum; M.v++;
   if (M.left[0] + M.left[1] === 0) finishRound();
   if (st) Object.assign(M, { v: st.v, round: st.round, starter: st.starter, turn: st.turn, left: st.left.slice(), tw: st.tw.slice(), pts: st.pts.slice(), phase: st.phase, res: st.res }, modusOf(st));
-  if (st && st.kz !== undefined) { if (katzeStell(st.kz, true)) delay = Math.max(delay, kzDauer); } else if (katzeZug(sum.k)) delay = Math.max(delay, kzDauer);
+  if (st && st.kz !== undefined) { if (katzeStell(st.kz, true)) delay = Math.max(delay, kzDauer); if (kz) kz.g = st.kzg || 0; } else if (katzeZug(sum.k)) delay = Math.max(delay, kzDauer);
   if (M.mode === 'online') net.publish(); else lokal.merke();
   scoreHud();
   if (M.phase === 'play') after(delay, beginTurn); else after(delay + 0.5, showRound);
@@ -1592,10 +1659,11 @@ const ki = {
 const SAVE = 'crokinole.match.v1';
 function packState() {
   return { id: M.id, v: M.v, t: Date.now(), seats: M.seats, round: M.round, first: M.first, starter: M.starter, turn: M.turn, left: M.left, tw: M.tw, pts: M.pts, phase: M.phase,
-    modus: M.modus, nr: M.nr, games: M.games, phys: M.phys, sum: M.sum, res: M.res, won: M.won, steine: M.steine, set: M.steine[0] >> 1, kz: kz ? [kz.x, kz.z, kz.n, kz.p ? 1 : 0] : null, kw: M.kw, kf: M.kf, discs: world.discs.filter((d) => d.st === BOARD && d !== G.aimDisc && d.uid).map((d) => [d.uid, d.owner, d.x, d.z]) };
+    modus: M.modus, nr: M.nr, games: M.games, phys: M.phys, sum: M.sum, res: M.res, won: M.won, steine: M.steine, set: M.steine[0] >> 1, kz: kz ? [kz.x, kz.z, kz.n, kz.p ? 1 : 0] : null, kzg: kz && kz.g || 0, kg: kgNr(), kt: kgNr() ? M.kt : null, kw: M.kw, kf: M.kf, discs: world.discs.filter((d) => d.st === BOARD && d !== G.aimDisc && d.uid).map((d) => [d.uid, d.owner, d.x, d.z]) };
 }
 const modusOf = (s) => ({ modus: s.modus || 'spiel', nr: s.nr || s.round, games: s.games ? s.games.slice() : [0, 0] });      // a page from before there were modes sends none of these
 const uids = (a) => Array.isArray(a) && a.length <= 2 * DISCS && a.every((u) => int(u, 1, 999));
+const neuer = (a, b) => a.v > b.v || (a.v === b.v && (a.kg || 0) > (b.kg || 0));      // the later of two states of one match
 function validState(s) {                      // what another phone sends is checked before it is believed
   if (!s || typeof s !== 'object' || typeof s.id !== 'string' || s.id.length > 16 || !int(s.v, 0, 1e6) || !Number.isFinite(s.t)) return false;
   if (!Array.isArray(s.seats) || s.seats.length !== 2 || !s.seats.every((c) => typeof c === 'string' && c.length <= 24)) return false;
@@ -1609,6 +1677,7 @@ function validState(s) {                      // what another phone sends is che
   if (s.phase !== 'play' && s.res === null) return false;
   if ((s.set !== undefined && !int(s.set, 0, 4)) || (s.steine !== undefined && !pair(s.steine, 0, STEINE.length - 1))) return false;
   if (s.kz !== undefined && s.kz !== null && !kzGut(s.kz)) return false;
+  if ((s.kg !== undefined && !int(s.kg, 0, 1e4)) || (s.kzg !== undefined && !int(s.kzg, 0, 1e4)) || (s.kt && (typeof s.kt !== 'object' || (s.kt.u !== undefined && !int(s.kt.u, 1, 999))))) return false;
   if ((s.kw !== undefined && !int(s.kw, 0, 1)) || (s.kf !== undefined && !int(s.kf, 0, 4))) return false;
   if (s.won !== undefined && !(Array.isArray(s.won) && s.won.length <= 60 && s.won.every((v) => int(v, 0, 2)))) return false;
   return true;
@@ -1625,7 +1694,7 @@ const lokal = {
     newMatch('local', { id: st.id, v: st.v, round: st.round, first: st.first, starter: st.starter, turn: st.turn, left: st.left, tw: st.tw, pts: st.pts, phase: st.phase, res: st.res, phys: st.phys, won: Array.isArray(st.won) ? st.won : [], steine: steineVon(st), ...modusOf(st), ...(st.tisch === true ? { tisch: true, geteilt: st.geteilt === true } : kiGibt(st.ki) ? { ki: st.ki } : null) });
     seat = M.ki ? 0 : M.turn; enterMatch();
     for (const [u, o, x, z] of st.discs) { const d = K.addDisc(world, o, x, z); d.uid = u; addMesh(d); }
-    katzeStell(st.kz); lokal.merke(); scoreHud();
+    katzeStell(st.kz); if (kz) kz.g = st.kzg || 0; lokal.merke(); scoreHud();
     if (M.phase === 'play') after(0.3, beginTurn); else showRound();
   }
 };
@@ -1640,7 +1709,7 @@ function loadState(st) {
   seat = Math.max(0, M.seats.indexOf(net.cid));
   for (const [u, o, x, z] of st.discs) { const d = K.addDisc(world, o, x, z); d.uid = u; addMesh(d); }
   net.pending = null;
-  enterMatch(); katzeStell(st.kz);
+  enterMatch(); katzeStell(st.kz); if (kz) kz.g = st.kzg || 0; M.kg = st.kg || 0; M.kgv = M.v; M.kt = st.kt || null;
   net.publish();
   if (M.phase === 'play') after(0.3, beginTurn); else showRound();
 }
@@ -1756,6 +1825,7 @@ const net = {
     this.set({ st, aim: 0 }, true);           // the last disc's place is over: the next one starts in the middle over there too
     try { matchStore().setItem(SAVE, JSON.stringify(st)); } catch (e) { /* no storage */ }
   },
+  stand() { const st = packState(); this.set({ st }, true); try { matchStore().setItem(SAVE, JSON.stringify(st)); } catch (e) { /* no storage */ } },      // as publish(), but in the middle of a turn: the disc about to be shot stays where it is
   folgt() { const l = this.leitung(); return l && l.direkt ? 30 : 16; },      // how closely the disc over there follows: the more often news comes, the closer
   sendShot(d) { this.hol = null; this.set({ hol: null, rp: null, shot: { id: M.id, v: M.v, x: d.x, z: d.z, vx: d.vx, vz: d.vz, w: d.w, k: kz ? [kz.x, kz.z] : 0, t: Date.now() } }, true); },      // t: when, by this phone's clock
   /* Called whenever anything in the room changes, and a few times a second besides. */
@@ -1778,9 +1848,9 @@ const net = {
     const stOf = (p) => (validState(p.presence.st) ? p.presence.st : null);
     if (!M) {                                 // in the lobby
       let best = null;
-      for (const p of others) { const s = stOf(p); if (s && s.seats.includes(this.cid) && (!best || s.v > best.v)) best = s; }
+      for (const p of others) { const s = stOf(p); if (s && s.seats.includes(this.cid) && (!best || neuer(s, best))) best = s; }
       const mine = this.saved();
-      if (mine && ((best && best.id === mine.id && mine.v > best.v) || (!best && others.some((p) => p.presence.cid === mine.seats[1 - mine.seats.indexOf(this.cid)])))) best = mine;
+      if (mine && ((best && best.id === mine.id && neuer(mine, best)) || (!best && others.some((p) => p.presence.cid === mine.seats[1 - mine.seats.indexOf(this.cid)])))) best = mine;
       if (best) { loadState(best); toast('Verbunden. Deine Steine: ' + deineSteine(seat) + '. ' + modusSatz(), 4.5); return; }
       const here = new Set(others.map((p) => p.presence.cid));
       if (performance.now() - this.since > 2500) {          // a match with an empty chair: sit down in it
@@ -1821,6 +1891,7 @@ const net = {
       if (!this.holt && G.phase === 'aim' && G.aimDisc && G.aimDisc.owner !== seat && Math.abs(G.aimDisc.phi - this.oppAim) > 1e-4) { G.aimDisc.phiT = this.oppAim; regung = performance.now(); }      // tick() slides it there, so the hand on it moves like a hand
     }
     heardReplay(pr.rp); heardExtras(pr); katzeHoert(pr);
+    if (!this.holt) katzeDrueben(stOf(o));     // before the shot: it was made on the board as the cat left it
     this.checkShot();                         // before the finger: a shot also takes the finger away
     if (window.__sitz && G.phase === 'aim' && G.aimDisc && G.aimDisc.owner !== seat && !this.holt) { const an = pr.hol === M.id + '.' + M.v; if (an) regung = performance.now(); window.__sitz.holtVor(G.aimDisc, an); }
     if (this.holt) return;                    // the figure is drawing back for the shot: what came of it is read afterwards
@@ -2647,5 +2718,5 @@ window.__szene = { THREE, scene, cam, renderer, stube, nach, pace, ofen, TABLE_Y
   katze: { da: () => !!kz && !kz.p && !replay, streichle: () => streichle(), bild: () => katzbild }, K, Modi, ansage: { banner, toast, cue }, net, toScreen, resetView, nameOf, lokalName, seat: () => seat, hist: () => hist,
   kopf: () => headPose(cs.sx, cs.el, cs.fw, cs.fx, cs.fz, cs.px, cs.pz), heimKopf: () => headPose(SX0, EL_HOME, FW0, 0, 0),
   heim: (c) => { c.copy(cam, false); const p = headPose(SX0, EL_HOME, FW0, 0, 0); c.position.set(p[0], p[1], p[2]); c.lookAt(p[3], 0, p[4]); c.setViewOffset(view.W, view.H, 0, -view.shift, view.W, view.H); c.updateMatrixWorld(true); } };      // for the figure opposite
-if (TEST) window.__crok = { TI, G, K, C, cs, view, settings, tick, render, toScreen, toBoard, discPx, ptr, setMode, world: () => world, launch, placeCamera, flickVector, snd, DISC_MAX, net, M: () => M, seat: () => seat, packState, validState, startLocal, startKi, ki, startSolo, nextRound, startTutorial, T: () => T, addMesh, scoreHud, panBy, replay: () => replay, lastShot: () => lastShot, askReplay, kz: () => kz, katzeStell, streichle, katzbild, haeufig, strikeSpeed, pxPerCm, PX_PER_CM, hist: () => hist, showHist, finishRound, showRound };
+if (TEST) window.__crok = { TI, G, K, C, cs, view, settings, tick, render, toScreen, toBoard, discPx, ptr, setMode, world: () => world, launch, placeCamera, flickVector, snd, DISC_MAX, net, M: () => M, seat: () => seat, packState, validState, startLocal, startKi, ki, startSolo, nextRound, startTutorial, T: () => T, addMesh, scoreHud, panBy, replay: () => replay, lastShot: () => lastShot, askReplay, kz: () => kz, katzeStell, streichle, katzbild, haeufig, kzTat: () => kzTat, kzDenk: () => kzDenk, denkt, steinRutscht, strikeSpeed, pxPerCm, PX_PER_CM, hist: () => hist, showHist, finishRound, showRound };
 click('btnSens', () => { $('sensPanel').hidden = !$('sensPanel').hidden; });

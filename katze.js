@@ -23,6 +23,36 @@ export function zug(K, kz, n, weg, stufe, steine, rnd) {
   const p = platz(K, steine, rnd); return p && { ...p, n, p: false };
 }
 
+/* ---------- langes Überlegen und Langeweile ----------
+   DENKT: Wer am Zug ist und nicht schnipst, bekommt mit dieser Wahrscheinlichkeit (p) Besuch, und zwar nach so vielen Sekunden (von, bis).
+   Sitzt sie unbeachtet da, spielt sie nach ERST Sekunden mit einem Stein, dann alle NOCH bis NOCH + 6, höchstens MAL Mal je Besuch. */
+export const DENKT = [{ p: 0 }, { p: 0.6, von: 30, bis: 45 }, { p: 0.9, von: 18, bis: 30 }, { p: 0.95, von: 14, bis: 22 }, { p: 1, von: 9, bis: 15 }], ERST = 14, NOCH = 8, MAL = 5;
+export const denkpause = (stufe, rnd) => { const d = DENKT[stufe]; return d && rnd() < d.p ? d.von + rnd() * (d.bis - d.von) : Infinity; };
+const strecke = (ax, az, bx, bz, x, z) => { const dx = bx - ax, dz = bz - az, k = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - ax - k * dx, z - az - k * dz); };
+/* Ob ein Stein von (d.x, d.z) gerade nach (x, z) rutschen kann, ohne etwas zu berühren oder über das Loch zu kommen */
+export function bahnFrei(K, d, x, z, steine) {
+  const C = K.C, R = C.R_DISC;
+  return steine.every((q) => q === d || q.st !== K.BOARD || strecke(d.x, d.z, x, z, q.x, q.z) > 2 * R + 0.1) && K.PEGS.every((q) => strecke(d.x, d.z, x, z, q.x, q.z) > R + C.R_PEG + 0.1) && strecke(d.x, d.z, x, z, 0, 0) > C.R_HOLE + 0.3;
+}
+export const sitzFrei = (K, x, z, steine) => Math.hypot(x, z) < 20 && steine.every((q) => q.st !== K.BOARD || Math.hypot(q.x - x, q.z - z) > K.C.R_KATZE + K.C.R_DISC + 0.1) && K.PEGS.every((q) => Math.hypot(q.x - x, q.z - z) > K.C.R_KATZE + K.C.R_PEG + 0.1);
+/* Womit spielt sie? Sie setzt sich hinter einen Stein und schiebt ihn ein Stück (raus: false) oder vom Brett (raus: true). Am liebsten nimmt sie Steine der
+   Person, die gerade so lange überlegt (wer), und nur die fliegen raus: Sonst könnte man absichtlich warten, bis die Steine des Gegners weg sind.
+   Ergebnis: { d, x, z (ihr Platz), nx, nz (wohin der Stein kommt), raus } oder null. */
+export function spiel(K, kz, steine, tabu, wer, darfRaus, rnd) {
+  const C = K.C, ab = C.R_KATZE + C.R_DISC + 0.35, r2 = (v) => Math.round(v * 100) / 100; let best = null, gut = -1e9;
+  for (const d of steine) {
+    if (d.st !== K.BOARD || d === tabu) continue; const r = Math.hypot(d.x, d.z);
+    for (let i = 0; i < 24; i++) {
+      const raus = darfRaus && d.owner === wer && r > 4 && i < 12, a = raus ? Math.atan2(d.z, d.x) + (rnd() - 0.5) * 1.1 : rnd() * 6.283185, ux = Math.cos(a), uz = Math.sin(a), b = d.x * ux + d.z * uz;
+      const w = raus ? -b + Math.sqrt(Math.max(0, b * b - r * r + (C.R_SURF + 0.4) * (C.R_SURF + 0.4))) : 2.5 + rnd() * 5, nx = r2(d.x + ux * w), nz = r2(d.z + uz * w), x = r2(d.x - ux * ab), z = r2(d.z - uz * ab);
+      if ((!raus && Math.hypot(nx, nz) > C.R_LINE - 2 * C.R_DISC - 0.2) || !sitzFrei(K, x, z, steine) || !bahnFrei(K, d, nx, nz, steine)) continue;
+      let weg = 5; for (const q of steine) if (q.st === K.BOARD) weg = Math.min(weg, strecke(kz.x, kz.z, x, z, q.x, q.z)); for (const q of K.PEGS) weg = Math.min(weg, strecke(kz.x, kz.z, x, z, q.x, q.z));
+      const wert = (d.owner === wer ? 4 : 0) + (raus ? 3 : 0) + weg - 0.08 * Math.hypot(x - kz.x, z - kz.z) + rnd() * 3; if (wert > gut) { gut = wert; best = { d, x, z, nx, nz, raus }; }
+    }
+  }
+  return best;
+}
+
 /* ---------- Laute ---------- */
 export function laut(snd, art, pan = 0) {
   const ctx = snd.ctx; if (!ctx || !snd.out || ctx.state !== 'running') return;
@@ -55,6 +85,7 @@ export function katzenbild(THREE, scene, schattenGeo, schattenMat, regt, ton) {
     sitz(x, z, n) { if (f) f.sitz(x, z, dreh, n); else { wunsch = () => f.sitz(x, z, dreh, n); lade(); } },
     kommt(x, z, steine, n) { if (f) return f.kommt(x, z, dreh, steine, n); wunsch = () => f.sitz(x, z, dreh, n); lade(); return 1.3; },      // kommt das Netz zu spät, sitzt sie eben schon da
     genuss() { if (f) f.genuss(); }, geht(steine) { wunsch = null; if (f) f.geht(steine); }, flieht(x, z) { wunsch = null; if (f) f.flieht(x, z); }, weg() { wunsch = null; if (f) f.weg(); }, knall(x, z, v) { if (f) f.knall(x, z, v); },
+    zu(x, z, stein) { return f ? f.zu(x, z, stein) : 1; }, schlag(raus) { if (f) f.schlag(raus); }, wo: () => (f ? f.wo() : null), bleib(x, z, n) { if (f && f.art() !== 'weg') f.bleib(x, z); else this.sitz(x, z, n); },
     takt(dt, ziel, frei) { if (f) f.takt(dt, ziel, dreh, frei); }
   };
 }

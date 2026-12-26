@@ -79,7 +79,7 @@ Nachrichten), `serve.js`, `browser2.js`.
 | `run26` | Auge (alles ausblenden), Tippen neben Karten schließt |
 | `robust` | Neuladen mitten in der Partie, verlorener Grafikspeicher, Fehler im Bildtakt, kaputte Einstellungen, tote Leitung, sparsame Schatten |
 | `gleich` | Gleichlauf zweier Handys in Echtzeit: Rückstand bei Verschieben, Schuss und Endlage, mit Verzögerung, Verlust, Abriss, langsamem Gerät, älterem Stand (Umgebungsvariablen im Kopf der Datei) |
-| `katze` | Katze auf dem Brett: Häufigkeit, Abprallen und Wertung, Streicheln, Regler, zwei Geräte (`regeln`, `geraet` oder `netz` als Angabe für einen Teil) |
+| `katze` | Katze auf dem Brett: Häufigkeit, Abprallen und Wertung, Streicheln, Regler, langes Überlegen, Spiel mit den Steinen, zwei Geräte (`regeln`, `geraet` oder `netz` als Angabe für einen Teil) |
 | `runde` | Rundenende: Zwei Geräte gehen erst weiter, wenn beide bestätigt haben; Neuladen, Verbindung weg, Revanche, älterer Stand (`ALT`) |
 | `engines` | Chrome und Safari rechnen denselben Schuss Ziffer für Ziffer gleich (braucht `jsc`) |
 | `run31` | installierte App im Vollbild, Ränder für Kamera und Gestenleiste |

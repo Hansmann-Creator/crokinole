@@ -1,7 +1,8 @@
 /* Was die Brettkatze tut: herspringen, gehen, sich setzen, sich putzen, lauern, dösen, sich kraulen lassen, erschrecken.
    Jede Beschäftigung in TUN ist eine Funktion der Zeit, die eine Haltung (Schlüssel wie STAND in katzenkoerper.js) verändert; alles dazwischen gleiten
    die Werte von selbst ineinander. Die Reihenfolge kommt aus einem Zufall, der am Platz hängt: Zwei Geräte zeigen dieselbe Katze.
-   Auf die Steine hat nichts davon Einfluss: Für sie zählt nur der Platz (world.katze in physics.js). Rollt einer, setzt sie sich auf und schaut zu. */
+   Auf die Steine hat nichts davon Einfluss: Für sie zählt nur der Platz (world.katze in physics.js). Rollt einer, setzt sie sich auf und schaut zu.
+   Spielt sie mit einem Stein, sagt game.js, mit welchem und wann (zu, schlag); hier steht nur, wie das aussieht. */
 import { koerper, STAND, GROSS } from './katzenkoerper.js';
 
 const PI = Math.PI, sin = Math.sin, cos = Math.cos, eng = (v, a, b) => Math.min(b, Math.max(a, v)), weich = (k) => { k = eng(k, 0, 1); return k * k * (3 - 2 * k); }, kurz = (a) => a - Math.round(a / (2 * PI)) * 2 * PI;
@@ -72,7 +73,18 @@ export const TUN = {
   waelzt: { h: 'seite', d: 5.4, w: 1.4, weit: 8, tu(u, z, s, e) {      // auf den Rücken, Pfoten in die Luft, hin und her
     const k = zw(u, 0.7, 4.6, 0.5), q = sin(u * 3.4); z.roll = s * (1.3 + (1.55 + 0.28 * q) * k); z.hy = 1.95 + 0.25 * k; z.nick = -0.34 * k; z.seit = 0.28 * q * k; z.dreh *= 1 - k; z.kw = 0.3 * q * k; z.kr = s * (0.1 + (2.35 - 0.3 * q) * k); z.kn = -0.25 * k; z.vlz = 4 - 0.4 * k; z.vrz = 4 - 0.4 * k; z.vly = 1.3 + 0.9 * k + 0.7 * sin(u * 6.1) * k; z.vry = 1.3 + 0.9 * k - 0.7 * sin(u * 6.1) * k; z.vln = z.vrn = 0.9 * k; z.hly = 1.4 + 0.6 * sin(u * 4.4) * k; z.hry = 1.4 - 0.6 * sin(u * 4.4) * k; z.hln = z.hrn = 0.5 * k; z.lid = 0.55 + 0.3 * q; z.maul = 0.15 * k; z.tw = 1; e.flink = 9; e.schaut = 0; e.klingt = 0.6 * k;
   } },
-  schmust: { h: 'steht', d: 3.4, w: 1.4, tu(u, z, s, e) { const k = zw(u, 0.2, 3.2, 0.4), q = sin(u * 3.7); z.hz += 0.5 * k; z.kw = 0.5 * q * k; z.kr = -0.5 * q * k; z.kn = 0.12 * k; z.hp = -0.1; z.vor = 0.4 * k; z.seit = 0.14 * q * k; z.lid = 0.85 * k; z.lu = 0.4 * k; z.tb = 1.45; z.tk = 0.05; z.tz = 0.9; z.od = 0.12; e.schaut = 0; e.flink = 9; for (const p of [-1, 1]) pfote(z, 'v', p, 1.4, 0.7 * Math.max(0, p * q), 2.7, 0, k); } }
+  schmust: { h: 'steht', d: 3.4, w: 1.4, tu(u, z, s, e) { const k = zw(u, 0.2, 3.2, 0.4), q = sin(u * 3.7); z.hz += 0.5 * k; z.kw = 0.5 * q * k; z.kr = -0.5 * q * k; z.kn = 0.12 * k; z.hp = -0.1; z.vor = 0.4 * k; z.seit = 0.14 * q * k; z.lid = 0.85 * k; z.lu = 0.4 * k; z.tb = 1.45; z.tk = 0.05; z.tz = 0.9; z.od = 0.12; e.schaut = 0; e.flink = 9; for (const p of [-1, 1]) pfote(z, 'v', p, 1.4, 0.7 * Math.max(0, p * q), 2.7, 0, k); } },
+  /* mit einem Stein (ohne w: nie von selbst). e.stein: Richtung zum Stein, von da, wohin sie sich setzt; e.weg: von ihr aus zur Person */
+  zielt: { h: 'lauert', d: 30, tu(u, z, s, e) {      // geduckt davor, die Pfote prüft ihn an, der Hintern wackelt
+    const q = Math.max(0, sin(u * 6.5)), k = weich(u / 0.3), w = 0.3 + 0.7 * weich((u - 0.5) / 0.6); e.gier = e.stein; pfote(z, 'v', s, 0.45, 2.6 - 1.5 * q, 4.0 + 0.5 * q, -0.2 + 0.4 * q, k); z.hx = 0.34 * sin(u * 15) * w; z.hg = 0.09 * sin(u * 15) * w; z.kn = 0.34; z.kr = s * 0.16 * sin(u * 2.1); z.ol = z.or = -0.1; z.tz = 1.2; e.flink = 22; e.schaut = 0;
+  } },
+  schiebt: { h: 'lauert', d: 2.6, tu(u, z, s, e) {      // Pfote drauf und wegschieben, dann der unschuldige Blick
+    const k = zw(u, -0.2, 0.75, 0.2), p = weich(u / 0.4), n = weich((u - 0.8) / 0.3); e.gier = e.stein; pfote(z, 'v', s, 0.35, 1.5, 4.2 + 2.6 * p, 0.35, k); z.hz += 0.8 * p * (1 - n); z.nick += 0.08 * p; z.kn = 0.36 * (1 - n) - 0.1 * n; z.kw = eng(e.weg, -1.3, 1.3) * n; z.kr = s * 0.3 * n; z.lid = 0.3 * n; e.flink = u < 0.8 ? 30 : 11; e.schaut = 0;
+  } },
+  kickt: { h: 'lauert', d: 3.4, tu(u, z, s, e) {      // ein Hieb mit Schwung, hinterherschauen, zufrieden die Pfote lecken
+    const p = weich(u / 0.16), k = zw(u, -0.2, 0.5, 0.16), n = weich((u - 0.6) / 0.4), l = zw(u, 1.7, 3.3, 0.3); e.gier = e.stein; pfote(z, 'v', s, 1.7 - 2.6 * p, 1.4 + 1.2 * sin(PI * p), 4.4 + 2.2 * p, 0.6, k); z.seit -= s * 0.22 * p * (1 - n); z.roll += s * 0.12 * p * (1 - n); z.hz += 0.9 * p * (1 - n); z.pup = 1; z.maul = 0.3 * k;
+    if (u > 0.6) { HALT.sitzt(z); z.kn = 0.3 * (1 - l); z.hp = 0; } pfote(z, 'v', s, 0.5, 6.2, 6.1, -0.9, l); if (l > 0) { z.kn += 0.32 * l; z.kr = s * 0.1 * l; z.lid = 0.6 * l; lecken(z, u, l); } e.flink = u < 0.6 ? 34 : 13; e.schaut = 0;
+  } }
 };
 /* gestreichelt: eine davon, danach geht sie */
 const GENUSS = {
@@ -86,7 +98,7 @@ const Q = {};                                    // die gezeichnete Haltung: P s
 export function leben(THREE, daten, scene, schattenGeo, schattenMat, regt, ton) {
   const K = koerper(THREE, daten, schattenGeo, schattenMat), P = { ...STAND }, Z = { ...STAND }; HALT.sitzt(P); K.gruppe.visible = K.boden.visible = false; scene.add(K.gruppe, K.boden);
   const WEIT = 130, TIEF = -34, pos = { x: 0, z: 0 }; let art = 'weg', ort = { x: 0, z: 0 }, gier = 0, hoch = 0, zeit = 0, plan = [], u = 0, was = null, seite = 1, zuletzt = [], frei = 99, eile = 1, flink = 8, wartet = 0, ph = 0;
-  let rnd = Math.random, blinz = 2, sacc = { t: 0, w: 0, n: 0, hin: false }, zuck = [0, 0], glx = 0, glv = 0, unruhe = 0, vorX = 0, horch = null, gehoert = new Set(), wach = 0;
+  let rnd = Math.random, blinz = 2, sacc = { t: 0, w: 0, n: 0, hin: false }, zuck = [0, 0], glx = 0, glv = 0, unruhe = 0, vorX = 0, horch = null, gehoert = new Set(), wach = 0, stein = 0, dann = false;
   const saat = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const zeig = (an) => { K.gruppe.visible = K.boden.visible = an; regt(0); };
   const nimm = (name, liste = TUN) => { was = { name, ...liste[name] }; u = 0; seite = rnd() < 0.5 ? -1 : 1; gehoert.clear(); };
@@ -101,9 +113,10 @@ export function leben(THREE, daten, scene, schattenGeo, schattenMat, regt, ton) 
   function weg(x, z, steine) {
     let best = null, gut = 3.4; for (const s of rnd() < 0.5 ? [1, -1] : [-1, 1]) for (const w of [-0.25, 0.1, -0.6, 0.4, -0.95]) { const bx = x + s * cos(w) * 13.5, bz = z + sin(w) * 13.5; if (Math.hypot(bx, bz) > 27) continue; let m = 9; for (const d of steine) m = Math.min(m, abstand(bx, bz, x, z, d)); if (m > gut + 0.4) { gut = m; best = { x: bx, z: bz, s }; } } return best;
   }
+  const liebt = () => { plan = []; art = 'genuss'; wartet = 0; const L = Object.keys(GENUSS).filter((n) => !GENUSS[n].weit || frei >= GENUSS[n].weit); nimm(L[Math.floor(rnd() * L.length)], GENUSS); regt(0); };
   const fern = (s, z) => [s * WEIT, TIEF, z];
-  const los = (a, p) => { art = a; plan = p; if (p[0]) p[0].t = 0; was = null; u = 0; };
-  function fertig() { plan.shift(); if (plan[0]) { plan[0].t = 0; return; } if (art === 'kommt') { art = 'sitzt'; zuletzt = ['ruht']; nimm(rnd() < 0.7 ? 'miaut' : 'neigt'); wartet = 0.35; } else if (art === 'geht' || art === 'flieht') { art = 'weg'; zeig(false); } }
+  const los = (a, p) => { dann = false; art = a; plan = p; if (p[0]) p[0].t = 0; was = null; u = 0; };
+  function fertig() { plan.shift(); if (plan[0]) { plan[0].t = 0; return; } if (dann) { dann = false; art = 'sitzt'; liebt(); return; } if (art === 'spielt') { art = 'sitzt'; nimm('zielt'); return; } if (art === 'kommt') { art = 'sitzt'; zuletzt = ['ruht']; nimm(rnd() < 0.7 ? 'miaut' : 'neigt'); wartet = 0.35; } else if (art === 'geht' || art === 'flieht') { art = 'weg'; zeig(false); } }
 
   function schritt(p, dt) {                       // ein Stück Weg; setzt Z, pos, hoch, gier
     p.t += dt * eile;
@@ -132,9 +145,18 @@ export function leben(THREE, daten, scene, schattenGeo, schattenMat, regt, ton) 
       rnd = saat((x * 971 + z * 7919 + n * 131) | 0); ort = { x, z }; eile = 1; const w = weg(x, z, steine), s = w ? w.s : x >= 0 ? 1 : -1, ab = w || { x, z }; pos.x = s * WEIT; pos.z = ab.z - 10; hoch = TIEF; gier = -s * PI / 2; const a = sprung([ab.x, 0, ab.z], 0.78, 34, { ducken: 0 }); zeig(true);
       los('kommt', w ? [a, lauf(x, z, 19), { art: 'dreh', gier: dreh }] : [a, { art: 'dreh', gier: dreh }]); return w ? 2.2 : 1.35;
     },
-    genuss() { if (art === 'weg') return; plan = []; if (art !== 'sitzt') { pos.x = ort.x; pos.z = ort.z; hoch = 0; } art = 'genuss'; wartet = 0; const L = Object.keys(GENUSS).filter((n) => !GENUSS[n].weit || frei >= GENUSS[n].weit); nimm(L[Math.floor(rnd() * L.length)], GENUSS); regt(0); },
+    genuss() { if (art === 'weg') return; if (art === 'spielt' && plan[0]) { dann = true; return; } if (art !== 'sitzt') { pos.x = ort.x; pos.z = ort.z; hoch = 0; } liebt(); },      // unterwegs zu einem Stein: erst ankommen
+    /* Zu einem Stein gehen und sich davor ducken; gibt zurück, wie viele Sekunden das dauert. Danach wartet sie, bis schlag() kommt. */
+    zu(x, z, d) {
+      const w = Math.hypot(x - pos.x, z - pos.z), g = Math.atan2(d.x - x, d.z - z); ort = { x, z }; stein = g; eile = 1; hoch = 0; los('spielt', w > 1.5 ? [lauf(x, z, 13), { art: 'dreh', gier: g }] : [{ art: 'dreh', gier: g }]); regt(0); return w / 11 + 0.8;
+    },
+    schlag(raus) { if (art === 'spielt') { plan = []; art = 'sitzt'; } if (art !== 'sitzt') return; const s = was && was.name === 'zielt' ? seite : 0; wartet = 0; nimm(raus ? 'kickt' : 'schiebt'); if (s) seite = s; },
+    /* Wo sie eben ist, wenn sie auf dem Brett steht, sonst null; bleib: gleich hier sitzen bleiben, ohne Sprung im Bild */
+    wo: () => (art === 'weg' || art === 'geht' || art === 'flieht' || hoch > 0.5 || (plan[0] && plan[0].art === 'sprung') ? null : { x: pos.x, z: pos.z }),
+    bleib(x, z) { ort = { x, z }; dann = false; if (Math.hypot(pos.x - x, pos.z - z) > 14) { pos.x = x; pos.z = z; } if (art === 'genuss') return; hoch = 0; plan = []; art = 'sitzt'; wartet = 0; nimm('ruht'); },
     geht(steine = []) {
-      if (art === 'weg' || art === 'geht' || art === 'flieht') return; const w = weg(ort.x, ort.z, steine), s = w ? w.s : ort.x >= 0 ? 1 : -1, p = []; eile = 1; if (art === 'kommt') { pos.x = ort.x; pos.z = ort.z; hoch = 0; }
+      if (art === 'weg' || art === 'geht' || art === 'flieht') return; const w = weg(ort.x, ort.z, steine), s = w ? w.s : ort.x >= 0 ? 1 : -1, p = []; eile = 1; dann = false; const luft = art === 'kommt' && plan[0] && plan[0].art === 'sprung' ? plan[0] : null, lt = luft && luft.t;
+      if (art === 'kommt') { const l = luft ? luft.nach : [pos.x, 0, pos.z]; p.push(sprung(fern(l[0] >= 0 ? 1 : -1, l[2] - 14), 0.95, 32)); los('geht', luft ? [luft, ...p] : p); if (luft) luft.t = lt; return; }      // noch gar nicht da: gleich wieder kehrt
       if (rnd() < 0.3 && frei > 7.5) p.push({ art: 'tu', name: 'buckel', d: 1.5 }); if (w) p.push(lauf(w.x, w.z, 17, { ohne: true })); const e = w || ort; p.push(sprung(fern(s, e.z - 14), 0.95, 32)); los('geht', p);
     },
     flieht(x = 0, z = 0) {                       // senkrecht hoch vor Schreck, dann nichts wie weg, vom Stein fort
@@ -146,11 +168,11 @@ export function leben(THREE, daten, scene, schattenGeo, schattenMat, regt, ton) 
     knall(x, z, v) { if (art !== 'sitzt') return; horch = { x, z, t: 0.7 }; if (v > 120 && Math.hypot(x - pos.x, z - pos.z) < 16) { P.platt -= 0.05; P.lid = 0.8; } },
     /* ziel: { x, z, v } der Stein, auf den sie schaut; steht: Abstand zum nächsten liegenden Stein; dreh: wohin sie sich setzt */
     takt(dt, ziel, dreh, platzda) {
-      if (art === 'weg') return; dt = Math.min(dt, 0.1); zeit += dt; frei = platzda; const rollt = !!ziel && ziel.v > 0; steh(); flink = 8; let e = { gier: 0, y: 0, flink: 0, schaut: 1, klingt: 0, ton: einmal };
+      if (art === 'weg') return; dt = Math.min(dt, 0.1); zeit += dt; frei = platzda; const rollt = !!ziel && ziel.v > 0; steh(); flink = 8; let e = { gier: 0, y: 0, flink: 0, schaut: 1, klingt: 0, ton: einmal, stein: kurz(stein - dreh) || 1e-6, weg: kurz(dreh - gier) };
       if (plan[0]) { eile = rollt ? Math.min(3, eile + dt * 12) : 1; schritt(plan[0], dt); if (art === 'weg') return; e.schaut = art === 'kommt' ? 0.4 : 0; if (plan[0] && plan[0].art !== 'sprung') hoch = Math.max(0, hoch - dt * 30); e.klingt = plan[0] ? 1 : 0.5; }
       else {
         pos.x += (ort.x - pos.x) * Math.min(1, dt * 8); pos.z += (ort.z - pos.z) * Math.min(1, dt * 8); hoch = 0;
-        if (rollt && art === 'sitzt') { if (!wach) { wach = 1; if (was.h !== 'sitzt' || was.w) nimm('ruht'); } HALT.sitzt(Z); u = 0; const n = Math.hypot(ziel.x - pos.x, ziel.z - pos.z), nah = eng(1.4 - n / 11, 0, 1) * Math.min(1, ziel.v / 40), s = ziel.x < pos.x ? -1 : 1; Z.pup = 1; Z.bart = 0.6; Z.tz = 1; Z.s1 += 0.05; pfote(Z, 'v', s, 0.95, 2.4, 2.2, 0.5, nah); Z.seit -= s * 0.12 * nah; Z.od = 0.25 * nah; flink = 15; }
+        if (rollt && art === 'sitzt') { if (!wach) { wach = 1; if (was.h !== 'sitzt' || was.w || was.name === 'kickt') nimm('ruht'); } HALT.sitzt(Z); u = 0; const n = Math.hypot(ziel.x - pos.x, ziel.z - pos.z), nah = eng(1.4 - n / 11, 0, 1) * Math.min(1, ziel.v / 40), s = ziel.x < pos.x ? -1 : 1; Z.pup = 1; Z.bart = 0.6; Z.tz = 1; Z.s1 += 0.05; pfote(Z, 'v', s, 0.95, 2.4, 2.2, 0.5, nah); Z.seit -= s * 0.12 * nah; Z.od = 0.25 * nah; flink = 15; }
         else {
           if (wach) { wach = 0; nimm('ruht'); was.d = 0.9; }
           if ((wartet -= dt) < 0) u += dt; HALT[was.h](Z, seite); was.tu(u, Z, seite, e); if (e.flink) flink = e.flink; if (u >= was.d) { if (art === 'genuss' || was.name !== 'ruht') { if (art !== 'genuss') { nimm('ruht'); was.d = 0.7 + rnd() * 1.6; } } else waehle(); }
