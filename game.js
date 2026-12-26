@@ -669,7 +669,7 @@ function tischFremd(e) {
 }
 const heimEl = () => (!geteilt ? HOCH : TI.ende ? 1.3 : TI.el);
 const wieImSitz = () => ({ sxT: 0, elT: heimEl(), fwT: 0, fx: 0, fz: 0, pxT: 0, pzT: 0 });
-function resetView() { if (tisch) { Object.assign(cs, wieImSitz()); return; } cs.sxT = SX0; cs.elT = EL_HOME; cs.fwT = FW0; cs.fx = 0; cs.fz = 0; cs.pxT = 0; cs.pzT = 0; }
+function resetView() { zug.fw = zug.el = false; if (tisch) { Object.assign(cs, wieImSitz()); return; } cs.sxT = SX0; cs.elT = EL_HOME; cs.fwT = FW0; cs.fx = 0; cs.fz = 0; cs.pxT = 0; cs.pzT = 0; }
 function layout() {
   view.W = window.innerWidth; view.H = window.innerHeight; view.g = parseFloat(getComputedStyle($('app')).getPropertyValue('--g')) || 1;      // how much larger signs and buttons are here (index.html)
   view.oben = $('tools').getBoundingClientRect().bottom || 50; view.links = $('zPin').getBoundingClientRect().right; view.rechts = $('leiste').getBoundingClientRect().left;       // the bar at the top: how far down it reaches, and the gap in it when the phone lies on its side (sitz.js)
@@ -1957,21 +1957,31 @@ function panBy(dx, dy) {
   if (m > cap) { mx *= cap / m; mz *= cap / m; }
   let nx = cs.pxT - mx, nz = cs.pzT - mz;
   /* The limit of the seat: the spot looked at stays on the board. */
-  const f = cs.fwT * cs.fwT * (3 - 2 * cs.fwT), bx0 = (tisch ? 0 : cs.sxT * 3 * (1 - f)) + cs.fx * f, bz0 = cs.fz * f, r = Math.hypot(bx0 + nx, bz0 + nz);
+  const fM = Math.max(cs.fw, cs.fwT), f = fM * fM * (3 - 2 * fM), bx0 = (tisch ? 0 : cs.sxT * 3 * (1 - f)) + cs.fx * f, bz0 = cs.fz * f, r = Math.hypot(bx0 + nx, bz0 + nz);
   const lim = panMax(f);
   if (r > lim) { nx = (bx0 + nx) * lim / r - bx0; nz = (bz0 + nz) * lim / r - bz0; }
   cs.pxT = nx; cs.pzT = nz;
 }
 function focusAt(x, y) {
-  if (cs.fwT > 0.1) return;
+  if (Math.max(cs.fw, cs.fwT) > 0.1) return;      // still on the way back: another spot now would make the picture jump
   const b = toBoard(x, y, 0);
   if (b) { const r = Math.hypot(b.x, b.z), k = (r > 26 ? 26 / r : 1) * (tisch ? (TI.seite ? -1 : 1) : sg()); cs.fx = b.x * k; cs.fz = b.z * k; }
 }
 /* Fingers apart or together, d > 0 for apart: lean in or sit back from where the view was (f0, el0); drawn together
    beyond sitting back, stand up to look down on the whole board. */
 function zoomFrom(f0, el0, d) {
-  const q = f0 + d;
-  cs.fwT = clamp(q, 0, 1); cs.elT = clamp(el0 + Math.max(0, -q) * (elMax() - elMin()), elMin(), elMax());
+  const q = f0 + d, el = clamp(el0 + Math.max(0, -q) * (elMax() - elMin()), elMin(), elMax());
+  cs.fwT = clamp(q, 0, 1); zug.fw = true;
+  if (el !== cs.elT) { cs.elT = el; zug.el = true; }
+}
+/* Zooming glides: it sets off gently, trails the fingers a little and runs out softly once they lift, like something with weight
+   (a critically damped spring, so it never swings past). Only the zoom does; turning and tilting stay as close to the finger as ever. */
+const ZOOM_TEMPO = 0.5, ZOOM_FEDER = 9, zug = { fw: false, el: false, v: { fw: 0, el: 0 } };       // tempo: how much one doubling of the distance between the fingers zooms (1 = the whole way in)
+function gleite(n, ziel, k, dt, lo, hi) {
+  if (!zug[n]) { zug.v[n] = 0; cs[n] += (cs[ziel] - cs[n]) * k; return; }
+  const x = cs[n] - cs[ziel], e = Math.exp(-ZOOM_FEDER * dt), t = (zug.v[n] + ZOOM_FEDER * x) * dt;
+  zug.v[n] = (zug.v[n] - ZOOM_FEDER * t) * e; cs[n] = clamp(cs[ziel] + (x + t) * e, lo, hi);
+  if (!pinch && Math.abs(cs[n] - cs[ziel]) < 1e-4 && Math.abs(zug.v[n]) < 1e-3) { cs[n] = cs[ziel]; zug[n] = false; }
 }
 const myTurn = () => !M || (M.phase === 'play' && (!gegenueber() || M.turn === seat));
 gl.addEventListener('pointerdown', (e) => {
@@ -2016,7 +2026,7 @@ gl.addEventListener('pointermove', (e) => {
   if (pinch) {
     if (touches.size >= 2) {
       const t = twoFingers(), r = Math.log2(t.d / pinch.d0), slack = 0.14;      // two fingers held together never keep their distance exactly: small changes are not a lean
-      zoomFrom(pinch.f0, pinch.el0, Math.sign(r) * Math.max(0, Math.abs(r) - slack) * 0.85);
+      zoomFrom(pinch.f0, pinch.el0, (r - slack * Math.tanh(r / slack)) * ZOOM_TEMPO);      // the first bit counts little and fades in, without a jerk
       let da = t.a - pinch.a0; da -= Math.round(da / Math.PI) * Math.PI;        // the two fingers have no order: half a turn is no turn
       cs.sxT = clamp(pinch.sx0 + Math.sign(da) * Math.max(0, Math.abs(da) - 0.1) * 1.1, -1, 1);
       panBy(t.x - pinch.x, t.y - pinch.y); pinch.x = t.x; pinch.y = t.y;       // both fingers moved together: shift the view
@@ -2036,7 +2046,7 @@ gl.addEventListener('pointermove', (e) => {
   } else if (ptr.mode === 'look') {                   // the world follows the finger, so the head goes the other way
     let w = { x: e.clientX - ptr.lx, y: e.clientY - ptr.ly }; if (tisch) w = gegendreh(w.x, w.y, TI.seite);
     cs.sxT = clamp(cs.sxT - w.x * 0.0058, -1, 1);
-    cs.elT = clamp(cs.elT + w.y * 0.0055, elMin(), elMax());
+    cs.elT = clamp(cs.elT + w.y * 0.0055, elMin(), elMax()); zug.el = false;
     ptr.lx = e.clientX; ptr.ly = e.clientY;
   }
 });
@@ -2059,7 +2069,7 @@ gl.addEventListener('contextmenu', (e) => e.preventDefault());
 gl.addEventListener('wheel', (e) => {                 // mouse wheel stands in for the pinch
   e.preventDefault();
   focusAt(e.clientX, e.clientY);
-  zoomFrom(cs.fwT, cs.elT, -e.deltaY * 0.0012);
+  zoomFrom(cs.fwT, cs.elT, -e.deltaY * 0.0007);
 }, { passive: false });
 let toldView = false;
 function setMode(m) {
@@ -2361,8 +2371,8 @@ function tick(dt, echt = dt) {                  // echt: what the clock says has
   wachTakt(dt); tischPruefe();
   const k = 1 - Math.exp(-dt * 12);
   if (tisch) tischTakt(k);
-  cs.sx += (cs.sxT - cs.sx) * k; cs.el += (cs.elT - cs.el) * k; cs.fw += (cs.fwT - cs.fw) * k;
-  { const kp = 1 - Math.exp(-dt * 26), m = Math.hypot(cs.pxT, cs.pzT), lim = panMax(cs.fwT * cs.fwT * (3 - 2 * cs.fwT)) + 4;
+  cs.sx += (cs.sxT - cs.sx) * k; gleite('el', 'elT', k, dt, elMin(), elMax()); gleite('fw', 'fwT', k, dt, 0, 1);
+  { const kp = 1 - Math.exp(-dt * 26), m = Math.hypot(cs.pxT, cs.pzT), fM = Math.max(cs.fw, cs.fwT), lim = panMax(fM * fM * (3 - 2 * fM)) + 4;
     if (m > lim) { cs.pxT *= lim / m; cs.pzT *= lim / m; }       // sitting back up brings a far look back with it
     cs.px += (cs.pxT - cs.px) * kp; cs.pz += (cs.pzT - cs.pz) * kp; }      // the shift follows the fingers closely
   const now = performance.now();
