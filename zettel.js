@@ -102,9 +102,7 @@ function pinne(z, u) {
   /* Am Zug: der ganze Satz, wenn er hineinpasst, sonst der Name allein; Farbe und goldener Rand sagen es ohnehin */
   const wer = (s) => { const n = z.namen[s]; return t !== s ? n : [n + (n === 'Du' ? ' bist dran' : ' ist dran'), n + ' dran', n].find((q) => q.length <= 13) || n; };
   const seite = (s) => { const w = wer(s); return `<div class="i${s}${t === s ? ' dran' : ''}"><span class="name" style="--l:${Math.max(4, w.length)}">${w}</span><b>${z.jetzt[s]}</b><i style="--n:${z.left[s]}"></i></div>`; };
-  /* In der Mitte, was schon gewonnen ist, die Zahl jeweils auf der Seite und in der Farbe ihres Spielers */
-  const mitte = z.weg ? '<span>nicht</span><span>verbunden</span>' : z.an.mitte.map(([wort, n]) => `<span><em>${wort}</em> <u><s class="i0">${n[0]}</s>:<s class="i1">${n[1]}</s></u></span>`).join('');
-  pin.innerHTML = seite(0) + `<div class="mitte${z.weg ? ' weg' : z.an.mitte.length < 2 ? ' gross' : ''}">${mitte}</div>` + seite(1);
+  pin.innerHTML = seite(0) + `<div class="mitte${z.weg ? ' weg' : ''}">${z.weg ? '<span>nicht</span><span>verbunden</span>' : `<span class="stand" role="img" aria-label="${z.an.sagt}">${z.an.mitte}</span>`}</div>` + seite(1);
   if (t !== pinDran) { pinDran = t; pin.classList.remove('wechsel'); if (t >= 0) { void pin.offsetWidth; pin.classList.add('wechsel'); } }
 }
 

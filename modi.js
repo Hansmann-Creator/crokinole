@@ -46,12 +46,21 @@ window.CrokModi = (() => {
   const spielNr = (M) => M.games[0] + M.games[1] + (M.phase !== 'play' && M.res && M.res.gw >= 0 ? 0 : 1);      // nach der letzten Runde ist noch das beendete Spiel gemeint
   /* gewonnene Runden je Seite im laufenden Spiel; ein Gleichstand zählt für niemanden */
   const runden = (M) => [0, 1].map((s) => (M.won || []).filter((w) => w === s).length);
-  /* mitte: wer wie viel gewonnen hat, je Zeile ein Wort und beide Zahlen, für den Spielstand oben; zeile: dasselbe in einer Zeile (Am Tisch) */
+  /* Wer wie viel gewonnen hat, als Bild: Spiele sind Pokale, Runden Felder. Die linke Seite füllt von links, die rechte von rechts, jede in
+     ihrer Farbe (--li, --re); in der Mitte bleibt, was noch offen ist. Gleichstände sind zweifarbig. Die Zahlen stehen außen daneben. */
+  const POKAL = '<svg viewBox="0 0 24 24"><path d="M6.5 3h11v1.800H21V8c0 2.900-1.800 4.600-4.300 5a5.600 5.600 0 0 1-3.200 2.500v2.700h3.300V21H7.200v-2.800h3.300v-2.700A5.600 5.600 0 0 1 7.300 13C4.800 12.600 3 10.900 3 8V4.800h3.500z"/></svg>';
+  function reihe(art, n, von, gleich, zug) {
+    const T = []; for (let k = 0; k < von; k++) T.push(k < n[0] ? 'li' : k >= von - n[1] ? 're' : k < n[0] + gleich ? 'un' : 'frei' + (zug && k === n[0] + gleich ? ' jetzt' : ''));
+    return `<span class="rh ${art}"><b class="li">${n[0]}</b><span>${T.map((c) => `<i class="${c}">${art === 'spiele' ? POKAL : ''}</i>`).join('')}</span><b class="re">${n[1]}</b></span>`;
+  }
+  /* mitte: das alles als HTML, für den Spielstand oben und die Zettel „Am Tisch“; sagt: dasselbe in Worten */
   function anzeige(M) {
-    const extra = M.round > RUNDEN, p = M.pts.join(' : '), r = runden(M), rt = r.join(' : ');
-    if (M.modus === 'hundert') return { kopf: 'Runde ' + M.round, spalte: 'von 100', mitte: [['Gesamt', M.pts.slice()]], zeile: 'Gesamt ' + p + ', Ziel ' + ZIEL };
-    if (M.modus === 'match') return { kopf: 'Spiel ' + spielNr(M) + (extra ? ', extra' : ', Runde ' + M.round), spalte: 'Zähler', mitte: [['Spiele', M.games.slice()], [extra ? 'Extra' : 'Runden', r]], zeile: 'Spiele ' + M.games.join(' : ') + (extra ? ' · Extra ' : ' · Runden ') + rt, spiele: M.games };
-    return { kopf: extra ? 'Extrarunde' : 'Runde ' + M.round + ' von ' + RUNDEN, spalte: 'Zähler', mitte: [[extra ? 'Extrarunde' : 'Runden', r]], zeile: (extra ? 'Extrarunde, ' : 'Runden ') + rt };
+    const extra = M.round > RUNDEN, p = M.pts.join(' : '), r = runden(M), rt = r.join(' : '), play = M.phase === 'play', von = Math.max(RUNDEN, play ? M.round : 0, (M.won || []).length),
+      felder = reihe('runden', r, von, (M.won || []).filter((w) => w === 2).length, play);
+    if (M.modus === 'hundert') return { kopf: 'Runde ' + M.round, spalte: 'von 100', mitte: `<span class="wort">Gesamt</span><span class="rh zahl"><b class="li">${M.pts[0]}</b>:<b class="re">${M.pts[1]}</b></span>`, sagt: 'Gesamt ' + p + ', Ziel ' + ZIEL };
+    if (M.modus === 'match') return { kopf: 'Spiel ' + spielNr(M) + (extra ? ', extra' : ', Runde ' + M.round), spalte: 'Zähler', mitte: reihe('spiele', M.games, 2 * SPIELE - 1, 0, false) + felder, sagt: 'Gewonnene Spiele ' + M.games.join(' : ') + ', gewonnene Runden ' + rt + (extra ? ', Extrarunde' : ''), spiele: M.games };
+    const wort = extra ? 'Extrarunde' : 'Runde ' + M.round + ' von ' + RUNDEN;
+    return { kopf: wort, spalte: 'Zähler', mitte: `<span class="wort">${wort}</span>` + felder, sagt: wort + ', gewonnene Runden ' + rt };
   }
   /* Ein Satz zum Stand der Partie, für die Erklärung beim Antippen. name(s): wie die Seite s heißt */
   function lage(M, name) {

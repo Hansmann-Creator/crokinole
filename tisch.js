@@ -21,7 +21,7 @@ const seiten = [0, 1].map((s) => {
     <div class="tK"><div><button type="button" class="tUm" aria-label="Umsehen und Stein verschieben" aria-pressed="false"><span>${ZCH.flick}</span><span>${ZCH.blick}</span></button></div>
       <div><button type="button" class="tR tEmoAuf" aria-label="Emote zeigen" aria-expanded="false">${ZCH.emo}</button><button type="button" class="tR tMenu" aria-label="Pause und Menü">${ZCH.menu}</button></div></div>
     <div class="tEmo" hidden></div>
-    <div class="tZ"><div class="tStand"><div class="tW"><img alt=""><div><b></b><i></i></div></div><div class="tM"><strong></strong><small></small></div><div class="tW er"><img alt=""><div><b></b><i></i></div></div></div>
+    <div class="tZ"><div class="tStand"><div class="tW"><img alt=""><div><b></b><i></i></div></div><div class="tM"><strong></strong><small class="stand" role="img"></small></div><div class="tW er"><img alt=""><div><b></b><i></i></div></div></div>
       <div class="tBlatt" hidden></div><div class="tSagt" role="status"></div></div></div>`;
   wurzel.append(el); const q = (c) => el.querySelector(c);
   return { s, el, q, offen: '', key: '', emoAt: -1e4, sagtT: 0, figT: 0 };
@@ -85,7 +85,7 @@ function pause(p) {
 function male(p, M, brett) {
   const { q } = p, ich = p.s, er = 1 - ich, play = M.phase === 'play', dran = play && M.turn === ich, ende = S.TI.ende && !!M.res, blatt = p.offen === 'pause' ? 'pause' : ende ? 'ende' : '', frei = !S.replay();
   const jetzt = [0, 1].map((s) => (play || !M.res ? brett[s] + 20 * M.tw[s] : M.res.tot[s])), satt = performance.now() - p.emoAt < S.EMO_PAUSE;
-  const an = S.Modi.anzeige(gedrehtStand(M, ich)), klein = an.zeile, k = JSON.stringify([jetzt, M.left, M.turn, M.phase, M.v, klein, p.offen, blatt, frei, S.G.mode, satt, S.canReplay(), S.geteilt(), S.G.phase === 'moving', figur(0), ende, S.nameOf(0), S.nameOf(1)]);
+  const an = S.Modi.anzeige(gedrehtStand(M, ich)), klein = an.mitte, k = JSON.stringify([jetzt, M.left, M.turn, M.phase, M.v, klein, p.offen, blatt, frei, S.G.mode, satt, S.canReplay(), S.geteilt(), S.G.phase === 'moving', figur(0), ende, S.nameOf(0), S.nameOf(1)]);
   if (k === p.key) return; const erst = p.key === ''; p.key = k;
   if (dran && !p.el.classList.contains('dran') && !erst) { p.el.classList.remove('wechsel'); void p.el.offsetWidth; p.el.classList.add('wechsel'); }
   p.el.classList.toggle('dran', dran);
@@ -93,7 +93,7 @@ function male(p, M, brett) {
   for (const [e, s] of wer) { const bild = figur(s) + '.jpg', im = e.querySelector('img'); if (im.getAttribute('src') !== bild) im.src = bild; e.querySelector('b').textContent = jetzt[s]; e.querySelector('i').style.setProperty('--n', M.left[s]); }
   const zeile = q('.tM strong'), text = !frei ? 'Wiederholung' : !play ? 'Runde aus' : dran ? (S.G.mode === 'view' ? 'Umsehen' : 'Du bist dran') : S.nameOf(M.turn) + ' ist dran';
   zeile.textContent = text; zeile.style.fontSize = text.length > 14 ? (280 / text.length).toFixed(1) + 'px' : '';      // ein langer Name rückt nicht an die Zahlen
-  q('.tM small').textContent = klein; q('.tM small').style.fontSize = klein.length > 20 ? (S.view.W < 380 ? 12.5 : 13.5) + 'px' : '';
+q('.tM small').innerHTML = klein; q('.tM small').setAttribute('aria-label', an.sagt);
   const um = q('.tUm'); um.setAttribute('aria-pressed', String(S.G.mode === 'view')); um.disabled = !dran;
   q('.tK').hidden = p.offen === 'emo' || !!blatt; q('.tEmo').hidden = p.offen !== 'emo' || !!blatt; q('.tEmoAuf').disabled = satt; q('.tEmoAuf').setAttribute('aria-expanded', String(p.offen === 'emo'));
   q('.tStand').hidden = !!blatt; const b = q('.tBlatt'); b.hidden = !blatt;
