@@ -131,7 +131,7 @@ export function koerper(THREE, D, schattenGeo, schattenMat) {
     K('hals').position.copy(R.hals).sub(R.brust); K('kopf').position.copy(R.kopf).sub(R.hals); K('kopf').position.z += P.vor;
     for (const b of beine) bein(b, P, luft);
     /* Schwanz: Grundneigung ist waagerecht gemeint, unabhängig von der Hüfte; ts legt ihn seitlich herum, tw wippt, tz nur die Spitze */
-    schwanz.forEach((b, i) => { const u = i / 7, w = P.tw * Math.sin(zeit * 2.1 - i * 0.7) * (0.05 + 0.2 * u * u), sp = i > 4 ? P.tz * (0.35 + 0.35 * Math.sin(zeit * 7 - i)) : 0; if (i) b.rotation.set(P.tk + (i > 4 ? P.tz * 0.12 : 0), P.ts + w + sp * 0.3, 0, 'YXZ'); else { eul(qe, P.tb, P.hg + P.ts * 0.6 + w, 0); lokal(b, HF, qe); } const d = i ? 1 : 1 + P.puff * 0.75; b.scale.set(d, d, 1); });
+    schwanz.forEach((b, i) => { const u = i / 7, w = P.tw * Math.sin(zeit * 2.1 - i * 0.7) * (0.05 + 0.2 * u * u), sp = i > 4 ? P.tz * (0.35 + 0.35 * Math.sin(zeit * 3.4 - i * 0.8)) : 0; if (i) b.rotation.set(P.tk + (i > 4 ? P.tz * 0.12 : 0), P.ts + w + sp * 0.3, 0, 'YXZ'); else { eul(qe, P.tb, P.hg + P.ts * 0.6 + w, 0); lokal(b, HF, qe); } const d = i ? 1 : 1 + P.puff * 0.75; b.scale.set(d, d, 1); });
     [['ohrL', P.ol, 1], ['ohrR', P.or, -1]].forEach(([n, z, s]) => { K(n).rotation.set(-P.od * 0.7, s * (z * 0.75 + P.od * 0.7), s * (P.od * 0.62), 'YXZ'); });
     K('kiefer').rotation.x = P.maul * 0.68 - 0.05; zunge.position.set(0, (-1.72 * G + KM[1]) - ORT[NR.kiefer][1] + 0.28 * P.zu, (2.2 * G + KM[2]) - ORT[NR.kiefer][2] + 1.0 * P.zu); zunge.rotation.x = -0.1 - 0.35 * P.zu;
     for (const [b, oben, s] of lider) { b.rotation.set(oben ? -0.8 + P.lid * 1.1 : 0.9 - Math.max(P.lu, P.lid * 0.6) * 0.9, 0, oben ? s * -0.16 * (1 - P.lid) : 0); }

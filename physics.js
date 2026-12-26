@@ -293,7 +293,7 @@
     }
     if (kz) for (i = 0; i < cs.length; i++) if (cs[i].k === 'katze' && cs[i].v > 2) {      // a disc merely lying against it does not bother it
       if (w.shot && cs[i].a.chain) w.shot.katze = true;
-      if (!kz.hit) { kz.hit = 1; if (!w.silent) w.ev.push({ k: 'katze', t: w.time, v: cs[i].v, x: kz.x, z: kz.z }); }
+      if (!kz.hit) { kz.hit = 1; if (!w.silent) w.ev.push({ k: 'katze', t: w.time, v: cs[i].v, x: kz.x, z: kz.z, dx: cs[i].a.x, dz: cs[i].a.z }); }
     }
     if (!w.silent) for (i = 0; i < cs.length; i++) {
       var c = cs[i];

@@ -52,7 +52,7 @@ function ein() {
   setTimeout(() => { S.snd.klatsch(); S.buzz([24, 30, 10]); }, 450);
 }
 function emote(p, i) {
-  const jetzt = performance.now(); p.offen = ''; p.key = ''; if (i === HIN && hand(1 - p.s)) { p.emoAt = jetzt; ein(); return; } if (jetzt - p.emoAt < S.EMO_PAUSE) return; p.emoAt = jetzt; if (i === HIN) { bis[p.s] = jetzt + 6300; seiten[1 - p.s].key = ''; setTimeout(() => { seiten[1 - p.s].key = ''; }, 6400); }
+  const jetzt = performance.now(); p.offen = ''; p.key = ''; if (i === HIN && hand(1 - p.s)) { p.emoAt = jetzt; ein(); return; } if (jetzt - p.emoAt < S.EMO_PAUSE) return; p.emoAt = jetzt; S.katze.hoert(p.s); if (i === HIN) { bis[p.s] = jetzt + 6300; seiten[1 - p.s].key = ''; setTimeout(() => { seiten[1 - p.s].key = ''; }, 6400); }
   if (gibt(i)) rufe(p, spruch(figur(p.s), i));
   if (S.geteilt() && window.__sitz && window.__sitz.emoVon(p.s, i)) return;                          // geteilter Bildschirm: Die Figur sitzt dem anderen immer gegenüber
   if (!S.geteilt() && S.platz() === 1 - p.s && S.cs.el < 1.35 && window.__sitz && window.__sitz.emo(i)) return;      // der andere sieht sich gerade um: Dann sitzt die Figur ihm wirklich gegenüber und spielt es selbst

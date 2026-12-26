@@ -1167,10 +1167,12 @@ function katzeWieDrueben(k) {                     // the other phone's shot is a
 /* Stroked by the player s: one's own hand comes in from below, or the figure opposite reaches out (__sitz.streichel); where on the fur the hand is and what the
    cat makes of it, both come from katzenleben.js. The cat turns its flank to the camera for it, head away from the arm. Stroked again while it lasts, it stays for another round (kz.r counts them, up to KZ_RUNDEN). */
 const KZ_LANG = 6.1, KZ_NOCH = 4.5, KZ_RUNDEN = 5;
+/* Which way the cat has to look to see the player s */
+const katzeSieht = (s) => (geteilt ? (s === platz() ? 0 : Math.PI) : tisch ? -rad(drehung(s)) : M && s !== seat ? Math.PI : 0);
 function streichle(vonDrueben, s = vonDrueben ? 1 - seat : seat) {
   if (!kz || replay || (G.phase === 'moving' && !vonDrueben)) return;
   if (kz.p) { if (!vonDrueben && (kz.t > 2.2 || kz.r >= KZ_RUNDEN || kz.t <= 0)) return; kz.t += KZ_NOCH; kz.r = (kz.r || 1) + 1; }
-  else { kz.p = true; kz.t = KZ_LANG; kz.r = 1; kzTat = null; katzbild.genuss(geteilt ? 1.15 + (s === platz() ? Math.PI : 0) : tisch ? -rad(drehung(s)) - 1.15 : M && s !== seat ? 1.15 : -1.15); }
+  else { kz.p = true; kz.t = KZ_LANG; kz.r = 1; kzTat = null; { const wo = katzeSieht(s); katzbild.genuss(geteilt || (!tisch && wo !== 0) ? wo + Math.PI + 1.15 : wo - 1.15, wo); } }
   const wer = kz, { x, z } = kz, hand = kz.r === 1 && !!window.__sitz && !!window.__sitz.streichel && window.__sitz.streichel(s, (o) => kz === wer && !!kz.p && !replay && katzbild.streichel(o)); regung = performance.now();
   laut(snd, 'schnurrt', panOf(x, z)); after(2.6, () => { if (kz === wer) laut(snd, 'schnurrt', panOf(x, z)); }); buzz([0, 550, 12, 70, 10, 70, 8]); if (kz.r === 1 && !hand) addLabel('🤚', 'streichelt', x, 15.5, z, 2.4);
   for (let i = 0; i < 5; i++) after(0.9 + i * 0.8, () => { if (kz === wer) addLabel('❤️', 'herz', x + (i % 2 ? 4.4 : -4.4), 12 + i % 3, z, 1.2); });
@@ -1246,6 +1248,10 @@ function katzeDrueben(st) {
   for (const q of world.discs.slice()) { if (q.st !== BOARD || q === G.aimDisc || !q.uid) continue; const s = da.get(q.uid); if (!s) { const r = Math.hypot(q.x, q.z) || 1, h = kt.a === 'schlag' && kt.u === q.uid && kt.raus === true && Number.isFinite(kt.x + kt.z) && Math.hypot(kt.x, kt.z) < C.R_SURF + 1; steinRutscht(q, h ? kt.x : q.x / r * (C.R_SURF + 0.4), h ? kt.z : q.z / r * (C.R_SURF + 0.4), true); } else if (s[2] !== q.x || s[3] !== q.z) steinRutscht(q, s[2], s[3], false); }
   scoreHud(); net.stand();
 }
+/* A finger on the glass, as a spot on the board: the cat follows it with its eyes and bats at it when it comes close. */
+let finger = null;
+for (const art of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) gl.addEventListener(art, (e) => { if (!e.isPrimary) return; finger = art === 'pointerdown' || (art === 'pointermove' && finger) ? { x: e.clientX, y: e.clientY } : null; }, { passive: true });
+function fingerDa() { const p = finger && !geteilt && !replay && G.phase === 'aim' && toBoard(finger.x, finger.y, 1.5); return p && Math.hypot(p.x, p.z) < 34 ? { x: p.x * sg(), z: p.z * sg() } : null; }
 function katzeTakt(dt) {
   const d = G.aimDisc, b = $('btnKatze'), an = !!kz && !kz.p && !replay && !tisch && (!M || M.phase === 'play');
   if (b.hidden === an) b.hidden = !an;
@@ -1255,10 +1261,10 @@ function katzeTakt(dt) {
   if (kz && !kz.p && haeufig() === 0 && (!M || M.mode !== 'online' || net.opp)) { kz.p = true; kz.t = 0; }      // switched off while it sits there
   if (kz && kz.p && G.phase !== 'moving' && !replay && (kz.t <= 0 || katzbild.art() === 'genuss' || katzbild.art() === 'weg') && (kz.t -= dt) <= 0) { setKz(null); kzWeg = kzNr(); katzbild.geht(kzSteine()); }
   if (katzbild.art() === 'weg') return;
-  let ziel = null, frei = 99, rollt = 0;          // what it watches: the fastest disc, else the one about to be shot
+  let ziel = null, frei = 99, rollt = 0, stein = null;          // what it watches: the fastest disc, else the one about to be shot
   if (replay || G.phase === 'moving') { let v = 4; for (const q of (replay ? replay.w : world).discs) { const s = Math.hypot(q.vx, q.vz); if (q.st === BOARD && s > v) { v = rollt = s; ziel = q; } } } else if (d) ziel = d;
-  if (kz) for (const q of world.discs) if (q.st === BOARD) frei = Math.min(frei, Math.hypot(q.x - kz.x, q.z - kz.z));      // room to lie down
-  katzbild.dreh(tisch && platz() === 1 ? Math.PI : 0); katzbild.takt(dt, ziel && { x: ziel.x * sg(), z: ziel.z * sg(), v: rollt }, frei);
+  if (kz) for (const q of world.discs) if (q.st === BOARD && q !== d) { const r = Math.hypot(q.x - kz.x, q.z - kz.z); if (r < frei) { frei = r; stein = q; } }      // room to lie down
+  katzbild.dreh(tisch && platz() === 1 ? Math.PI : 0); katzbild.takt(dt, ziel && { x: ziel.x * sg(), z: ziel.z * sg(), v: rollt, vx: ziel.vx * sg(), vz: ziel.vz * sg() }, frei, { finger: fingerDa(), stein: stein && { x: stein.x * sg(), z: stein.z * sg() } });
 }
 /* The board: on one device it changes as soon as another one is chosen; on two devices both see the choice of whoever invited (M.kw),
    M.kb is the last that was heard of it. Never while discs are running or a finger is down, and a moment late, so that the tap shows first. */
@@ -2303,7 +2309,7 @@ const UMZCH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h14a2 
 const emoWart = [null, null];
 let emoWeg = 0;
 function showEmo(i) {                          // from the other phone
-  regung = performance.now();
+  regung = performance.now(); katzbild.hoert(Math.PI);
   if (i === JA) { if (handschlag()) handschlag().schlage(net.seit(net.opp && net.opp.presence.fz)); return; }
   if (i === HIN && handschlag() && handschlag().angeboten()) return;          // both at once: that is a yes
   const da = !!window.__sitz && window.__sitz.emo(i);                   // the figure opposite plays it
@@ -2324,7 +2330,7 @@ function emoDrueben() {                        // one phone, just handed over: t
 }
 function sendEmo(i) {
   const now = performance.now(), hs = handschlag();
-  emoOffen(false);
+  emoOffen(false); katzbild.hoert(0);
   if (i === HIN && hs && hs.offen()) {         // the other one is holding out a hand: slap it
     emoAt = now; if (M && M.mode === 'online') net.set({ emo: [JA, ++emoN], fz: Date.now() }, true);
     hs.schlage(0); return;
@@ -2583,9 +2589,9 @@ function drainEvents(dtSim, w = world, again = false) {
       if (e.v > 150 && !again) buzz(8);
     } else if (e.k === 'peg') { if (e.v >= 3) knocks.push({ name: 'peg', v: e.v, at, pan: panOf(e.x, e.z), key: 'p' + e.a + ':' + Math.round(e.x) + ':' + Math.round(e.z), tune: 1 }); }
     else if (e.k === 'wall') { if (e.v >= 8) knocks.push({ name: 'wall', v: e.v * 0.8, at, pan: panOf(e.x, e.z), key: 'w' + e.a, tune: tuneOf(e.a) }); }
-    else if (e.k === 'ditch') { snd.ditch(e.v, at, panOf(e.x, e.z)); if (!again) { dustAt(e.x, e.z); pop('Raus!', 'sad', e.x * 0.94, e.z * 0.94); } }
+    else if (e.k === 'ditch') { snd.ditch(e.v, at, panOf(e.x, e.z)); katzbild.faellt(e.x * sg(), e.z * sg()); if (!again) { dustAt(e.x, e.z); pop('Raus!', 'sad', e.x * 0.94, e.z * 0.94); } }
     else if (e.k === 'hole') { snd.hole(at); if (!again) buzz(22); }
-    else if (e.k === 'katze') { katzbild.flieht(e.x * sg(), e.z * sg()); laut(snd, 'schreck', panOf(e.x, e.z)); if (!again) { kz = null; kzWeg = kzNr(); buzz([12, 40, 12]); } }
+    else if (e.k === 'katze') { katzbild.flieht(e.dx * sg(), e.dz * sg(), e.v); laut(snd, e.v < 45 ? 'miau' : 'schreck', panOf(e.x, e.z)); if (!again) { kz = null; kzWeg = kzNr(); buzz([12, 40, 12]); } }
     else if (e.k === 'rim') snd.rim(at);          // skipped across the hole: the knock on the far rim says it
   }
   w.ev.length = 0;
@@ -2702,7 +2708,7 @@ const figurSchritt = (now) => { if (window.__sitz) window.__sitz.schritt(now); }
 /* Screens with 120 or 144 pictures a second would make the phone draw everything twice for no visible gain, warm and
    thirsty: there every second one is left out (90 stays 90). Untouched for a while with all discs at rest, 30 will do. */
 const BILD_MIN = 10.5, BILD_RUHE = 30;
-const ruht = (now) => now - regung > RUHIG && G.phase !== 'moving' && !replay && shadowFrames === 0;
+const ruht = (now) => now - regung > RUHIG && G.phase !== 'moving' && !replay && shadowFrames === 0 && katzbild.art() === 'weg';      // the cat would jerk at 30
 function frame(now) {
   requestAnimationFrame(frame);
   const ruhe = ruht(now);
@@ -2753,7 +2759,7 @@ if (hot && hot.ready) hot.ready(start); else start();
 window.__szene = { placeCamera, los: (k) => LOS[k](), partner: () => (net.link && rooms.list[0] ? { name: nameRein(rooms.list[0].name) || 'Mitspieler', fig: rooms.list[0].fig } : null), BRETTER, legeBrett, THREE, scene, cam, renderer, stube, nach, pace, ofen, TABLE_Y, RAIL_TOP, R_OUT, discGeo, discMat, shadowGeo, shadowMat, G, cs, view, M: () => M, world: () => world, dirty: () => { shadowFrames = 20; }, figurRegt: (n) => { figurSoll = figurSoll ? Math.min(figurSoll, n) : n; },
   sg, C, settings, saveSettings, farben: discHud, STEINE, steinMat, replay: () => replay,
   tisch: () => tisch, geteilt: () => geteilt, teile(an) { if (!M || !M.tisch) return; M.geteilt = an; if (M.phase === 'play' && G.phase !== 'moving') lokal.merke(); tischPruefe(); }, vonSeite, tischLuft, platz, drehung, TI, setMode, ptr, askReplay, canReplay, tischOk, lobbyUi, EMO, EMO_NAME, EMO_PAUSE, UMZCH, snd, buzz, keepAwake,
-  katze: { da: () => !!kz && !kz.p && !replay, streichle: (s) => streichle(false, s), bild: () => katzbild }, K, Modi, ansage: { banner, toast, cue }, net, toScreen, resetView, nameOf, lokalName, seat: () => seat, hist: () => hist,
+  katze: { da: () => !!kz && !kz.p && !replay, streichle: (s) => streichle(false, s), hoert: (s) => katzbild.hoert(katzeSieht(s)), bild: () => katzbild }, K, Modi, ansage: { banner, toast, cue }, net, toScreen, resetView, nameOf, lokalName, seat: () => seat, hist: () => hist,
   kopf: () => headPose(cs.sx, cs.el, cs.fw, cs.fx, cs.fz, cs.px, cs.pz), heimKopf: () => headPose(SX0, EL_HOME, FW0, 0, 0),
   heim: (c) => { c.copy(cam, false); c.fov = view.fov; const p = headPose(SX0, EL_HOME, FW0, 0, 0); c.position.set(p[0], p[1], p[2]); c.lookAt(p[3], 0, p[4]); c.setViewOffset(view.W, view.H, 0, -view.shift, view.W, view.H); c.updateMatrixWorld(true); } };      // for the figure opposite
 if (TEST) window.__crok = { brett: () => [brettDa, brettSoll()], TI, G, K, C, cs, view, settings, tick, render, toScreen, toBoard, discPx, ptr, setMode, world: () => world, launch, placeCamera, flickVector, snd, DISC_MAX, net, M: () => M, seat: () => seat, packState, validState, startLocal, startKi, ki, startSolo, nextRound, startTutorial, T: () => T, addMesh, scoreHud, panBy, replay: () => replay, lastShot: () => lastShot, askReplay, kz: () => kz, katzeStell, streichle, katzeGetippt, katzbild, haeufig, kzTat: () => kzTat, kzDenk: () => kzDenk, denkt, steinRutscht, strikeSpeed, pxPerCm, PX_PER_CM, hist: () => hist, showHist, finishRound, showRound };
