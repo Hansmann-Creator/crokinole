@@ -16,9 +16,9 @@ ok('Dateien aus dem Commit-Ordner',await A.evaluate(()=>performance.getEntriesBy
 ok('Stand im Menü',await A.evaluate(()=>!mStand.hidden&&mStand.textContent),await A.evaluate(()=>mStand.textContent));
 await A.screenshot({path:'/tmp/menu.png'});
 for(const [p,n] of [[A,'samsung'],[B,'ios']]){await p.click('#mMehr'); await p.click('#mApp');ok('Anleitung '+n,await p.evaluate(n=>[...document.querySelectorAll('#appInfo [data-g]')].every(e=>e.hidden!==(e.dataset.g===n)),n));await p.screenshot({path:'/tmp/app-'+n+'.png'});await p.click('#appBack')}
-await A.click('#mNeu'); await A.click('#mOnline');await until([A],async()=>/Warte/.test((await st(A)).t));const a=await st(A);await A.screenshot({path:'/tmp/lobby-neu.png'});
+await A.click('#mNeu'); await A.click('#mOnline'); await A.click('#mLos');await until([A],async()=>/Warte/.test((await st(A)).t));const a=await st(A);await A.screenshot({path:'/tmp/lobby-neu.png'});
 ok('Erstes Mal: Raum mit Code',/^[a-z0-9]{6}$/.test(a.code)&&a.path==='/crokinole/'&&a.list.length===0,a.code);
-await B.click('#mNeu'); await B.click('#mOnline');await B.fill('#codeIn','xy');await B.click('#codeForm button');await B.waitForTimeout(200);ok('Falscher Code abgelehnt',(await B.textContent('#toast')).includes('sechs'));
+await B.click('#mNeu'); await B.click('#mOnline'); await B.click('#mLos');await B.fill('#codeIn','xy');await B.click('#codeForm button');await B.waitForTimeout(200);ok('Falscher Code abgelehnt',(await B.textContent('#toast')).includes('sechs'));
 await B.fill('#codeIn',a.code.toUpperCase().replace(/^(...)/,'$1 '));await B.click('#codeForm button');
 ok('Code eintippen verbindet',await until([A,B],async()=>await inM(A)&&await inM(B)));
 await until([A,B],async()=>false,6);let sa=await st(A),sb=await st(B);ok('Beide merken sich den Raum',sa.list[0]?.code===a.code&&sb.list[0]?.code===a.code&&sb.ck.includes(a.code),JSON.stringify(sb.list)+sb.ck);
@@ -26,23 +26,23 @@ await A.close();await B.close();
 // am nächsten Tag: beide öffnen nur die Adresse
 A=await open(ca,U);await until([A],async()=>false,10);ok('Allein geöffnet: bleibt im Menü',(await st(A)).ov==='menu',(await st(A)).sub);
 B=await open(cb,U);ok('Menü zeigt, dass der andere da ist',await until([A,B],async()=>/gerade offen/.test((await st(A)).sub)));
-await A.click('#mNeu'); await A.click('#mOnline');await A.screenshot({path:'/tmp/lobby-fest.png'});
+await A.click('#mNeu'); await A.click('#mOnline'); await A.click('#mLos');await A.screenshot({path:'/tmp/lobby-fest.png'});
 ok('Einer tippt, beide spielen',await until([A,B],async()=>await inM(A)&&await inM(B)));
 await A.close();await B.close();
 // umgekehrt: A wartet schon, B öffnet nur
-A=await open(ca,U);await A.click('#mNeu'); await A.click('#mOnline');await until([A],async()=>false,5);B=await open(cb,U);ok('Einer wartet, der andere öffnet nur das Spiel',await until([A,B],async()=>await inM(A)&&await inM(B)));
+A=await open(ca,U);await A.click('#mNeu'); await A.click('#mOnline'); await A.click('#mLos');await until([A],async()=>false,5);B=await open(cb,U);ok('Einer wartet, der andere öffnet nur das Spiel',await until([A,B],async()=>await inM(A)&&await inM(B)));
 await A.close();await B.close();
 {
 // Neuer Mitspieler, danach zurück zum alten
-const A=await open(ca,U),cc=await ctx(),a={code:(await st(A)).list[0].code};await A.click('#mNeu'); await A.click('#mOnline');await A.screenshot({path:'/tmp/t/lobby-fest.png'});await A.click('#linkAlles');await A.screenshot({path:'/tmp/t/lobby-alles.png',fullPage:true});await A.click('#raumNeu');const n=(await st(A)).code;ok('Neuer Raum',n!==a.code);
+const A=await open(ca,U),cc=await ctx(),a={code:(await st(A)).list[0].code};await A.click('#mNeu'); await A.click('#mOnline'); await A.click('#mLos');await A.screenshot({path:'/tmp/t/lobby-fest.png'});await A.click('#linkAlles');await A.screenshot({path:'/tmp/t/lobby-alles.png',fullPage:true});await A.click('#raumNeu');const n=(await st(A)).code;ok('Neuer Raum',n!==a.code);
 const C=await open(cc,U+'#spiel-'+n);ok('Link öffnen verbindet',await until([A,C],async()=>await inM(A)&&await inM(C)));await C.close();await until([A],async()=>!(await inM(A)),200);
-await A.evaluate(()=>btnMenu.click());await A.click('#mNeu'); await A.click('#mOnline');await A.click('#linkAlles');await A.screenshot({path:'/tmp/t/lobby-liste.png'});await A.click('#raumListe button');ok('Zurück zum früheren Mitspieler',(await st(A)).code===a.code);
+await A.evaluate(()=>btnMenu.click());await A.click('#mNeu'); await A.click('#mOnline'); await A.click('#mLos');await A.click('#linkAlles');await A.screenshot({path:'/tmp/t/lobby-liste.png'});await A.click('#raumListe button');ok('Zurück zum früheren Mitspieler',(await st(A)).code===a.code);
 // laufendes Spiel bekommt einen Link
 await A.evaluate(n=>{location.hash='spiel-'+n},n);await until([A],async()=>false,3);ok('Link bei offenem Spiel',(await st(A)).code===n);
 }
 // iPhone-App: leerer Speicher, nur Keks
 const cd=await ctx();await cd.addCookies([{name:'crokinole_raum',value:a.code,url:U}]);const D=await open(cd,U);ok('App ohne Speicher kennt den Raum aus dem Keks',(await st(D)).code===a.code&&(await st(D)).ov==='menu');
 // quer
-await D.setViewportSize({width:800,height:380});await D.click('#mNeu'); await D.click('#mOnline');await D.waitForTimeout(500);await D.screenshot({path:'/tmp/lobby-quer.png'});
+await D.setViewportSize({width:800,height:380});await D.click('#mNeu'); await D.click('#mOnline'); await D.click('#mLos');await D.waitForTimeout(500);await D.screenshot({path:'/tmp/lobby-quer.png'});
 const cdp=await cd.newCDPSession(D);console.log('Installierbar:',JSON.stringify(await cdp.send('Page.getInstallabilityErrors')),JSON.stringify((await cdp.send('Page.getAppManifest')).errors),(await cdp.send('Page.getAppManifest')).url);
 ok('keine Skriptfehler',!errs.length,errs.join('|'));console.log(bad?'FEHLER '+bad:'alles ok');await b.close();process.exit(bad)})().catch(e=>{console.error(e);process.exit(1)});

@@ -6,7 +6,7 @@ const L=new Function('require','process','__dirname',fs.readFileSync(path.join(_
 let schlecht=0;const ok=(t,c,x='')=>{if(!c)schlecht++;console.log(c?'ok  ':'FEHLER',t,x)},E=(f,a)=>p.evaluate(f,a);p.setDefaultTimeout(8000);
 p.on('console',m=>{if(m.type()==='error'&&!/Failed to load|WebSocket/.test(m.text()))ok('keine Fehlermeldung',false,m.text().slice(0,300))});
 const shot=async(t)=>{await E(()=>bild(2));await p.waitForTimeout(300);await E(()=>{go(.02);bild(1)});await p.screenshot({path:`${n}-${t}.png`})};
-await E(()=>go(1));await p.click('#mNeu'); await p.click('#mTeil');await E(()=>{go(1.5);bild(3)});
+await E(()=>go(1));await p.click('#mNeu'); await p.click('#mDa'); await p.click('#mTeil'); await p.click('#mLos');await E(()=>{go(1.5);bild(3)});
 await p.waitForFunction(()=>{__sitz.schritt(performance.now());return __sitz.nebenDa()},null,{timeout:30000,polling:300});
 ok('geteilt',await E(()=>__szene.geteilt()&&__crok.G.phase==='aim'));
 // Punkt in der Hälfte der Person s, von ihr aus gesehen: rechts/vor der Bildschirmmitte

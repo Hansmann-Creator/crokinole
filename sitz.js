@@ -62,6 +62,13 @@ function leihe(s) {                         // ihre Figur, und was zu tun ist, w
   f.setFarbe(S.farben()[S.M() ? s : 0]);
   return [f, () => { if (geliehen && f === akt) { halter.add(f.group); f.group.scale.setScalar(mass); f.group.visible = false; } S.dirty(); }, HOCH[w] || 70];
 }
+/* Die Figur der Person s für die Bühne: Wer gegenüber sitzt, steht dafür kurz auf. o wie in eigen.js. Gibt false zurück, solange das Modell noch lädt. */
+const werIst = (s) => { const m = S.M(); return s !== S.seat() && m && m.mode === 'online' ? gegner || andere(wahl()) : meine(s); };
+function buehne(s, stimmung, o) {
+  const w = werIst(s); if (!bereit(w)) { lade(w).catch(() => {}); return false; }
+  const da = w === wer && akt, frei = da && !eigen.laeuft(akt), f = da ? (frei ? akt : zweite(w)) : cache[w] || (cache[w] = figur(THREE, w)); f.setFarbe(S.farben()[s]);
+  return eigen.buehne(f, stimmung, HOCH[w] || 70, () => { if (f === akt) { halter.add(f.group); f.group.scale.setScalar(mass); farbe = ''; bis = 0; } S.dirty(); }, o) && f;
+}
 function eigenes(i, s = S.seat()) { const q = EMO[i] && leihe(s); return !!q && eigen.zeige(q[0], EMO[i], DAUER[i], s, q[2], q[1]); }
 /* Im Menü schon holen, was beim Blättern als Nächstes kommt */
 function nachbarn() { const L = Object.keys(NAMEN), i = L.indexOf(wahl()); lade(L[i]).then(() => Promise.all([lade(L[(i + 1) % L.length]), lade(L[(i + L.length - 1) % L.length])])).catch(() => {}); }
@@ -231,7 +238,8 @@ function umsehen(now) {
 
 const blick = new THREE.Vector3(), t0 = performance.now();
 function schritt(now) {
-  eigen.takt(performance.now()); besetze(); if (!akt) return; passe(); hand(now); antworte(performance.now()); sageBlick(now); const sucht = umsehen(now);
+  eigen.takt(performance.now()); if (eigen.fest()) return;      // auf der Bühne (auftritt.js) stehen gerade beide Figuren
+  besetze(); if (!akt) return; passe(); hand(now); antworte(performance.now()); sageBlick(now); const sucht = umsehen(now);
   const G = S.G, sg = S.sg();
   let d = G.aimDisc; if (G.phase === 'moving') { let v = 4; for (const q of S.world().discs) if (q.st === 0) { const s = Math.hypot(q.vx, q.vz); if (s > v) { v = s; d = q; } } }
   if (d) blick.set(d.x * sg, 0, d.z * sg); else blick.set(0, 0, 0);
@@ -302,7 +310,7 @@ window.__sitz = {
   emo(i) { besetze(); if (!akt || !EMO[i]) return false; zeige(EMO[i], DAUER[i]); vorrang = bis; return true; },
   /* High Five: die eigene Hand, wie man sie selbst sieht; trifft um treffer (performance.now) auf den Ort, den ziel nennt */
   eigeneHand(treffer, ziel) { const s = S.seat(), q = leihe(s); return !!q && eigen.hand(q[0], treffer, ziel, s, q[1]); },
-  eigenes, eigen, fuerBlick, emoVon, meine,
+  eigenes, eigen, buehne, werIst, fuerBlick, emoVon, meine,
   /* Für die Sprechblase: wessen Spruch, und wo auf dem Bildschirm der Kopf gegenüber gerade ist (null: nicht zu sehen) */
   werDrueben: () => { const m = S.M(); return m && m.mode === 'online' && gegner ? gegner : wer || wahl(); },
   kopfBild() {

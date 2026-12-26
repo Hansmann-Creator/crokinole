@@ -46,7 +46,7 @@ const { open, step, shot } = require('./browser2.js');
   need(snd.log.flick === 16 && snd.log.clack > 3 && snd.log.place > 10, 'flick, clack and place sounds were played');
   need(snd.maxGain <= 1 && snd.maxAt < 0.9, 'gains and delays in range');
   // 4. sliders change the physics
-  await page.click('#btnSens');
+  await page.click('#glocke'); await page.click('#btnSens');
   const phys = await page.evaluate(() => { const set = (id, v) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('input')); }; set('mu', 18); set('rest', 90); set('off', 0); const c = window.__crok; const p = c.discPx(); const f = c.flickVector({ x: 0, y: -3200 }, 3200, p.x + 8, p.y + p.contact, p), f0 = c.flickVector({ x: 0, y: -3200 }, 3200, p.x, p.y + p.contact, p); return { mu: c.C.MU, e: c.C.E_DD, decel: c.C.DECEL, vx: f.vx - f0.vx, out: document.getElementById('muOut').textContent }; });
   console.log('sliders', phys); need(Math.abs(phys.mu - 0.18) < 1e-9 && Math.abs(phys.e - 0.9) < 1e-9 && Math.abs(phys.vx) < 0.01, 'sliders reach the physics');
   await shot(page, 'u4-panel');

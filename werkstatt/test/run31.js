@@ -19,16 +19,16 @@ const { chromium } = require(process.env.PW || '/opt/npm-tools/node_modules/play
     const p = await lauf(AND, 'standalone'); ok('App: vor dem ersten Tipp noch nicht', !await voll(p));
     await p.click('#mMehr'); await p.click('#mHelp'); await ruhe(p); ok('App: erster Tipp macht Vollbild', await voll(p));
     ok('Name und Mitspieler sind da', await p.evaluate(() => document.getElementById('mName').textContent === 'Thomas' && window.__crok.net.code === 'voll23'));
-    await p.click('#helpBack'); await p.click('#mNeu'); await p.click('#mSolo'); await p.click('#btnSens'); await p.click('#btnFull'); await ruhe(p); ok('Knopf beendet es', !await voll(p));
-    await p.click('#btnMenu'); await ruhe(p); ok('und es bleibt aus', !await voll(p));
-    await p.click('#mNeu'); await p.click('#mSolo'); if (await p.isHidden('#sensPanel')) await p.click('#btnSens'); await p.click('#btnFull'); await ruhe(p); ok('Knopf holt es zurück', await voll(p));
+    await p.click('#helpBack'); await p.click('#mNeu'); await p.click('#mSolo'); await p.click('#mLos'); await p.click('#glocke'); await p.click('#btnSens'); await p.click('#btnFull'); await ruhe(p); ok('Knopf beendet es', !await voll(p));
+    await p.click('#glocke'); await p.click('#btnMenu'); await ruhe(p); ok('und es bleibt aus', !await voll(p));
+    await p.click('#mNeu'); await p.click('#mSolo'); await p.click('#mLos'); if (await p.isHidden('#sensPanel')) await p.click('#glocke'); await p.click('#btnSens'); await p.click('#btnFull'); await ruhe(p); ok('Knopf holt es zurück', await voll(p));
   })(), (async () => { const p = await lauf(AND, 'browser'); await p.click('#mMehr'); await p.click('#mHelp'); await ruhe(p); ok('im Browser unverändert', !await voll(p)); })(),
   (async () => { const p = await lauf(PAD, 'standalone'); await p.click('#mMehr'); await p.click('#mHelp'); await ruhe(p); ok('iPad: kein erzwungenes Vollbild', !await voll(p)); })(),
   (async () => {
     const p = await lauf(AND, 'fullscreen'); ok('Manifest-Vollbild: Knopf ausgeblendet', await p.evaluate(() => document.getElementById('btnFull').parentNode.hidden));
     const s = await p.context().newCDPSession(p); await s.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 40, bottom: 24 } });
-    await p.click('#mNeu'); await p.click('#mSolo'); await ruhe(p); await p.evaluate(() => { window.dispatchEvent(new Event('fullscreenchange')); });
-    const r = await p.evaluate(() => { const q = (i) => document.getElementById(i).getBoundingClientRect(); return { oben: Math.min(q('zPin').top, q('btnMenu').top), unten: innerHeight - q('modeBtn').bottom }; });
+    await p.click('#mNeu'); await p.click('#mSolo'); await p.click('#mLos'); await ruhe(p); await p.evaluate(() => { window.dispatchEvent(new Event('fullscreenchange')); });
+    const r = await p.evaluate(() => { const q = (i) => document.getElementById(i).getBoundingClientRect(); return { oben: Math.min(q('zPin').top, q('btnEmo').top || 99), unten: innerHeight - Math.max(q('modeBtn').bottom, q('glocke').bottom) }; });
     ok('Kamera und Gestenleiste bleiben frei', r.oben >= 40 && r.unten >= 24, JSON.stringify(r)); if (process.argv[2]) { await p.evaluate(() => { for (let i = 0; i < 40; i++) window.__crok.tick(1 / 60); if (window.__sitz) window.__sitz.schritt(performance.now()); window.__crok.render(); }); await p.screenshot({ path: process.argv[2] }); }
   })()]);
   console.log(bad ? 'FEHLER ' + bad : 'alles ok'); await b.close(); process.exit(bad ? 1 : 0);

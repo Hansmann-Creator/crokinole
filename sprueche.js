@@ -51,7 +51,7 @@ function stelle(q, o) {
   const k = Math.round(x) + 'px,' + Math.round(y) + 'px'; if (k === q.lage) return;
   q.lage = k; el.style.translate = k.replace(',', ' '); el.style.setProperty('--sy', Math.round(eng(o.m - y, 16, q.h - 16)) + 'px');
 }
-const knoepfe = () => ['btnEmo', 'btnReplay', 'leiste'].map($).filter((b) => b && !b.hidden).map((b) => b.getBoundingClientRect());
+const knoepfe = () => ['btnEmo', 'glocke'].map($).filter((b) => b && !b.hidden).map((b) => b.getBoundingClientRect());
 function ortDrueben() {
   const S = window.__szene, k = window.__sitz && window.__sitz.kopfBild(), { W, H, oben, g } = S.view;
   return k ? { ...k, oben: oben + 8, frei: knoepfe(), g } : { l: 0, r: 0, m: oben + 40, oben: oben + 8, unten: H, frei: knoepfe(), g, rechts: true };      // sie ist noch unterwegs oder nicht im Bild

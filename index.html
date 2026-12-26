@@ -59,6 +59,8 @@
 <link rel="modulepreload" href="suedseite.js">
 <link rel="modulepreload" href="optik.js">
 <link rel="modulepreload" href="zettel.js">
+<link rel="modulepreload" href="stubenmenue.js">
+<link rel="modulepreload" href="auftritt.js">
 <link rel="modulepreload" href="sitz.js">
 <link rel="modulepreload" href="eigen.js">
 <link rel="modulepreload" href="reaktion.js">
@@ -212,14 +214,13 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
       <i class="deko d-zweig"></i><i class="deko d-stern"></i>
     </div>
     <div id="leiste">
-      <svg id="leisteForm" aria-hidden="true"><defs><linearGradient id="lfG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b0f06"/><stop offset=".5" stop-color="#64200f"/><stop offset="1" stop-color="#7a2c16"/></linearGradient></defs><path class="gerade" d="M18 3H103a18 18 0 0 1 0 36H18a18 18 0 0 1 0-36z"/><path class="ecke" d="M18 3H103a18 18 0 0 1 18 18V62a18 18 0 0 1-18 18H92a18 18 0 0 1-18-18V48a9 9 0 0 0-9-9H18a18 18 0 0 1 0-36z"/></svg>
-      <button class="ib" id="btnMenu" aria-label="Menü"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-      <button class="ib" id="btnBare" aria-label="Alle Bedienelemente ausblenden"><svg viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/><path d="M4 20L20 4"/></svg></button>
-      <button class="ib" id="btnSens" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
-      <button class="ib" id="btnReplay" aria-label="Letzten Schuss noch einmal ansehen" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M11 7l-7 5 7 5V7zM20 7l-7 5 7 5V7z"/></svg></button>
-      <i class="deko d-kette"></i>
+      <button id="btnMenu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menü</button>
+      <button id="btnReplay" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M11 7l-7 5 7 5V7zM20 7l-7 5 7 5V7z"/></svg>Letzter Schuss</button>
+      <button id="btnSens"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Einstellungen</button>
+      <button id="btnBare"><svg viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/><path d="M4 20L20 4"/></svg>Nur das Brett</button>
     </div>
-    <button id="modeBtn" type="button" aria-label="Umsehen und Stein verschieben" aria-pressed="false"><span><svg viewBox="0 0 24 24"><circle cx="16.5" cy="12" r="5"/><path d="M2.5 12H8M4.5 7.5h5M4.5 16.5h5"/></svg></span><span><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M9.5 5.5L12 3l2.5 2.5M9.5 18.5L12 21l2.5-2.5M5.5 9.5L3 12l2.5 2.5M18.5 9.5L21 12l-2.5 2.5"/></svg></span><i class="deko d-orange"></i></button>
+    <button type="button" id="glocke" aria-label="Menü und Einstellungen" aria-expanded="false" aria-controls="leiste"><img src="ui/glocke.webp" alt=""></button>
+    <button id="modeBtn" type="button" aria-label="Umsehen und Stein verschieben" aria-pressed="false"><span><svg viewBox="0 0 24 24"><circle cx="16.5" cy="12" r="5"/><path d="M2.5 12H8M4.5 7.5h5M4.5 16.5h5"/></svg></span><span><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M9.5 5.5L12 3l2.5 2.5M9.5 18.5L12 21l2.5-2.5M5.5 9.5L3 12l2.5 2.5M18.5 9.5L21 12l-2.5 2.5"/></svg></span></button>
     <button class="ib" id="btnEmo" aria-label="Emote zeigen" aria-expanded="false" aria-controls="emoBar" hidden><svg class="bunt" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="url(#smG)"/><g fill="#ff7d5a" opacity=".6"><ellipse cx="10.5" cy="28" rx="4" ry="2.7"/><ellipse cx="37.5" cy="28" rx="4" ry="2.7"/></g><g fill="#4a1d08"><ellipse cx="17" cy="20" rx="2.9" ry="4.2"/><ellipse cx="31" cy="20" rx="2.9" ry="4.2"/></g><g fill="#fff"><circle cx="16.2" cy="18.3" r="1.1"/><circle cx="30.2" cy="18.3" r="1.1"/></g><path d="M13 28h22c-.6 7-5 11-11 11s-10.400-4-11-11z" fill="#6b1a10"/><path d="M17.500 36.600c1-2.400 3.500-3.800 6.500-3.800s5.500 1.400 6.500 3.800c-1.800 1.600-4 2.400-6.500 2.400s-4.700-.8-6.500-2.400z" fill="#ff6d63"/><path d="M14.300 28h19.400c0 2.200-.8 3.200-2 3.200H16.300c-1.200 0-2-1-2-3.200z" fill="#fff"/></svg><i class="deko d-muetze"></i></button>
   </div>
 </div>
@@ -270,7 +271,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 #app.bare #top,#app.bare #sensPanel,#app.bare #emoBar,#app.bare #cue{display:none!important}
 #turn,#hint{display:none!important}
 /* It sits exactly where the button that hid everything was, so the same spot switches back and forth. */
-#bareBack{position:absolute;right:calc(env(safe-area-inset-right) + 51px);top:calc(env(safe-area-inset-top) + 8px);opacity:.8}
+#bareBack{position:absolute;right:calc(env(safe-area-inset-right) + 10px);top:calc(env(safe-area-inset-top) + 8px);opacity:.8}
 #app.tutor #cue{display:none}
 #cue{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 60px);transform:translate(-50%,-10px);display:flex;align-items:center;gap:8px;padding:5px 16px 5px 8px;border-radius:999px;background:var(--panel);border:2px solid var(--gold);color:var(--gold);font:700 17px var(--display);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s}
 #cue.show{opacity:1;transform:translate(-50%,0)}
@@ -326,7 +327,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 @media (max-height:430px){#nameKarte{padding-top:6px}#nameKarte p{margin:4px 0 6px;font-size:16px;line-height:1.15}#nameKarte input{height:44px}#nameFeld2{margin-top:6px;font-size:16px}}
 #nameKarte input{box-sizing:border-box;width:100%;height:52px;padding:0 12px;border:1.5px solid var(--line);border-radius:3px;background:rgba(255,255,255,.45);color:var(--cream);font:400 24px var(--hand);text-align:center}
 #nameKarte input::placeholder{color:var(--mute);opacity:.8}
-#mNameK{position:absolute;z-index:3;left:calc(var(--sl) + 8px);top:calc(var(--st) + 8px);display:flex;align-items:center;gap:6px;height:44px;padding:0 10px;border:0;background:none;color:#ffe9c4;font:500 calc(15px*var(--g,1))/1.3 "Fredoka","Arial Rounded MT Bold",system-ui,sans-serif;text-shadow:0 1px 2px rgba(15,5,0,.95),0 0 6px rgba(15,5,0,.7);cursor:pointer}
+#mNameK{position:absolute;z-index:3;right:calc(var(--sr) + 6px);top:calc(var(--st) + 8px);display:flex;align-items:center;gap:6px;height:44px;padding:0 10px;border:0;background:none;color:#ffe9c4;font:500 calc(15px*var(--g,1))/1.3 "Fredoka","Arial Rounded MT Bold",system-ui,sans-serif;text-shadow:0 1px 2px rgba(15,5,0,.95),0 0 6px rgba(15,5,0,.7);cursor:pointer}
 #mNameK svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;opacity:.8}
 #raumListe p{margin:12px 0 0}#raumListe .big{margin-top:6px}
 #appInfo ol{margin:6px 0 10px;padding-left:24px;text-align:left;font-size:18.5px;line-height:1.3}#appInfo li{margin-bottom:6px}#appInfo li b{color:var(--gold)}
@@ -390,7 +391,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 <style>
 /* ---------- Zählzettel: alles, was man liest, steht auf Papier; alles, was man drückt, ist Ahorn oder Handschrift ----------
    Die Karten übernehmen ihre alten Regeln und bekommen hier nur Papier, Tinte und Handschrift als Farben untergeschoben. */
-:root{--hand:"Patrick Hand","Comic Sans MS",cursive;--sb:env(safe-area-inset-bottom);--st:env(safe-area-inset-top);--sl:env(safe-area-inset-left);--sr:env(safe-area-inset-right);--i0:#0b3590;--i1:#960d04;--papier:linear-gradient(100deg,#fffaf0,#f3e8cd);--ocker:#d8901c}
+:root{--rahmen:linear-gradient(135deg,#9a5226,#6b3115 40%,#8a4720 60%,#4d210d);--hand:"Patrick Hand","Comic Sans MS",cursive;--sb:env(safe-area-inset-bottom);--st:env(safe-area-inset-top);--sl:env(safe-area-inset-left);--sr:env(safe-area-inset-right);--i0:#0b3590;--i1:#960d04;--papier:linear-gradient(100deg,#fffaf0,#f3e8cd);--ocker:#d8901c}
 .card,#sensPanel,#tut,#emoBar,#toast,#cue,#rpTag{--display:var(--hand);--cream:#3a2c22;--mute:#5b4736;--line:rgba(58,44,34,.4);--gold:#8a4b06;
   background:var(--papier);color:var(--cream);border:0;border-radius:3px;box-shadow:0 1px 0 #cdb98f,0 10px 20px rgba(40,18,4,.5);font-family:var(--hand);font-weight:400;font-synthesis:none}
 .i0{color:var(--i0)}.i1{color:var(--i1)}
@@ -399,7 +400,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 #tools{width:100%;flex-wrap:nowrap;gap:7px;pointer-events:none}
 #tools .ib{pointer-events:auto}
 #top{padding-top:calc(var(--st) + 6px)}
-#btnEmo{position:absolute;right:calc(var(--sr) + 10px);top:calc(var(--st) + 110px)}
+#btnEmo{position:absolute;right:calc(var(--sr) + 10px);top:calc(var(--st) + 90px)}
 /* Der Umschalter unten links: eine schmale Nut aus dem Mahagoni der Brettzarge, darin ein Schieber aus Ahorn auf dem Zeichen,
    das gilt (Stein in Fahrt = Schnipsen, Pfeilkreuz = Umsehen). Ein Tipp irgendwo darauf schiebt ihn hinüber. Die
    Tippfläche ist rundum 6 Punkte größer als das, was man sieht. */
@@ -412,20 +413,17 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 #modeBtn svg{width:21px;height:21px;stroke-width:2.2}
 #modeBtn[aria-pressed] span{background:none;color:#f3d9b4}
 #modeBtn[aria-pressed=false] span:first-child,#modeBtn[aria-pressed=true] span:last-child{background:none;color:#3d1a08}
-/* Oben links der Stand, oben rechts die drei Knöpfe in einer Nut wie der Umschalter: Menü, Auge, Einstellungen. Zu sehen sind
+/* Oben der Stand. Zu sehen sind
    36 Punkte Höhe, zu treffen 48. */
 #top{justify-content:stretch}#tools{justify-content:space-between;align-items:flex-start;gap:8px}
-#pinRahmen{position:relative;flex:0 1 280px;margin-top:12px;min-width:0}
-#leiste{position:relative;flex:none;display:flex;height:42px;padding:0 5px}
-#leisteForm{position:absolute;left:0;top:0;width:121px;height:84px;overflow:visible;pointer-events:none;filter:drop-shadow(0 3px 4px rgba(20,8,2,.55))}
-#leisteForm path{fill:url(#lfG);stroke:#dcb57c;stroke-width:1.5}#leiste:has(#btnReplay[hidden]) .ecke,#leiste:not(:has(#btnReplay[hidden])) .gerade{display:none}
-/* Die Wiederholung hängt unter den Einstellungen an derselben Leiste, die damit um die Ecke läuft */
-#leiste #btnReplay{position:absolute;left:75px;top:42px;width:46px;height:42px;margin:0}#leiste #btnReplay::before{content:"";position:absolute;left:11px;right:11px;top:-1px;bottom:auto;width:auto;height:1px;background:rgba(243,217,180,.28)}
-#leiste #btnReplay:disabled svg{opacity:.32}#leiste #btnReplay[aria-pressed=true] svg{stroke:#ffc93f}
-#leiste .ib{position:relative;width:37px;height:48px;margin:-3px 0;border-radius:12px;background:none;box-shadow:none}
-#leiste .ib svg{width:19px;height:19px;stroke:#f3d9b4;stroke-width:2.1}
-#leiste .ib+.ib::before{content:"";position:absolute;left:0;top:16px;bottom:16px;width:1px;background:rgba(243,217,180,.28)}
-#leiste .ib:active svg{stroke:#ffc93f;transform:scale(.9)}
+#pinRahmen{position:relative;flex:0 1 306px;margin:4px auto 0;min-width:0}#pinRahmen::before{content:"";position:absolute;left:18%;right:18%;top:-14px;height:20px;background:linear-gradient(to top right,transparent 46%,#c89a5a 47% 53%,transparent 54%) left/26px 100% no-repeat,linear-gradient(to bottom right,transparent 46%,#c89a5a 47% 53%,transparent 54%) right/26px 100% no-repeat}
+@media (orientation:landscape){#pinRahmen{margin-left:0;transform-origin:0 0!important}}
+/* Die Glocke unten rechts: antippen, und darüber liegt ein Zettel mit allem, was man selten braucht */
+#glocke{position:fixed;right:calc(var(--sr) + 6px);bottom:calc(var(--sb) + 4px);width:62px;height:58px;padding:0;border:0;background:none;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#glocke img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 4px rgba(20,8,2,.5));transform-origin:50% 20%}#glocke:active img{transform:scale(.94)}#glocke[aria-expanded=true] img{animation:dPendel .22s ease-in-out 3}
+#leiste{position:fixed;z-index:6;right:calc(var(--sr) + 10px);bottom:calc(var(--sb) + 68px);display:grid;min-width:186px;padding:4px 6px;pointer-events:auto;background:var(--papier);border-radius:3px;box-shadow:0 1px 0 #cdb98f,0 10px 20px rgba(40,18,4,.5);transform:rotate(-.6deg);animation:mBlatt .16s ease-out}#leiste:not(.auf){display:none}
+#leiste button{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 10px;border:0;background:none;color:#3a2c22;font:400 20px var(--hand);text-align:left;cursor:pointer}#leiste button+button{border-top:1.5px solid rgba(58,44,34,.22)}
+#leiste svg{flex:none;width:22px;height:22px;fill:none;stroke:#8a4423;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}#leiste button:active{background:rgba(255,196,40,.35)}#leiste button:disabled{opacity:.4}
 #btnEmo,#bareBack{width:38px;height:38px;background:linear-gradient(#3b0f06,#64200f 60%,#7a2c16);box-shadow:inset 0 2px 4px rgba(15,3,0,.75),0 0 0 1.5px #dcb57c,0 3px 7px 1px rgba(20,8,2,.55)}
 #bareBack svg{width:20px;height:20px;stroke:#f3d9b4}:is(#btnEmo,#bareBack)::after{content:"";position:absolute;inset:-5px}
 /* Der Emote-Knopf steht für sich, mit einem bunten Gesicht */
@@ -439,22 +437,15 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 #pinRahmen .d-zweig{left:-12px;top:-12px;width:48px;height:26px}
 .d-stern{left:4px;top:46px;width:30px;height:52px;background-image:url(ui/schmuck/stern.webp);transform-origin:43% 0;animation:dPendel 7s ease-in-out infinite}
 @keyframes dPendel{0%,100%{transform:rotate(-2.2deg)}50%{transform:rotate(2.6deg)}}
-.d-kette{left:-7px;top:33px;width:80px;height:35px;background-image:url(ui/schmuck/kette.webp)}
-.d-kette::after,.d-lang::after{content:"";position:absolute;inset:0;background:center/100% 100% no-repeat url(ui/schmuck/kette-licht.webp);animation:dLicht 5s ease-in-out infinite}
 @keyframes dLicht{0%,100%{opacity:1}50%{opacity:.35}}
 .d-muetze{left:1px;top:-18px;width:44px;height:37px;background-image:url(ui/schmuck/muetze.webp);transform:rotate(-14deg);transform-origin:42% 73%}
-#modeBtn .d-orange{z-index:-1;left:84px;top:-4px;width:42px;height:33px;background-image:url(ui/schmuck/orange.webp);transform:rotate(8deg)}
-.d-lang{left:50%;top:calc(var(--st) + 42px);width:1400px;height:84px;margin-left:-700px;background-image:url(ui/schmuck/kettelang.webp)}.d-lang::after{background-image:url(ui/schmuck/kettelang-licht.webp)}
-#menu{overflow-x:hidden}.mWrap{position:relative}
-.d-stroh{right:calc(var(--sr) + 12px);top:calc(var(--st) + 74px);width:48px;height:67px;background-image:url(ui/schmuck/strohstern.webp);transform-origin:50% 0;animation:dPendel 9s ease-in-out infinite}
 #mSteine{position:relative}#mSteine .d-zweig2{z-index:1;right:-15px;top:-17px;width:52px;height:29px;transform:scaleX(-1) rotate(6deg)}
-#menu .mTaste{position:relative}#mNeu .d-schleife{left:-13px;top:-13px;width:52px;height:41px;background-image:url(ui/schmuck/schleife.webp);transform:rotate(-16deg)}
 /* die Zettel */
 .card{position:relative}#app.weihnacht .card::before{content:"";position:absolute;z-index:1;pointer-events:none;left:-14px;top:-24px;width:112px;height:65px;background:center/100% 100% no-repeat url(ui/schmuck/gesteck.webp);filter:drop-shadow(0 3px 3px rgba(40,18,4,.45))}
 #app.weihnacht :is(#help,#appInfo) .card::before{left:auto;right:8px;top:-13px;width:46px;height:64px;background-image:url(ui/schmuck/strohstern.webp)}
 #app.weihnacht :is(#info,#nameKarte) .card::before{left:auto;right:6px;top:-12px;width:42px;height:56px;background-image:url(ui/schmuck/herz.webp)}
 #app.weihnacht :is(#hist,#pass) .card::before{left:-10px;top:-16px;width:52px;height:62px;background-image:url(ui/schmuck/glocke.webp);transform:rotate(-9deg)}
-#app.weihnacht #round .card{padding-top:24px}
+#app.weihnacht #round:not(.sieg) .card{padding-top:20px}
 #app.weihnacht #round .card::before{left:-7px;right:-13px;top:-14px;width:auto;height:auto;aspect-ratio:398/96;background-image:url(ui/schmuck/kettekarte.webp)}
 #app.weihnacht #round .card::after{content:"";position:absolute;z-index:1;pointer-events:none;left:-7px;right:-13px;top:-14px;aspect-ratio:398/96;background:center/100% 100% no-repeat url(ui/schmuck/kettekarte-licht.webp);animation:dLicht 5s ease-in-out infinite}
 .ib,.ib[aria-pressed=true]{width:44px;height:44px;border:0;background:url(ui/mapleBtn.webp) center/56px 56px #dcb57c;box-shadow:0 3px 7px rgba(20,8,2,.55)}
@@ -481,11 +472,11 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 #emoOut.e12{--e:eKlatsch .5s ease-in-out 4}#emoOut:is(.e13,.e14){--e:eVerlegen 1s ease-in-out 2}#emoOut.e15{--e:eStaun 1.9s ease-out}#emoOut.e16{--e:eWink .5s ease-in-out 4}#emoOut.e5{--e:eJubel .5s cubic-bezier(.3,0,.6,1) 4}@keyframes eJubel{0%,100%{transform:scale(1.08,.9)}50%{transform:translateY(-34px) scale(.96,1.1)}}
 /* Sechs Emotes, zwei nebeneinander am rechten Rand: so bleiben Gesicht und Brett frei */
 /* Nur solange die Katze auf dem Brett sitzt: streicheln */
-#btnKatze{position:absolute;right:calc(var(--sr) + 10px);top:calc(var(--st) + 168px);width:47px;height:47px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:linear-gradient(#fff3d6,#f0c67a);box-shadow:0 0 0 1.5px #dcb57c,0 3px 7px 1px rgba(20,8,2,.55);animation:kzRuft 1.6s ease-in-out infinite}
+#btnKatze{position:absolute;right:calc(var(--sr) + 10px);top:calc(var(--st) + 150px);width:47px;height:47px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:linear-gradient(#fff3d6,#f0c67a);box-shadow:0 0 0 1.5px #dcb57c,0 3px 7px 1px rgba(20,8,2,.55);animation:kzRuft 1.6s ease-in-out infinite}
 #btnKatze::after{content:"";position:absolute;inset:-5px}#btnKatze[hidden],#app.bare #btnKatze,#app.amTisch #btnKatze{display:none}#btnKatze span{font-size:29px;line-height:1}#btnKatze i,.tKatze i{position:absolute;font-style:normal;font-size:20px;line-height:1;right:-3px;top:-6px;transform-origin:50% 100%;animation:kzHand 1.6s ease-in-out infinite}#btnKatze:active{scale:.93}
 @keyframes kzRuft{0%,100%{box-shadow:0 0 0 1.5px #dcb57c,0 3px 7px 1px rgba(20,8,2,.55)}50%{box-shadow:0 0 0 4px #ffc93f,0 3px 7px 1px rgba(20,8,2,.55)}}@keyframes kzHand{0%,100%{transform:rotate(-16deg)}50%{transform:rotate(14deg) translateX(-4px)}}
 @media (prefers-reduced-motion:reduce){#btnKatze,#btnKatze i,.tKatze i{animation:none}}
-#emoBar{z-index:2;top:calc(var(--st) + 166px);right:calc(var(--sr) + 10px);display:grid;grid-template-columns:46px 46px;gap:1px;padding:4px;border:0;border-radius:20px;background:linear-gradient(#3b0f06,#64200f 60%,#7a2c16);box-shadow:inset 0 2px 4px rgba(15,3,0,.75),0 0 0 1.5px #dcb57c,0 4px 12px 1px rgba(20,8,2,.6)}
+#emoBar{z-index:2;top:calc(var(--st) + 146px);right:calc(var(--sr) + 10px);display:grid;grid-template-columns:46px 46px;gap:1px;padding:4px;border:0;border-radius:20px;background:linear-gradient(#3b0f06,#64200f 60%,#7a2c16);box-shadow:inset 0 2px 4px rgba(15,3,0,.75),0 0 0 1.5px #dcb57c,0 4px 12px 1px rgba(20,8,2,.6)}
 #emoBar button{width:46px;height:46px;font-size:27px;border-radius:14px}#emoBar button:active{background:rgba(243,217,180,.25);transform:scale(.92)}
 /* Dieselbe Leiste zeigt auch die Sprüche der eigenen Figur; die Taste unten wechselt */
 :is(#emoBar,.tEmo) .wort{display:none;font:400 19px/1.05 var(--hand);color:#3a2c22;background:var(--papier);border-radius:13px;white-space:nowrap}
@@ -498,7 +489,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 .ruf.li{transform-origin:100% var(--sy,50%)}.ruf.an{opacity:1;scale:1;transition:opacity .12s,scale .3s cubic-bezier(.3,1.8,.5,1)}
 .ruf::after{content:"";position:absolute;left:-11px;top:calc(var(--sy,50%) - 8px);width:14px;height:16px;background:inherit;clip-path:polygon(0 70%,100% 0,100% 100%)}.ruf.li::after{left:auto;right:-11px;clip-path:polygon(100% 70%,0 0,0 100%)}
 #btnEmo[aria-expanded=true]{box-shadow:inset 0 2px 4px rgba(15,3,0,.75),0 0 0 3px #ffc93f,0 3px 7px 1px rgba(20,8,2,.55)}#btnEmo:disabled svg{opacity:.5}
-#sensPanel{top:calc(var(--st) + 64px);width:264px;max-height:calc(100% - 80px);padding:12px 16px 10px}
+#sensPanel{z-index:3;top:calc(var(--st) + 84px);width:264px;max-height:calc(100% - 160px);padding:12px 16px 10px}
 #sensPanel label{font-size:19px}#sensPanel small{font-size:14px;line-height:1.15}#sensPanel .quick small{font-size:14px}
 #sensPanel output{color:var(--i0)}
 #sensPanel>button{font-size:17px;border:1.5px solid var(--line);border-radius:3px;min-height:44px}
@@ -509,13 +500,13 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 #tut{top:calc(var(--st) + 64px);padding:10px 14px 4px;transform:rotate(-.6deg)}
 #tutStep{font-size:20px;color:var(--i0);font-weight:400}#tutText{font-size:18px;line-height:1.22;font-weight:400}#tutSkip{font-size:16px;min-height:40px}
 #app:has(.ov.open) #tools,#app:has(.ov.open) #tut,#app:has(.ov.open) #cue{visibility:hidden}
-/* Ein einziger Platz für alles, was das Spiel zu sagen hat: der Zettel unten rechts neben dem Umschalter. Dort liegt sonst der
-   Zählzettel, dessen Stand ohnehin oben hängt. So bleiben die Figur gegenüber und das Brett immer frei. */
+/* Ein einziger Platz für alles, was das Spiel zu sagen hat: der Zettel unten rechts neben dem Umschalter.
+   So bleiben die Figur gegenüber und das Brett immer frei. */
 #toast,#cue,#rpTag,#rpChip,#joinChip,#banner{position:absolute;left:auto;top:auto;right:calc(var(--sr) + 10px);bottom:calc(var(--sb) + 10px);width:min(268px,calc(100vw - var(--sl) - var(--sr) - 122px));max-width:none;text-align:center}
 #toast,#cue,#rpTag{display:flex;align-items:center;justify-content:center;min-height:52px;padding:7px 12px;text-wrap:balance}
 #toast,#cue{transform:translateY(8px) rotate(-.8deg)}#toast.show,#cue.show,#rpTag{transform:rotate(-.8deg)}
 #rpTag{white-space:normal;line-height:1.1}#cue{white-space:nowrap;padding:5px 10px}#cue svg{flex:0 1 auto;min-width:0}
-#rpChip,#joinChip{transform:none;padding:6px 10px;white-space:normal;line-height:1.15}
+#rpChip,#joinChip{right:calc(var(--sr) + 74px);width:min(268px,calc(100vw - var(--sl) - var(--sr) - 186px));transform:none;padding:6px 10px;white-space:normal;line-height:1.15}
 #banner{padding:0 0 4px;white-space:nowrap;font-size:42px;line-height:56px;background:var(--papier);border-radius:3px;box-shadow:0 1px 0 #cdb98f,0 10px 20px rgba(40,18,4,.5)}
 #app:has(#rpChip:not([hidden]),#joinChip:not([hidden])) :is(#toast,#cue,#banner){bottom:calc(var(--sb) + 66px)}
 #app:has(.ov.open) #toast{right:16px;left:16px;width:auto;margin:auto;max-width:340px}
@@ -526,31 +517,33 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
   #tutStep{font-size:17px}#tutText{font-size:16px;line-height:1.15;margin:1px 0 2px}#tutSkip{font-size:15px;min-height:32px;padding:4px 0;pointer-events:auto}
   #app.tutor #toast{bottom:calc(var(--sb) + 14px);z-index:1}
 }
-/* Der angepinnte Stand in der oberen Leiste, immer im Blick: Punkte, darunter die Steine, die noch kommen; in der Mitte
+/* Die Schiefertafel oben, immer im Blick: Punkte, darunter die Steine, die noch kommen; in der Mitte
    in Worten und mit einem Pfeil, wer dran ist, und in der Mitte die gewonnenen Runden und Spiele. Die Seite, die dran ist, ist ganz in ihrer
    Farbe gefüllt und springt beim Wechsel kurz auf, die andere tritt zurück. */
-#zPin{position:relative;width:100%;min-width:0;height:50px;margin-right:auto;display:grid;grid-template-columns:1fr auto 1fr;align-items:stretch;padding:3px 5px 2px;background:var(--papier);border-radius:3px;box-shadow:0 1px 0 #cdb98f,0 4px 9px rgba(20,8,2,.55);transform:rotate(-.8deg);font-family:var(--hand);color:#3a2c22;border:0;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#zPin{position:relative;display:grid;align-items:stretch;width:100%;min-width:0;height:66px;padding:0 2px;border:7px solid #7a3d1b;border-image:var(--rahmen) 7;background:#2b302e radial-gradient(circle at 30% 20%,rgba(240,240,225,.08),transparent 50%);box-shadow:0 5px 12px rgba(20,8,2,.55),inset 0 0 12px rgba(0,0,0,.65);transform:rotate(-.4deg);font-family:var(--hand);color:#f4efe2;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #zPin:not(:disabled){pointer-events:auto}
 /* das kleine i: am Stand oben und neben der Moduswahl im Menü */
 #zPin:not(:disabled)::after,.iZch{content:"i";display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:#8a4423;color:#ffeccb;font:700 13px/1 Georgia,serif;box-shadow:0 1px 3px rgba(30,8,0,.55)}
-#zPin:not(:disabled)::after{position:absolute;right:-7px;bottom:-7px}
+#zPin:not(:disabled)::after{position:absolute;left:calc(50% - 9.5px);bottom:-13px}
 @media (orientation:landscape) and (max-height:600px){#btnKatze{top:calc(var(--st) + 110px);right:calc(var(--sr) + 68px)}#emoBar{top:calc(var(--st) + 100px);right:calc(var(--sr) + 68px);grid-template-columns:repeat(4,46px)}#emoBar.worte{grid-template-columns:auto auto}}
-#app.weihnacht #zPin::before{display:none}
-#zPin::before{content:"";position:absolute;left:50%;top:-5px;width:11px;height:11px;margin-left:-5.5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff9d8a,#c8281c 45%,#7d0f08);box-shadow:1px 3px 3px rgba(30,8,0,.5)}
 /* Je Seite: wer (und ob er dran ist), groß die Punkte, darunter die Steine, die noch kommen; gewonnene Spiele als kleine Pokale.
    In der Mitte, kleiner und blasser, nur wie weit die Partie ist. */
 #zPin{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
-#zPin>div{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;border-radius:2px}
-#zPin>div:not(.mitte){container-type:inline-size;transition:background .25s}
-#zPin .name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-size:min(15px,196cqw/var(--l));line-height:14px}
-#zPin b{display:flex;align-items:center;gap:5px;font-weight:400;font-size:29px;line-height:23px}
-#zPin b::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--p0);box-shadow:0 0 0 1px rgba(30,15,5,.45)}#zPin .i1 b::before{background:radial-gradient(circle,var(--k1,var(--p1)) 38%,var(--p1) 44%)}
-#zPin i{height:6px;width:calc(var(--n)*6px);margin-top:1px;background:radial-gradient(circle,currentColor 2.1px,transparent 2.5px) 0 0/6px 6px}
-#zPin .dran{background:var(--i0);color:#fff6e2;box-shadow:0 0 0 2px #ffc93f,0 2px 5px rgba(30,8,0,.45)}#zPin .i1.dran{background:var(--i1)}
-#zPin .dran b::before,#zPin .i1.dran b::before{box-shadow:0 0 0 1.5px #fff6e2}
+#zPin>div{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0}
+#zPin>div:not(.mitte){container-type:inline-size}
+#zPin .name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-size:min(17px,196cqw/var(--l));line-height:16px}
+#zPin b{display:block;font-weight:400;font-size:29px;line-height:24px}
+#zPin .i0{color:var(--h0)}#zPin .i1{color:var(--h1)}
+#zPin i{height:6px;width:calc(var(--n)*6px);margin-top:1px;background:radial-gradient(circle,currentColor 2.1px,transparent 2.5px) 0 0/6px 6px;opacity:.85}
+#zPin>div:not(.dran,.mitte){opacity:.72}#zPin.ueben>div{opacity:1!important}
+/* wer dran ist: heller Kreidegrund in der Steinfarbe, dicker gelber Strich unter dem Namen */
+#zPin .dran{margin:2px;border-radius:4px;background:color-mix(in srgb,var(--b0) 72%,transparent);box-shadow:inset 0 0 0 2px #ffd25e;color:#fff}#zPin .i1.dran{background:color-mix(in srgb,var(--b1) 72%,transparent)}
+#zPin .dran .name{color:#ffe08a}
 #zPin.wechsel .dran{animation:zDran .5s cubic-bezier(.3,1.6,.5,1) 2}@keyframes zDran{0%{transform:scale(1)}40%{transform:scale(1.16)}100%{transform:scale(1)}}
-#zPin .mitte{padding:0 9px;color:#6d5644;font-size:14px;line-height:16px;white-space:nowrap}
-#zPin .mitte.weg{color:#a3231a}#zPin .mitte{--li:var(--i0);--re:var(--i1)}
+#zPin .mitte{padding:0 9px;color:#e6e0cf;font-size:14px;line-height:16px;white-space:nowrap}
+#zPin .mitte.weg{color:#ff9a8c}#zPin .mitte{--li:var(--h0);--re:var(--h1)}
+:is(#zPin,#round) .stand .runden i{background:rgba(244,239,226,.08)!important;box-shadow:inset 0 0 0 1px rgba(244,239,226,.45)!important}:is(#zPin,#round) .stand .runden i.li{background:var(--li)!important}:is(#zPin,#round) .stand .runden i.re{background:var(--re)!important}:is(#zPin,#round) .stand .runden i.un{background:linear-gradient(115deg,var(--li) 50%,var(--re) 50%)!important}
+:is(#zPin,#round) .stand .runden i.jetzt{background:radial-gradient(circle,#fff 1.7px,transparent 2.2px)!important;box-shadow:inset 0 0 0 1.6px #fff!important}:is(#zPin,#round) .stand .frei svg{fill:rgba(244,239,226,.08);stroke:rgba(244,239,226,.5)}
 /* gewonnene Spiele (Pokale) und Runden (Felder), siehe modi.js */
 .stand{display:flex;flex-direction:column;align-items:center;gap:3px;--k:1}.stand .wort{font-size:calc(13px*var(--k));line-height:calc(14px*var(--k));white-space:nowrap}
 .stand .rh{display:flex;align-items:center;justify-content:center;gap:5px;line-height:1}.stand .rh>span{display:flex;gap:2px;align-items:center;justify-content:center;width:calc(54px*var(--k))}
@@ -563,9 +556,9 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 #app .stand .spiele i{width:calc(17px*var(--k));height:calc(18px*var(--k))}.stand svg{display:block;width:100%;height:100%;fill:rgba(74,48,28,.1);stroke:rgba(74,48,28,.42);stroke-width:1.3;stroke-linejoin:round}
 .stand .li svg{fill:var(--li);stroke:var(--li)}.stand .re svg{fill:var(--re);stroke:var(--re)}
 #app .stand .zahl b{font-size:calc(27px*var(--k));line-height:calc(25px*var(--k))}.stand .zahl{font-size:20px}
-#zPin.ueben{grid-template-columns:repeat(3,1fr)}#zPin.ueben b{font-size:28px;line-height:25px}#zPin.ueben b::before{display:none}#zPin.ueben small{font-size:15.5px;line-height:16px}#zPin.ueben .mitte{padding:0;color:inherit}
-@media (max-width:384px){#zPin .mitte{padding:0 6px;font-size:12.5px;line-height:15px}#zPin b{font-size:27px;gap:4px}#zPin b::before{width:10px;height:10px}#zPin .stand{--k:.94}#zPin .stand .rh{gap:3px}}
-@media (max-width:345px){#zPin{padding:3px 3px 2px}#zPin .mitte{padding:0 5px;font-size:11.5px;line-height:14px}#zPin b{font-size:24px}#zPin b::before{width:8px;height:8px}#zPin i{width:calc(var(--n)*5px);background-size:5px 6px}}
+#zPin.ueben{grid-template-columns:repeat(3,1fr)}#zPin.ueben b{font-size:28px;line-height:25px}#zPin.ueben small{font-size:15.5px;line-height:16px}#zPin.ueben .mitte{padding:0;color:inherit}
+@media (max-width:384px){#zPin .mitte{padding:0 6px;font-size:12.5px;line-height:15px}#zPin b{font-size:27px}#zPin .stand{--k:.94}#zPin .stand .rh{gap:3px}}
+@media (max-width:345px){#zPin .mitte{padding:0 5px;font-size:11.5px;line-height:14px}#zPin b{font-size:24px}#zPin i{width:calc(var(--n)*5px);background-size:5px 6px}}
 #infoStand{margin:0 0 8px;font-size:17px;line-height:1.25}
 .zch{width:1.05em;height:1.05em;vertical-align:-.17em;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 /* Karten */
@@ -583,31 +576,23 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 @keyframes pulse{50%{box-shadow:0 5px 12px rgba(20,8,2,.55),0 0 0 6px rgba(216,144,28,.4)}}
 .mGo.pulse{animation:none}.mGo.pulse .kringel{animation:kreis 1.2s ease-in-out infinite}
 @keyframes kreis{50%{opacity:.35}}
-/* Startmenü: ein Titelbild. Oben das Logo, in der Mitte sitzt die gewählte Figur groß am Tisch (Pfeile oder Wischen wechseln
-   sie), unten höchstens zwei Knöpfe und zwei leise. Alles, was man wählt, liegt in Blättern (.mBlatt), die von unten kommen. Gold, dunkler Rand und dicke Kante der Knöpfe kommen vom Logo. */
-#menu{display:none;padding:calc(var(--st) + 10px) calc(var(--sr) + 18px) calc(var(--sb) + 8px) calc(var(--sl) + 18px);overflow:hidden;
-  background:linear-gradient(rgba(52,18,7,.85),rgba(52,18,7,.45) 11%,rgba(52,18,7,0) 22%)}
+/* Startmenü: Gewählt wird auf dem Tisch (stubenmenue.js). Die Knöpfe dazu liegen unsichtbar über den Gegenständen und sind nur beim Bedienen mit der Tastatur
+   zu sehen. In HTML bleiben Logo, Name, die Pfeile neben der Figur und die Blätter (.mBlatt) für Steine und Spielbuch. */
+#menu{display:none;padding:0;overflow:hidden;background:linear-gradient(rgba(52,18,7,.5),rgba(52,18,7,0) 14%)}
 #menu.open{display:block}
-.mWrap{width:100%;height:100%;max-width:400px;margin:0 auto;display:flex;flex-direction:column;align-items:center}
-.mWrap h1{flex:none;margin:0;line-height:0}.mWrap h1 img{width:min(236px,26vh);height:auto;filter:drop-shadow(0 5px 10px rgba(20,8,2,.55))}
 #menu button{font-family:"Fredoka","Arial Rounded MT Bold",system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
-#mBuehne{position:relative;flex:1;min-height:0;width:100%;touch-action:none}
-#mRaum{position:absolute;inset:-4px 0 66px}
-.mPfeil{position:absolute;z-index:2;bottom:12px;width:52px;height:52px;padding:0;border:0;background:none;display:grid;place-items:center}
-.mPfeil svg{width:24px;height:31px;overflow:visible;fill:none;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 3px rgba(20,8,2,.5))}
+.mWrap h1{position:absolute;left:calc(var(--sl) + 8px);top:calc(var(--st) + 8px);margin:0;line-height:0}.mWrap h1 img{width:clamp(96px,17vh,170px);height:auto;filter:drop-shadow(0 4px 8px rgba(20,8,2,.55))}
+#mBuehne{position:absolute;inset:0;touch-action:none}
+.mPfeil{position:absolute;width:52px;height:52px;margin:-26px;padding:0;border:0;background:none;display:grid;place-items:center}
+.mPfeil svg{width:22px;height:29px;overflow:visible;fill:none;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 3px rgba(20,8,2,.5))}
 .mPfeil .r{stroke:#3a1705;stroke-width:12}.mPfeil .v{stroke:#ffd257;stroke-width:6}
-.mPfeil:active{transform:scale(.88)}#mVor{left:0}#mNach{right:0}
-#mFigurZeile{position:absolute;z-index:1;left:0;right:0;bottom:2px;text-align:center}
-#nFigur{display:block;font:700 30px/36px "Fredoka","Arial Rounded MT Bold",system-ui,sans-serif;color:#ffe9b0;-webkit-text-stroke:6px #3a1705;paint-order:stroke fill;text-shadow:0 3px 0 #3a1705}
-#mFigur{display:flex;justify-content:center}
-#mFigur button{position:relative;width:20px;height:24px;padding:0;border:0;background:none;font-size:0}
-#mFigur img{display:none}
-#mFigur button::after{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:rgba(255,240,212,.5);box-shadow:0 0 0 1.5px rgba(58,23,5,.75);transition:transform .2s}
-#mFigur button[aria-pressed=true]::after{background:#ffc93f;transform:scale(1.5)}
-.mUnten{position:relative;z-index:0;flex:none;width:100%;display:flex;flex-direction:column;gap:10px}
-/* dunkel wird es erst unter der Figur, ab dem Namen */
-.mUnten::before{content:"";position:absolute;z-index:-1;inset:-74px -100vw -60px;pointer-events:none;background:linear-gradient(rgba(40,14,5,0),rgba(40,14,5,.86) 26px,rgba(40,14,5,.96) 70px)}
-.mWrap h1,.d-stroh{transition:opacity .2s}#menu:has(.mBlatt:not([hidden])) :is(#mFigurZeile,.mPfeil){opacity:0}#menu.eng :is(.mWrap h1,.d-stroh,.d-lang){opacity:0}
+.mPfeil:active{transform:scale(.88)}
+#mFigurZeile{position:absolute;transform:translate(-50%,-50%) rotate(-1deg);padding:1px 16px 3px;background:var(--papier);border-radius:3px;box-shadow:0 1px 0 #cdb98f,0 4px 9px rgba(20,8,2,.5);pointer-events:none}
+.mUnten button,[data-b=neu]>button:not(.mZu),#mModus [data-m]{position:absolute;margin:0;padding:0;border:0;background:none;opacity:0;font-size:12px;overflow:hidden}
+.mUnten button:focus-visible,[data-b=neu]>button:not(.mZu):focus-visible,#mModus [data-m]:focus-visible{opacity:1;color:transparent;outline:3px solid #ffc93f;border-radius:10px}:is(.mUnten,[data-b=neu]) button:focus-visible>*{visibility:hidden}
+#menu:has(.mBlatt:not([hidden])) :is(#mFigurZeile,.mPfeil,.mUnten,#mNameK){visibility:hidden}#menu:has([data-b=neu]:not([hidden])) h1{visibility:hidden}
+#nFigur{display:block;font:400 calc(24px*var(--g,1))/1.15 var(--hand);color:#3a2413;white-space:nowrap}
+#mFigur{position:absolute;left:50%;top:0;width:0;height:0;overflow:hidden}#mFigur button{width:20px;height:20px;padding:0;border:0}
 /* die Steine liegen in einer Leiste aus Ahorn, die Wahl in einer Mulde */
 #mSteine{margin-top:8px;padding:5px;border:3px solid #2e1104;border-radius:20px;background:url(ui/mapleBig.webp) center/110% 170% #dcb57c;box-shadow:inset 0 2px 0 rgba(255,246,222,.75),0 4px 10px rgba(10,3,0,.45)}
 #mBretter{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -618,42 +603,27 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 #mSets button{position:relative;height:58px;padding:0;border:0;border-radius:14px;background:none;font-size:0}
 #mSets img{position:relative;display:block;width:min(50px,100%);height:auto;margin:0 auto;transition:transform .2s}
 #mSets button[aria-pressed=true]{background:rgba(74,28,8,.62);box-shadow:inset 0 2px 5px rgba(30,8,0,.7),0 1px 0 rgba(255,246,222,.6)}
-#mModus,#mGrafArt{display:grid;grid-template-columns:1fr 1fr 1fr 44px;border-radius:16px;background:rgba(40,14,5,.72);box-shadow:inset 0 2px 5px rgba(20,6,0,.7),0 1px 0 rgba(255,220,180,.18)}
-#mModus button,#mGrafArt button{min-height:44px;padding:0;border:0;background:none;color:#eac9a0;font-weight:500;font-size:16px;border-radius:16px;white-space:nowrap}
-#mModus [aria-pressed=true],#mGrafArt [aria-pressed=true]{color:#43190a;font-weight:600;background:url(ui/mapleBig.webp) center/160% 190% #dcb57c;box-shadow:0 2px 4px rgba(15,3,0,.6),inset 0 1px 0 rgba(255,250,232,.75)}
-#mInfo{display:grid;place-items:center}#mInfo .iZch{width:24px;height:24px;font-size:16px;background:#ffeccb;color:#5a2410}
+#mGrafArt{display:grid;border-radius:16px;background:rgba(40,14,5,.72);box-shadow:inset 0 2px 5px rgba(20,6,0,.7),0 1px 0 rgba(255,220,180,.18)}
+#mGrafArt button{min-height:44px;padding:0;border:0;background:none;color:#eac9a0;font-weight:500;font-size:16px;border-radius:16px;white-space:nowrap}
+#mGrafArt [aria-pressed=true]{color:#43190a;font-weight:600;background:url(ui/mapleBig.webp) center/160% 190% #dcb57c;box-shadow:0 2px 4px rgba(15,3,0,.6),inset 0 1px 0 rgba(255,250,232,.75)}
+#mInfo{position:absolute;width:44px;height:44px;margin:-22px;padding:0;border:0;background:none;display:grid;place-items:center}#mInfo .iZch{width:25px;height:25px;font-size:16px;background:#ffeccb;color:#5a2410}
 #mGrafArt{grid-template-columns:1fr 1fr 1fr}
-#mModusKurz,#mGrafSatz{margin:-3px 0 2px;min-height:17px;font:500 13.5px/17px "Fredoka","Arial Rounded MT Bold",system-ui,sans-serif;text-align:center;color:#f3dcb8;text-shadow:0 1px 3px rgba(20,6,0,.8)}
+#mGrafSatz{margin:-3px 0 2px;min-height:17px;font:500 13.5px/17px "Fredoka","Arial Rounded MT Bold",system-ui,sans-serif;text-align:center;color:#f3dcb8;text-shadow:0 1px 3px rgba(20,6,0,.8)}
 #infoRegeln{margin:4px 0 14px;text-align:left;font-size:18px;line-height:1.25}#infoRegeln dt{font-size:21px;color:var(--i0)}#infoRegeln dd{margin:0 0 9px}
 #roundWie{margin:6px 0 2px;font-size:18px;line-height:1.2;color:var(--cream)}#lobbyModus:empty{display:none}
 .hRounds{flex-wrap:wrap}.hRounds span{min-width:52px}
-#menu .mTaste{display:block;width:100%;min-height:58px;padding:6px 12px 9px;border:3px solid #2e1104;border-radius:20px;text-align:center;color:#ffeccb;
-  background:linear-gradient(#8a4423,#6a2e14 60%,#5a2410);box-shadow:inset 0 2px 0 rgba(255,205,160,.35),inset 0 -5px 0 #3f1708,0 4px 10px rgba(10,3,0,.45)}
-#menu .mTaste b{display:block;font-weight:600;font-size:19px;line-height:1.15}#menu .mTaste small{display:block;font-weight:500;font-size:13px;line-height:1.2;color:#eac9a0}
-#menu .mTaste.haupt{min-height:72px;border-radius:24px;color:#43190a;background:linear-gradient(#ffeb9c,#ffcb45 52%,#f9a922);box-shadow:inset 0 2px 0 rgba(255,253,232,.9),inset 0 -6px 0 #cf7410,0 5px 14px rgba(10,3,0,.5)}
-#menu .mTaste.haupt b{font-weight:700;font-size:24px}#menu .mTaste.haupt small{font-size:13.5px;color:#6b3208}
-#menu .mTaste:active{transform:translateY(3px);filter:brightness(.95)}
-#menu .mTaste[disabled]{filter:saturate(.35) brightness(.8)}
-#mOnline.pulse,#mRuf{animation:mRuf 1.2s ease-in-out infinite}@keyframes mRuf{50%{filter:brightness(1.12)}}
-/* ein goldener Knopf genügt: was darunter steht, tritt zurück */
-#menu :is(#mRuf,#mResume):not([hidden])~.haupt{min-height:56px;border-radius:20px;color:#ffeccb;background:linear-gradient(#8a4423,#6a2e14 60%,#5a2410);box-shadow:inset 0 2px 0 rgba(255,205,160,.35),inset 0 -5px 0 #3f1708,0 4px 10px rgba(10,3,0,.45)}
-#menu :is(#mRuf,#mResume):not([hidden])~.haupt b{font-weight:600;font-size:19px}#menu #mRuf:not([hidden])~#mResume small{color:#eac9a0}
-#menu .mLeise{display:flex;gap:10px}
-#menu .mLeise button{flex:1;height:48px;padding:0;display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:16px;background:rgba(40,14,5,.55);color:#ffe9c4;font-weight:500;font-size:17px}
-#menu .mLeise img{width:34px;height:34px}#menu .mLeise svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 /* die Blätter: dunkles Holz, unten am Rand; daneben tippen schließt sie, die Figur bleibt darüber zu sehen */
 #mBlaetter{position:absolute;z-index:4;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:calc(var(--st) + 10px) calc(var(--sr) + 10px) calc(var(--sb) + 10px) calc(var(--sl) + 10px);background:linear-gradient(rgba(25,8,2,0) 20%,rgba(25,8,2,.45))}
 .mBlatt{position:relative;width:100%;max-width:420px;max-height:100%;overflow-y:auto;touch-action:pan-y;display:flex;flex-direction:column;gap:10px;padding:14px 16px 16px;border:3px solid #2e1104;border-radius:26px;background:linear-gradient(#5d2812,#431a0a);box-shadow:inset 0 2px 0 rgba(255,205,160,.3),0 10px 34px rgba(10,3,0,.6);animation:mBlatt .22s ease-out}
 @keyframes mBlatt{from{transform:translateY(26px);opacity:0}}
+/* „Neue Partie“ ist kein Blatt, sondern der Blick aufs Brett */
+#mBlaetter:has([data-b=neu]:not([hidden])){padding:0;background:none}.mBlatt[data-b=neu]{position:absolute;inset:0;max-width:none;padding:0;border:0;border-radius:0;background:none;box-shadow:none;overflow:hidden;touch-action:none;display:block;animation:none}
+.mBlatt[data-b=neu] h2{position:absolute;left:50%;top:calc(var(--st) + 10px);transform:translateX(-50%) rotate(-1deg);margin:0;padding:3px 18px 5px;white-space:nowrap;font:400 calc(23px*var(--g,1))/1.2 var(--hand);color:#3a2413;background:var(--papier);border-radius:4px;box-shadow:0 3px 8px rgba(20,8,2,.5)}
+#menu [data-b=neu] .mZu{right:calc(var(--sr) + 6px);top:calc(var(--st) + 8px);filter:drop-shadow(0 1px 3px #200a02) drop-shadow(0 0 5px #200a02)}
 .mBlatt h2{margin:0 44px;text-align:center;font:600 23px/1.2 "Fredoka","Arial Rounded MT Bold",system-ui,sans-serif;color:#ffe9b0}
-.mBlatt h3{margin:4px 0 -4px;text-align:center;font:500 14.5px/1.2 "Fredoka","Arial Rounded MT Bold",system-ui,sans-serif;color:#eac9a0}
 #menu .mZu{position:absolute;right:6px;top:6px;width:44px;height:44px;padding:0;border:0;background:none;display:grid;place-items:center;color:#ffe9c4}.mZu svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
-.mDrei{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-#menu .mDrei .mTaste{min-height:0;padding:7px 2px 11px;border-radius:18px;white-space:nowrap}#menu .mDrei b{font-size:min(16px,4.3vw)}#menu .mDrei small{font-size:min(12.5px,3.4vw)}
-.mDrei svg{display:block;width:40px;height:40px;margin:0 auto 2px;fill:none;stroke:#ffe0ae;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.mDrei .k{stroke:#ffc93f;stroke-width:2.4}
 #menu .mZeile{width:100%;min-height:48px;padding:0 14px;border:0;border-radius:15px;background:rgba(25,8,2,.42);color:#ffe9c4;font-weight:500;font-size:17px}
-#menu .mZeile:active,#menu .mLeise button:active{filter:brightness(1.25)}
-.mPaar{display:flex;gap:8px}#menu .mPaar .mZeile{flex:1;padding:0 4px;white-space:nowrap;font-size:min(16.5px,4.5vw)}
+#menu .mZeile:active{filter:brightness(1.25)}
 #mWessen{display:flex;gap:4px;padding:4px;border-radius:16px;background:rgba(20,7,2,.5)}#mWessen button{flex:1;min-width:0;height:44px;padding:0 8px;border:0;border-radius:12px;background:none;color:#eac9a0;font:500 16px "Fredoka","Arial Rounded MT Bold",system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mWessen button[aria-pressed=true]{background:rgba(255,226,170,.18);color:#fff3dc;box-shadow:inset 0 0 0 1.5px rgba(255,201,74,.6)}
 .mSatz{margin:0;text-align:center;font:500 14.5px/1.35 "Fredoka","Arial Rounded MT Bold",system-ui,sans-serif;color:#eac9a0}.mSatz b{font-weight:600;font-size:17px;color:#ffeccb}
 #menu .links{display:flex;flex-direction:column;gap:8px}
@@ -661,30 +631,44 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 .mSchalter i{flex:none;width:46px;height:26px;border-radius:13px;background:rgba(20,6,0,.75);box-shadow:inset 0 2px 4px rgba(10,3,0,.7);position:relative;transition:background .15s}
 .mSchalter i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#c9a27c;transition:transform .15s}
 .mSchalter[aria-checked=true] i{background:#c98a22}.mSchalter[aria-checked=true] i::after{transform:translateX(20px);background:#fff3d6}
-@media (max-height:760px) and (orientation:portrait){
-  .mWrap h1 img{width:min(150px,22vh)}#mRaum{bottom:56px}#nFigur{font-size:26px;line-height:30px}.mPfeil{bottom:6px}
-  .mUnten{gap:8px}#menu .mTaste{min-height:52px;padding:4px 10px 8px}#menu .mTaste.haupt{min-height:62px}#menu .mTaste.haupt b{font-size:21px}
-  .mBlatt{gap:8px;padding:10px 14px 13px}#menu .mZeile{min-height:44px}
-}
+@media (max-height:760px) and (orientation:portrait){.mBlatt{gap:8px;padding:10px 14px 13px}#menu .mZeile{min-height:44px}}
 #mStand,#mBild{margin:0;text-align:center;font:500 12.5px/16px var(--display);color:#f3dcb8;text-shadow:0 1px 2px rgba(15,5,0,.8)}
-@media (max-height:600px) and (orientation:portrait){.mWrap h1{display:none}}
-/* Rundenende: oben liegt das ausgezählte Brett offen */
-#round{place-items:end center;background:linear-gradient(transparent 45%,rgba(20,8,2,.5))}
-#round .card{padding:10px 18px 14px;transform:rotate(.8deg)}
-#round h2{font-size:27px;margin-bottom:2px}
-#roundTab{margin:0 0 4px}#roundTab th,#roundTab td{padding:1px 2px;text-align:center;font-weight:400;font-size:23px;line-height:1.25}
+/* Rundenende: oben liegt das ausgezählte Brett offen, davor die Schiefertafel mit dem Ergebnis und das Holzschild zum Weiterspielen */
+#round{place-items:end center;background:linear-gradient(transparent 55%,rgba(20,8,2,.45))}
+#round .card{width:min(400px,100%);max-height:100%;overflow-y:auto;overflow-x:hidden;padding:12px 14px;transform:none;color:#f4efe2;--cream:#f4efe2;--line:rgba(244,239,226,.3);--i0:var(--h0);--i1:var(--h1);background:#2b302e radial-gradient(circle at 25% 20%,rgba(240,240,225,.07),transparent 45%);border:9px solid #7a3d1b;border-image:var(--rahmen) 9;box-shadow:0 8px 22px rgba(20,8,2,.6),inset 0 0 16px rgba(0,0,0,.6)}
+#round h2{font-size:27px;margin:0;padding:0;border:0;text-align:center;color:#ffe08a;text-wrap:balance}
+#roundTafel{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;text-align:center;margin:2px 0}
+#roundTafel>div:not(.mitte)>span{display:block;font-size:21px;line-height:1.1;white-space:nowrap}#roundTafel>div:not(.mitte)>b{display:block;font:400 54px/1 var(--hand);opacity:.8}#roundTafel .t0{color:var(--h0)}#roundTafel .t1{color:var(--h1)}#roundTafel.links .t0>b,#roundTafel.rechts .t1>b{opacity:1;font-size:66px;line-height:54px}
+#round .mitte{--li:var(--h0);--re:var(--h1);color:#f4efe2;--k:1.15}
+#roundWie{margin:2px 0 0;font-size:17.5px;line-height:1.2;text-align:center;color:#e6e0cf}
+#roundMehr{display:block;margin:0 auto;padding:0 16px;height:38px;border:0;background:none;color:#e6e0cf;font:400 17px var(--hand);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+#roundTab{margin:0 0 4px}#roundTab th,#roundTab td{padding:1px 2px;text-align:center;font-weight:400;font-size:22px;line-height:1.2}
 #roundTab thead th{font-size:16px;color:var(--cream)}#roundTab tr>th:first-child{text-align:left;white-space:nowrap}
-#roundTab tbody tr+tr>*{border-top:1.5px solid var(--line)}#roundTab tbody tr:first-child>*{border-top:1.5px solid var(--line)}
-#roundTab td.sum{color:inherit;font-weight:400;font-size:27px;border-left:1.5px solid var(--line)}
-#roundTab td.nix{color:rgba(58,44,34,.4)}#roundTab td.won{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+#roundTab tbody tr>*{border-top:1.5px solid var(--line)}
+#roundTab td.sum{color:inherit;font-weight:400;font-size:26px;border-left:1.5px solid var(--line)}
+#roundTab td.nix{opacity:.4}#roundTab td.won{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
 #roundTab td.now{text-decoration:none;background:radial-gradient(closest-side,transparent 86%,var(--ocker) 87%,var(--ocker) 95%,transparent 97%) center/48px 34px no-repeat}
 .dot{box-shadow:0 0 0 1px rgba(30,15,5,.45)}
 #roundCalc{margin:2px 0 8px;font-size:17px;line-height:1.2;border-top:1.5px solid var(--line);padding-top:4px}
 #roundCalc div,#roundCalc .i0,#roundCalc .i1{padding:0;margin:0;background:none}
-#roundCalc .i0{color:var(--i0)}#roundCalc .i1{color:var(--i1)}
-#round .big{margin-top:6px}
-#roundWart{min-height:20px;margin:4px 0 0;font-size:18px;line-height:20px;text-align:center;color:var(--cream)}
+#roundCalc .i0{color:var(--h0)}#roundCalc .i1{color:var(--h1)}
+#round .big{margin-top:4px}#round .big:not(.go){min-height:44px;border:0;color:#f4efe2}
+#round .big.go,.holz{border-radius:9px;background:url(ui/mapleBig.webp) center/118% 230% #ffd27a;background-blend-mode:multiply;box-shadow:0 2px 0 #a3631d,0 6px 12px rgba(10,4,0,.55),inset 0 1px 0 rgba(255,250,225,.7)}
+#roundWart{min-height:20px;margin:2px 0 0;font-size:18px;line-height:20px;text-align:center;color:#ffe08a}
 #roundGo:disabled,.tWahl .haupt:disabled{filter:saturate(.35) brightness(.97);box-shadow:none;opacity:.8;cursor:default}
+/* Ende der Partie: die Figuren stehen auf der Bühne (auftritt.js), darunter groß der Endstand */
+#round.sieg{background:linear-gradient(transparent 50%,rgba(10,5,3,.62) 74%)}#round.sieg .card{border:0;background:none;box-shadow:none;padding:0 4px;text-shadow:0 2px 5px rgba(0,0,0,.6);overflow:visible}#app #round.sieg .card::before,#app #round.sieg .card::after{display:none}
+#round.sieg h2{position:fixed;left:12px;right:12px;top:calc(var(--st) + 12px);font:700 calc(29px*var(--g,1))/1.1 "Fredoka","Arial Rounded MT Bold",system-ui,sans-serif;color:#fff6e2;text-shadow:0 3px 8px rgba(0,0,0,.55)}
+#round.sieg #roundTafel>div:not(.mitte)>b{font:700 52px/1 "Fredoka",system-ui,sans-serif}#round.sieg #roundTafel.links .t0>b,#round.sieg #roundTafel.rechts .t1>b{font-size:70px;line-height:58px}
+#round.sieg #roundMehr{color:#fff6e2}#round.sieg #roundWie{display:none}#round.sieg .mitte{font-size:19px;padding:0 10px}
+#app:has(#round.open) .ruf{visibility:hidden}
+#app.aufDerBuehne :is(#top,#toast,#banner,#cue,#emoBar,#gegName,#tisch,#labels,#zMarken,#sensPanel,#btnKatze,.ruf,#round:not(.sieg),#pass){visibility:hidden!important}
+#auftritt{position:absolute;inset:0;overflow:hidden;color:#fff6e2;font-family:"Fredoka","Arial Rounded MT Bold",system-ui,sans-serif;text-shadow:0 2px 6px rgba(20,5,0,.6)}#auftritt.sieg:not(.flach){pointer-events:none}
+#auftritt div{position:absolute}#auftritt .wer{display:grid;grid-template-columns:auto auto;column-gap:9px;align-items:center;white-space:nowrap}#auftritt .wer img{grid-row:1/3;width:calc(40px*var(--g,1))}
+#auftritt b{font-weight:700;font-size:calc(min(29px,46vw/var(--l,5))*var(--g,1));line-height:1.05}#auftritt span{font-size:calc(14.5px*var(--g,1));line-height:1.3}
+#auftritt .er{left:calc(var(--sl) + 14px);top:calc(var(--st) + 7vh);animation:aRein .45s cubic-bezier(.2,1.2,.4,1) backwards}#auftritt .ich{right:calc(var(--sr) + 14px);bottom:calc(var(--sb) + 22vh);animation:aRein .45s .12s cubic-bezier(.2,1.2,.4,1) backwards}@keyframes aRein{from{opacity:0;transform:translateY(24px)}}
+#auftritt :is(.am,.titel){left:50%;top:50%;width:min(100vw,100vh);max-width:none;margin-left:calc(min(100vw,100vh)/-2);justify-content:center;transform:rotate(var(--w)) translateY(18px);transform-origin:50% 0;text-align:center}#auftritt.flach .titel b{display:block;padding:0 12px}#auftritt.sieg:not(.flach) .titel{display:none}
+@media (orientation:landscape){#auftritt .er{left:auto;right:calc(var(--sr) + 3vw);top:calc(var(--st) + 5vh)}#auftritt .ich{right:auto;left:calc(var(--sl) + 3vw);top:calc(var(--st) + 5vh);bottom:auto}}
 /* Hilfe und Verlauf */
 #helpText h3{font:400 23px/1.1 var(--hand);color:var(--i0)}
 #helpText p,#helpText ul{font-size:18px;line-height:1.25}#helpText b{color:var(--i1)}#helpText a,#webHint a{color:var(--i0)}
@@ -697,19 +681,10 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 /* Quer gehalten: Blätter wandern zur Seite, damit Brett und Figur in der Mitte frei bleiben */
 @media (orientation:landscape) and (max-height:600px){
   .ov{padding:8px calc(var(--sr) + 14px) calc(var(--sb) + 8px) calc(var(--sl) + 14px)}
-  /* Startmenü quer: links die Figur, rechts Logo und Knöpfe */
-  #menu{padding:calc(var(--st) + 8px) calc(var(--sr) + 20px) calc(var(--sb) + 4px) calc(var(--sl) + 20px);background:linear-gradient(90deg,rgba(40,14,5,0) 40%,rgba(40,14,5,.8) 62%,rgba(40,14,5,.92))}
-  .mWrap{max-width:none;display:grid;grid-template:auto 1fr/1fr min(340px,44%);column-gap:28px;justify-items:center}
-  #mBuehne{z-index:0;grid-area:1/1/3/2;height:100%}.mWrap h1{grid-area:1/2}.mWrap h1 img{width:min(150px,27vh)}
-  .mUnten{grid-area:2/2;align-self:center;gap:7px}
-  .d-lang{top:calc(var(--st) - 34px)}.mUnten::before{display:none}#mFigurZeile::before{content:"";position:absolute;z-index:-1;inset:-12px -60vw -40px;background:linear-gradient(rgba(40,14,5,0),rgba(40,14,5,.86) 30px,rgba(40,14,5,.95))}#mFigurZeile{z-index:0}
-  #menu .mTaste{min-height:48px;padding:3px 10px 7px;border-radius:17px}#menu .mTaste.haupt{min-height:58px;border-radius:20px}
-  #menu .mTaste b{font-size:17px}#menu .mTaste small{font-size:12px}#menu .mTaste.haupt b{font-size:20px}#menu .mTaste.haupt small{font-size:12.5px}
   #mBlaetter{align-items:center;justify-content:flex-end;padding:calc(var(--st) + 6px) calc(var(--sr) + 14px) calc(var(--sb) + 6px)}
-  .mBlatt{max-width:min(420px,56%);gap:6px;padding:9px 13px 11px}.mBlatt h2{font-size:20px}.mBlatt h3{display:none}#menu :is(#mModus,#mGrafArt) button{min-height:40px}
-  #menu .mDrei .mTaste{padding:4px 2px 9px}#menu .mDrei b{font-size:15px}#menu .mDrei svg{width:30px;height:30px}#menu .mDrei small{display:none}
+  .mBlatt:not([data-b=neu]){max-width:min(420px,56%);gap:6px;padding:9px 13px 11px}.mBlatt h2{font-size:20px}#mGrafArt button{min-height:40px}
   #menu .mZeile{min-height:42px;font-size:16px}#menu .links{display:grid;grid-template-columns:1fr 1fr}
-  #round{place-items:center end;background:linear-gradient(90deg,transparent 45%,rgba(20,8,2,.5))}#round .card{width:min(350px,46vw)}
+  #round{place-items:center end;background:linear-gradient(90deg,transparent 45%,rgba(20,8,2,.5))}#round .card{width:min(350px,46vw)}#round.sieg{background:linear-gradient(90deg,transparent 45%,rgba(10,5,3,.6))}#round.sieg h2{position:static;text-align:center}
   #helpText,#histList{max-height:calc(100vh - 170px)}#help .card,#hist .card{width:min(620px,100%)}
   #lobby .card:has(#linkBox:not([hidden])){width:min(640px,100%)}
   #linkBox:not([hidden]){display:grid;grid-template-columns:150px 1fr;column-gap:16px;align-items:center}#linkBox #linkQr{grid-row:1/4;width:150px;margin:0}#linkBox>*{grid-column:2}#linkBox #linkQr{grid-column:1}#linkBox.fest:not(.alles){display:block}
@@ -774,26 +749,21 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 #app{--g:1}
 @media (min-width:600px) and (min-height:600px) and (any-pointer:coarse){
   #app{--g:1.2}
-  #pinRahmen{scale:var(--g);transform-origin:0 0}#leiste{scale:var(--g);transform-origin:100% 0}#tools{height:calc(12px + 50px*var(--g))}
+  #pinRahmen{scale:var(--g);transform-origin:50% 0}#leiste,#glocke{scale:var(--g);transform-origin:100% 100%}#leiste{bottom:calc(var(--sb) + 68px*var(--g))}#tools{height:calc(4px + 66px*var(--g))}
   #modeBtn{scale:var(--g);transform-origin:0 100%}
   #btnEmo,#bareBack{scale:var(--g);transform-origin:100% 0}
-  #btnEmo{top:calc(var(--st) + 6px + 104px*var(--g))}#bareBack{right:calc(var(--sr) + 10px + 41px*var(--g))}
-  #btnKatze{scale:var(--g);transform-origin:100% 0;top:calc(var(--st) + 6px + 162px*var(--g))}
-  #emoBar{scale:var(--g);transform-origin:100% 0;top:calc(var(--st) + 6px + 160px*var(--g))}
+  #btnEmo{top:calc(var(--st) + 6px + 84px*var(--g))}
+  #btnKatze{scale:var(--g);transform-origin:100% 0;top:calc(var(--st) + 6px + 144px*var(--g))}
+  #emoBar{scale:var(--g);transform-origin:100% 0;top:calc(var(--st) + 6px + 140px*var(--g))}
   #emoOut{zoom:var(--g)}#emoIn,#zMarken b{font-size:calc(19px*var(--g))}#emoIn{font-size:56px}
   #toast,#cue,#rpTag,#rpChip,#joinChip,#banner,#tut,#sensPanel,.card{zoom:var(--g)}
   #sensPanel{max-height:calc(100% - 100px)}#helpText,#histList{max-height:calc(64vh/var(--g))}
-  .mWrap{max-width:none}.mUnten,.mBlatt{zoom:var(--g);max-width:400px}
+  .mBlatt:not([data-b=neu]){zoom:var(--g);max-width:400px}
   .mWrap h1 img{width:min(320px,24vh)}#nFigur{font-size:36px;line-height:40px}
 }
 @media (min-width:800px) and (min-height:760px) and (any-pointer:coarse){#app{--g:1.35}}
-/* Tablet quer: Startmenü und Rundenende wie beim quer gehaltenen Handy, links die Figur oder das Brett, rechts das Blatt */
+/* Tablet quer: Blätter und Rundenende rechts, links bleiben Figur und Brett zu sehen */
 @media (orientation:landscape) and (min-height:600px) and (min-width:900px){
-  #menu{padding:calc(var(--st) + 16px) calc(var(--sr) + 40px) calc(var(--sb) + 12px) calc(var(--sl) + 40px);background:linear-gradient(90deg,rgba(40,14,5,0) 42%,rgba(40,14,5,.8) 62%,rgba(40,14,5,.92))}
-  .mWrap{max-width:none;display:grid;grid-template:auto 1fr/1fr 42%;column-gap:32px;justify-items:center}
-  #mBuehne{z-index:0;grid-area:1/1/3/2;height:100%}.mWrap h1{grid-area:1/2}.mWrap h1 img{width:min(300px,28vh)}
-  .mUnten{grid-area:2/2;align-self:center;max-width:100%}
-  .d-lang{top:calc(var(--st) - 34px)}.mUnten::before{display:none}#mFigurZeile::before{content:"";position:absolute;z-index:-1;inset:-12px -60vw -40px;background:linear-gradient(rgba(40,14,5,0),rgba(40,14,5,.86) 30px,rgba(40,14,5,.95))}#mFigurZeile{z-index:0}
   #mBlaetter{align-items:center;justify-content:flex-end;padding-right:calc(var(--sr) + 40px)}
   #tut{top:auto;left:auto;right:calc(var(--sr) + 10px);bottom:calc(var(--sb) + 10px);width:300px;padding:7px 12px 3px;transform:rotate(-.5deg);pointer-events:none}#tutText{font-size:16px;line-height:1.15}#tutSkip{pointer-events:auto}
   #lobby .card:has(#linkBox:not([hidden])){width:600px}
@@ -809,9 +779,9 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 <div id="turn" hidden></div>
 <div id="hint"></div>
 
-<div id="menu" class="ov open"><i class="deko d-lang"></i><i class="deko d-stroh"></i><button type="button" id="mNameK" aria-label="Deinen Namen ändern"><span id="mName"></span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20l1-4.5L16.5 4 20 7.5 8.5 19z"/></svg></button><div class="mWrap">
+<div id="menu" class="ov open"><button type="button" id="mNameK" aria-label="Deinen Namen ändern"><span id="mName"></span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20l1-4.5L16.5 4 20 7.5 8.5 19z"/></svg></button><div class="mWrap">
   <h1><img src="ui/logo.webp" alt="Crokinole" width="760" height="467"></h1>
-  <div id="mBuehne"><div id="mRaum"></div>
+  <div id="mBuehne">
     <button type="button" class="mPfeil" id="mVor" aria-label="Vorige Figur"><svg viewBox="0 0 30 38"><path class="r" d="M21 6 8 19l13 13"/><path class="v" d="M21 6 8 19l13 13"/></svg></button><button type="button" class="mPfeil" id="mNach" aria-label="Nächste Figur"><svg viewBox="0 0 30 38"><path class="r" d="M9 6l13 13L9 32"/><path class="v" d="M9 6l13 13L9 32"/></svg></button>
     <div id="mFigurZeile"><b id="nFigur" aria-live="polite"></b>
     <div id="mFigur" role="group" aria-label="Figur"><button type="button" data-w="frida" aria-pressed="true"><img src="frida.jpg" alt="">Frida</button><button type="button" data-w="oskar" aria-pressed="false"><img src="oskar.jpg" alt="">Hannes</button><button type="button" data-w="santa" aria-pressed="false"><img src="santa.jpg" alt="">Weihnachtsmann</button><button type="button" data-w="fuchs" aria-pressed="false"><img src="fuchs.jpg" alt="">Fips</button><button type="button" data-w="baer" aria-pressed="false"><img src="baer.jpg" alt="">Bruno</button><button type="button" data-w="hase" aria-pressed="false"><img src="hase.jpg" alt="">Hanni</button><button type="button" data-w="katze" aria-pressed="false"><img src="katze.jpg" alt="">Minka</button><button type="button" data-w="rentier" aria-pressed="false"><img src="rentier.jpg" alt="">Rudi</button></div></div>
@@ -819,22 +789,20 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
   <div class="mUnten">
     <button class="mTaste haupt" id="mRuf" hidden><b>Mitspielen</b><small id="mRufSub"></small></button>
     <button class="mTaste haupt" id="mResume" hidden><b>Weiterspielen</b><small id="mResumeSub"></small></button>
-    <button class="mTaste haupt" id="mNeu" aria-haspopup="dialog"><i class="deko d-schleife"></i><b id="mNeuText">Spielen</b></button>
+    <button class="mTaste haupt" id="mNeu" aria-haspopup="dialog"><b id="mNeuText">Spielen</b></button>
     <div class="mLeise"><button type="button" id="mStein" aria-haspopup="dialog"><img id="mSteinBild" src="ui/stein0.webp" alt="">Brett &amp; Steine</button><button type="button" id="mMehr" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Mehr</button></div>
   </div>
 </div>
 <div id="mBlaetter" hidden>
-  <div class="mBlatt" data-b="neu" role="dialog" aria-label="Neue Partie" hidden><button type="button" class="mZu" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2>Neue Partie</h2>
+  <div class="mBlatt" data-b="neu" role="dialog" aria-label="Neue Partie" hidden><h2>Wer setzt sich dazu?</h2><button type="button" class="mZu" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button type="button" id="mOnline"><b>Auf zwei Geräten</b> <small id="mOnlineSub">Live gegeneinander</small></button>
+    <button type="button" id="mKi">Gegen den Computer</button>
+    <button type="button" id="mDa">Zu zweit an diesem Gerät</button>
+    <button type="button" id="mSolo">Allein üben</button>
+    <button type="button" id="mTisch"><b>Am Tisch</b></button><button type="button" id="mTeil"><b>Geteilt</b></button><button type="button" id="mLocal"><b>Im Wechsel</b></button>
     <div id="mModus" role="group" aria-label="Spielmodus"><button type="button" data-m="spiel">Ein Spiel</button><button type="button" data-m="match">Match</button><button type="button" data-m="hundert">Bis 100</button><button type="button" id="mInfo" aria-label="Spielmodus erklären"><span class="iZch" aria-hidden="true">i</span></button></div>
-    <p id="mModusKurz" aria-live="polite"></p>
-    <button class="mTaste haupt" id="mOnline"><b>Auf zwei Geräten</b><small id="mOnlineSub">Live gegeneinander</small></button>
-    <h3>An diesem Gerät</h3>
-    <div class="mDrei" role="group" aria-label="An diesem Gerät">
-      <button class="mTaste" id="mTisch"><svg aria-hidden="true" viewBox="0 0 44 44"><rect x="12" y="10" width="20" height="24" rx="3"/><circle cx="22" cy="22" r="6"/><path class="k" d="M18 5a4 4 0 0 1 8 0M18 39a4 4 0 0 0 8 0"/></svg><b>Am Tisch</b><small>von oben</small></button>
-      <button class="mTaste" id="mTeil"><svg aria-hidden="true" viewBox="0 0 44 44"><rect x="12" y="10" width="20" height="24" rx="3"/><path d="M12 22h20M17 17.5h10M17 26.5h10"/><path class="k" d="M18 5a4 4 0 0 1 8 0M18 39a4 4 0 0 0 8 0"/></svg><b>Geteilt</b><small>zwei Hälften</small></button>
-      <button class="mTaste" id="mLocal"><svg aria-hidden="true" viewBox="0 0 44 44"><rect x="15" y="12" width="14" height="20" rx="3"/><path class="k" d="M8 15a16 16 0 0 1 28 0M36 9v6h-6M36 29a16 16 0 0 1-28 0M8 35v-6h6"/></svg><b>Im Wechsel</b><small>weitergeben</small></button>
-    </div>
-    <div class="mPaar"><button type="button" class="mZeile" id="mKi">Gegen Computer</button><button type="button" class="mZeile" id="mSolo">Allein üben</button></div>
+    <p id="mModusKurz" class="nurVorlesen" aria-live="polite"></p>
+    <button type="button" id="mLos">Anfangen</button>
   </div>
   <div class="mBlatt" data-b="steine" role="dialog" aria-label="Brett und Steine" hidden><button type="button" class="mZu" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2>Brett und Steine</h2>
     <div id="mBretter" role="group" aria-label="Brett, sie unterscheiden sich nur im Aussehen"></div>
@@ -882,12 +850,12 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
     <p>Sonst ist der Schuss ungültig: Dein Stein und alle eigenen, die er bewegt hat, kommen vom Brett.</p>
     <p>Ein Stein, der die äußere Linie berührt, ist raus.</p>
     <h3>Anzeige</h3>
-    <ul class="legend"><li><b>Zählzettel:</b> liegt rechts vorn auf dem Tisch. Der Stand hängt außerdem immer oben in der Leiste: Punkte, darunter die Steine, die noch kommen, in der Mitte die gewonnenen Runden als Felder, im Match darüber die gewonnenen Spiele als Pokale, jeweils in der Farbe dessen, der sie gewonnen hat, bei „Bis 100“ die gesammelten Punkte. Ein zweifarbiges Feld ist ein Gleichstand, das mit dem Punkt die laufende Runde. Die Seite, die dran ist, leuchtet in ihrer Farbe.</li><li><b>Große Zahl:</b> der Stand, wenn die Runde jetzt endete. Was auf dem Brett liegt, kann noch weggeschossen werden.</li><li><b>Kringel:</b> wer gerade vorn liegt. <b>Gelb markiert:</b> wer dran ist.</li><li><b>Kleine Zahl neben dem Namen:</b> Zähler, bei „Bis 100“ die gesammelten Punkte. <b>Striche:</b> gewonnene Spiele im Match.</li><li><b>Punkte unter dem Namen:</b> Steine, die noch zu spielen sind.</li><li><b>Loch:</b> Steine im 20er-Loch, je 20 Punkte, sicher.</li><li><b>Doppelpfeil:</b> den letzten Schuss noch einmal ansehen, in halbem Tempo. Auf zwei Geräte muss der andere innerhalb von 10 Sekunden zustimmen.</li><li><b>Gesicht</b>: dem anderen etwas zeigen, deine Figur spielt es. Wer nicht dran ist, kann außerdem aufs Brett tippen; der andere sieht den Tipp. ✋ bietet ein High Five an: Leuchtet die Hand bei dir, tippe sie an und schlag ein.</li><li><b>Auge:</b> blendet alles aus. Das Auge oben rechts bleibt stehen und holt alles zurück.</li></ul>
+    <ul class="legend"><li><b>Schiefertafel:</b> Oben hängt der Stand: Punkte, darunter die Steine, die noch kommen, in der Mitte die gewonnenen Runden als Felder, im Match darüber die gewonnenen Spiele als Pokale, jeweils in der Farbe dessen, der sie gewonnen hat, bei „Bis 100“ die gesammelten Punkte. Ein zweifarbiges Feld ist ein Gleichstand, das mit dem Punkt die laufende Runde. Die Seite, die dran ist, leuchtet in ihrer Farbe.</li><li><b>Große Zahl:</b> der Stand, wenn die Runde jetzt endete. Was auf dem Brett liegt, kann noch weggeschossen werden.</li><li><b>Steine vorn auf dem Tuch:</b> deine, die du in dieser Runde noch spielst.</li><li><b>Loch:</b> Steine im 20er-Loch, je 20 Punkte, sicher.</li><li><b>Glocke unten rechts:</b> Menü, letzter Schuss, Einstellungen, nur das Brett.</li><li><b>Letzter Schuss:</b> noch einmal ansehen, in halbem Tempo. Auf zwei Geräte muss der andere innerhalb von 10 Sekunden zustimmen.</li><li><b>Gesicht</b>: dem anderen etwas zeigen, deine Figur spielt es. Wer nicht dran ist, kann außerdem aufs Brett tippen; der andere sieht den Tipp. ✋ bietet ein High Five an: Leuchtet die Hand bei dir, tippe sie an und schlag ein.</li><li><b>Nur das Brett:</b> blendet alles aus. Das Auge oben rechts bleibt stehen und holt alles zurück.</li></ul>
     <h3>Zu zweit</h3>
-    <p><b>Zwei Geräte:</b> beim ersten Mal „Spielen“ und „Auf zwei Geräten“ antippen und QR-Code, Link oder Code weitergeben. Danach merken sich beide Geräte die Verbindung: Beide öffnen nur noch das Spiel, einer tippt auf „Spielen“ und „Auf zwei Geräten“.<br><b>Am Tisch</b> (ein Gerät, Tablet oder Handy): Es liegt flach zwischen euch, das Brett in der Mitte. Jeder sitzt an einer kurzen Seite, schnipst von dort und hat dort seinen eigenen Zettel und seine Knöpfe. Man blickt von oben aufs Brett. Wer dran ist, darf mit dem Pfeilkreuz den Blick drehen, neigen und zoomen; die Neigung gilt auch für den nächsten eigenen Zug. Berührungen der anderen Person zählen beim Schnipsen nicht.<br><b>Geteilt</b> (ebenso, mit zwei Bildern): Der Bildschirm ist in der Mitte geteilt, und jeder sieht das Brett in seiner Hälfte vom eigenen Platz aus. Wer wartet, kann sich dort mit einem Finger umsehen; zweimal tippen setzt den Blick zurück. In der Pause wechselt ihr zwischen beiden Ansichten.<br><b>Im Wechsel</b> (ein Gerät): abwechselnd schnipsen und weitergeben.</p>
-    <p>Beendete Partien stehen im Menü unter „Mehr“, nur auf diesem Gerät.</p>
+    <p><b>Zwei Geräte:</b> auf dem Tisch „Spielen“ oder „Neue Partie“ antippen, dann das Bild „Zwei Geräte“ und „Anfangen“. Beim ersten Mal QR-Code, Link oder Code weitergeben. Danach merken sich beide Geräte die Verbindung: Beide öffnen nur noch das Spiel, einer fängt so eine Partie an.<br><b>Zu zweit, dieses Gerät</b> gibt es auf drei Arten.<br><b>Am Tisch</b> (ein Gerät, Tablet oder Handy): Es liegt flach zwischen euch, das Brett in der Mitte. Jeder sitzt an einer kurzen Seite, schnipst von dort und hat dort seinen eigenen Stand und seine Knöpfe. Man blickt von oben aufs Brett. Wer dran ist, darf mit dem Pfeilkreuz den Blick drehen, neigen und zoomen; die Neigung gilt auch für den nächsten eigenen Zug. Berührungen der anderen Person zählen beim Schnipsen nicht.<br><b>Geteilt</b> (ebenso, mit zwei Bildern): Der Bildschirm ist in der Mitte geteilt, und jeder sieht das Brett in seiner Hälfte vom eigenen Platz aus. Wer wartet, kann sich dort mit einem Finger umsehen; zweimal tippen setzt den Blick zurück. In der Pause wechselt ihr zwischen beiden Ansichten.<br><b>Im Wechsel</b> (ein Gerät): abwechselnd schnipsen und weitergeben.</p>
+    <p>Beendete Partien stehen im Spielbuch auf dem Tisch, nur auf diesem Gerät.</p>
     <h3>Wenn etwas hakt</h3>
-    <p><b>Zu schwach, zu stark:</b> Regler-Knopf oben rechts, „Kraft“.<br><b>Kein Ton:</b> Regler-Knopf, „Ton“. Stummschalter am Gerät prüfen.<br><b>„Gegner nicht verbunden“:</b> Das Spiel wartet. Seite wieder öffnen, die Partie geht weiter.</p>
+    <p><b>Zu schwach, zu stark:</b> Glocke unten rechts, „Einstellungen“, „Kraft“.<br><b>Kein Ton:</b> Glocke, „Einstellungen“, „Ton“. Stummschalter am Gerät prüfen.<br><b>„Gegner nicht verbunden“:</b> Das Spiel wartet. Seite wieder öffnen, die Partie geht weiter.</p>
     <p id="helpProbe" hidden><a href="verbindung.html">Verbindungstest öffnen</a></p>
   </div>
   <button class="big go" id="helpBack"><b>Zurück</b></button>
@@ -941,16 +909,19 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 </div></div>
 <div id="round" class="ov"><div class="card">
   <h2 id="roundTitle"></h2>
-  <table id="roundTab"><thead><tr></tr></thead><tbody>
+  <div id="roundTafel"><div class="t0"><span id="rtName0"></span><b id="rtTot0"></b></div><div class="mitte stand" id="rtMitte"></div><div class="t1"><span id="rtName1"></span><b id="rtTot1"></b></div></div>
+  <p id="roundWie"></p>
+  <button type="button" id="roundMehr">Einzelheiten</button>
+  <div id="roundDetail" hidden><table id="roundTab"><thead><tr></tr></thead><tbody>
     <tr id="rdRow0" class="i0"><th><i class="dot c0"></i><span></span></th></tr>
     <tr id="rdRow1" class="i1"><th><i class="dot c1"></i><span></span></th></tr>
   </tbody></table>
-  <div id="roundCalc"></div>
-  <p id="roundWie"></p>
+  <div id="roundCalc"></div></div>
   <p id="roundWart" role="status" hidden></p>
   <button class="big go" id="roundGo"><b>Nächste Runde</b></button>
   <button class="big" id="roundMenu" hidden><b>Zum Menü</b></button>
 </div></div>
+<div id="auftritt" hidden></div>
 <div id="ovErr"><p>Dieses Gerät oder dieser Browser stellt kein WebGL bereit. Öffne die Seite in einem aktuellen Browser.</p></div>
 
 </div>
@@ -962,8 +933,10 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 <script defer src="sound.js"></script>
 <script type="module" src="game.js"></script>
 <script type="module" src="zettel.js"></script>
+<script type="module" src="stubenmenue.js"></script>
 <script type="module" src="sitz.js"></script>
 <script type="module" src="tisch.js"></script>
 <script type="module" src="handschlag.js"></script>
+<script type="module" src="auftritt.js"></script>
 </body>
 </html>

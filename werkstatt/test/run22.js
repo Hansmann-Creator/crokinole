@@ -49,7 +49,7 @@ const THREE_FILE = path.resolve(__dirname, '../vendor/node_modules/three/build/t
   const end = await page.evaluate(() => ({ T: window.__crok.T(), tut: document.getElementById('tut').hidden, kraft: document.getElementById('app').classList.contains('tutor'), banner: document.getElementById('banner').textContent, toast: document.getElementById('toast').textContent }));
   console.log('end', end); need(end.T === null && end.tut && !end.kraft && /Geschafft/.test(end.banner) && /Hilfe/.test(end.toast), 'hitting it ends the tutorial; practice goes on');
   // leaving in the middle
-  await page.click('#btnMenu'); await page.click('#mMehr'); await page.click('#mTut'); await until('aim'); await page.click('#tutSkip');
+  await page.click('#glocke'); await page.click('#btnMenu'); await page.click('#mMehr'); await page.click('#mTut'); await until('aim'); await page.click('#tutSkip');
   need(await page.evaluate(() => window.__crok.T() === null && document.getElementById('tut').hidden), 'the tutorial can be ended at any time');
   console.log('errors', errs); need(!errs.length, 'no errors'); console.log(ok ? 'ok' : 'FAILED');
   await browser.close(); process.exit(ok ? 0 : 1);

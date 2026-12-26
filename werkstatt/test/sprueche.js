@@ -19,7 +19,7 @@ const {p,c,end}=await L.start(+W,+H,8500+Math.floor(Math.random()*400),{dpr:1}),
 if(teil==='zwei'){
  const start=async(q,fig)=>{await q.addInitScript('(()=>{const module={exports:0};'+fs.readFileSync(path.join(__dirname,'fakeroom.js'),'utf8')+';module.exports()})()');await q.addInitScript((f)=>{const o=Storage.prototype.getItem;Storage.prototype.getItem=function(k){return k==='crokinole.cid'?'cid'+f:k.startsWith('crokinole.settings')?JSON.stringify({fig:f}):k.startsWith('crokinole')?null:o.call(this,k)}},fig)};
  const B=await c.newPage();B.on('pageerror',e=>ok('kein Fehler',false,e.message));await start(p,'katze');await start(B,'hase');await p.reload();await B.goto(p.url().split('#')[0]);
- for(const q of[p,B]){await q.waitForFunction(()=>window.__crok&&window.__sitz&&window.__tisch,null,{timeout:60000});await auf(q);await lade(q,'katze','hase');await q.evaluate(()=>document.getElementById('mOnline').click())}
+ for(const q of[p,B]){await q.waitForFunction(()=>window.__crok&&window.__sitz&&window.__tisch,null,{timeout:60000});await auf(q);await lade(q,'katze','hase');await q.evaluate(()=>{document.getElementById('mOnline').click();document.getElementById('mLos').click()})}
  const runde=async(k)=>{for(let i=0;i<k;i++)for(const q of[p,B])await q.evaluate(()=>{__crok.net.process();spiel(200)})};await p.waitForTimeout(400);await runde(6);
  ok('verbunden',await E(()=>__crok.M()&&__crok.M().mode==='online'));
  await tippe(p,4);await p.waitForTimeout(250);await B.evaluate(()=>spiel(500));await E(()=>spiel(500));
@@ -38,7 +38,7 @@ if(teil==='zwei'){
  ok('Weitergeben',await E(()=>document.getElementById('pass').classList.contains('open')));await E(()=>{document.getElementById('passGo').click();spiel(1300)});ok('nach dem Weitergeben ruft Frida',await blase(p,'rufDrueben')==='Trau dich!',await blase(p,'rufDrueben'));await bild(p,'wechsel');
  await E(()=>{document.getElementById('btnEmo').click();spiel(80)});ok('jetzt Hannes’ Sprüche zur Wahl',await E(()=>document.querySelector('#emoBar .wort').textContent)==='Ran ans Holz!');
 }else if(teil==='tisch'||teil==='geteilt'){
- await lade(p,'frida','oskar');await E(()=>{__szene.settings.fig='frida';spiel(400)});await p.click('#mNeu');await p.click(teil==='tisch'?'#mTisch':'#mTeil');await E(()=>spiel(1500));
+ await lade(p,'frida','oskar');await E(()=>{__szene.settings.fig='frida';spiel(400)});await p.click('#mNeu');await p.click('#mDa');await p.click(teil==='tisch'?'#mTisch':'#mTeil');await p.click('#mLos');await E(()=>spiel(1500));
  for(const s of[0,1]){await p.click(`.tS.s${s} .tEmoAuf`);await E(()=>spiel(200));if(!s)await bild(p,teil+'-gesichter');await p.click(`.tS.s${s} .tUmE`);await E(()=>spiel(200));await p.waitForTimeout(100);await bild(p,teil+'-leiste'+s);await p.locator(`.tS.s${s} .tEmo .wort`).nth(1).click();await E(()=>spiel(700));
   const t=await E((s)=>[...document.querySelectorAll('.tSagt')].map(e=>e.classList.contains('ruft')&&e.classList.contains('an')?e.textContent:'').join('|'),s);ok('Spruch steht nur bei der anderen Person',t===(s?'Saubere Arbeit!|':'|Stark gespielt!'),t);await p.waitForTimeout(300);await bild(p,teil+s);await E(()=>spiel(200))}
  await p.waitForTimeout(3100);ok('Zettel wieder frei',await p.locator('.tSagt.an').count()===0);
@@ -46,7 +46,7 @@ if(teil==='zwei'){
  const alle=['frida','oskar','santa','fuchs','baer','hase','katze','rentier'];await lade(p,...alle);await E(()=>{__szene.settings.fig='baer';__crok.startKi();spiel(4000)});
  for(const w of alle){const r=await E((w)=>{const S=__szene;S.settings.fig={frida:'oskar',oskar:'frida',santa:'baer',rentier:'santa'}[w]||w;spiel(120);const wer=__sitz.werDrueben(),aus=[];
    for(let i=0;i<6;i++){__R.ruftDrueben(__R.spruch(w,6+i));__R.rufeSelbst(__R.spruch(w,6+i));spiel(80);const B=(id)=>{const e=document.getElementById(id);e.style.transition='none';const q=e.getBoundingClientRect();e.style.transition='';return q},a=B('rufDrueben'),m=B('rufMeine'),k=__sitz.kopfBild(),x=(a,b)=>a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1;
-    if(a.left<0||a.right>innerWidth||m.left<0||m.right>innerWidth)aus.push('Rand '+i);if(k&&x(a,{left:k.l+(k.r-k.l)*.15,right:k.r-(k.r-k.l)*.15,top:0,bottom:k.unten}))aus.push('Kopf '+i);for(const id of['btnEmo','leiste','zPin'])if(x(a,B(id)))aus.push(id+' '+i);if(x(m,B('modeBtn')))aus.push('modeBtn '+i);const lo=__crok.toScreen(0,0,-13);if(a.bottom>lo.y)aus.push('Brettmitte '+i);const e=document.getElementById('rufDrueben');if(e.scrollWidth>e.clientWidth+1)aus.push('Text '+i)}
+    if(a.left<0||a.right>innerWidth||m.left<0||m.right>innerWidth)aus.push('Rand '+i);if(k&&x(a,{left:k.l+(k.r-k.l)*.15,right:k.r-(k.r-k.l)*.15,top:0,bottom:k.unten}))aus.push('Kopf '+i);for(const id of['btnEmo','glocke','zPin'])if(x(a,B(id)))aus.push(id+' '+i);if(x(m,B('modeBtn')))aus.push('modeBtn '+i);const lo=__crok.toScreen(0,0,-13);if(a.bottom>lo.y)aus.push('Brettmitte '+i);const e=document.getElementById('rufDrueben');if(e.scrollWidth>e.clientWidth+1)aus.push('Text '+i)}
    return{wer,aus}},w);ok(w+' (gegenüber '+r.wer+')',!r.aus.length,r.aus.join(', '))}
  await E(()=>{__sitz.eigen.ende();spiel(3000)});await tippe(p,3);await E(()=>{__sitz.emo(9);__R.ruftDrueben(__R.spruch(__sitz.werDrueben(),9));spiel(500)});await p.waitForTimeout(350);await bild(p,'lage'+W);
 }

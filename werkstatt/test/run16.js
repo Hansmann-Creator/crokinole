@@ -19,12 +19,12 @@ const THREE_FILE = path.resolve(__dirname, '../vendor/node_modules/three/build/t
   const info = () => page.evaluate(() => { const c = window.__crok, M = c.M(); return M ? { seat: c.seat(), turn: M.turn, round: M.round, left: M.left, tw: M.tw, pts: M.pts, phase: M.phase, g: c.G.phase, aim: !!c.G.aimDisc } : null; });
   await step(5); await pic('n0-menu'); need(await ov() === 'menu', 'menu is shown first');
   // no live connection in this view
-  await page.click('#mNeu'); await page.click('#mOnline'); await step(5);
+  await page.click('#mNeu'); await page.click('#mOnline'); await page.click('#mLos'); await step(5);
   const lob = await page.evaluate(() => [document.getElementById('lobbyText').textContent, window.__crok.net.status]); console.log('lobby without a room:', lob);
   need(lob[1] === 'none' && /nicht zur Verfügung/.test(lob[0]), 'lobby says the connection is unavailable'); await pic('n1-lobby-none');
   await page.click('#lobbyBack'); need(await ov() === 'menu', 'back to the menu');
   // one phone
-  await page.click('#mNeu'); await page.click('#mLocal'); await step(30);
+  await page.click('#mNeu'); await page.click('#mDa'); await page.click('#mLocal'); await page.click('#mLos'); await step(30);
   let s = await info(); need(s && s.seat === 0 && s.turn === 0 && s.aim && await ov() === '', 'local match starts with blue'); await pic('n2-local');
   const vis = await page.evaluate(() => ({ count: getComputedStyle(document.getElementById('count')).display, score: getComputedStyle(document.getElementById('score')).display, clear: document.getElementById('btnClear').parentNode.hidden ? 'none' : 'shown', scoreRight: document.getElementById('score').getBoundingClientRect().right, toolsLeft: document.getElementById('tools').getBoundingClientRect().left, toolsRight: document.getElementById('tools').getBoundingClientRect().right }));
   console.log('hud', vis); need(vis.count === 'none' && vis.score !== 'none' && vis.clear === 'none' && vis.scoreRight <= vis.toolsLeft && vis.toolsRight <= 390, 'match HUD fits the screen');
@@ -64,8 +64,8 @@ const THREE_FILE = path.resolve(__dirname, '../vendor/node_modules/three/build/t
   s = await info(); console.log('round 2:', s, await ov());
   need(s.round === 2 && s.turn === 1 && s.left[0] === 8, 'round 2: the other player starts');
   // menu and back, then practice
-  await page.click('#btnMenu'); need(await ov() === 'menu' && await page.evaluate(() => !document.getElementById('mResume').hidden), 'menu offers the way back');
-  await page.click('#mResume'); await page.click('#btnMenu'); await page.click('#mNeu'); await page.click('#mSolo'); await step(40);
+  await page.click('#glocke'); await page.click('#btnMenu'); need(await ov() === 'menu' && await page.evaluate(() => !document.getElementById('mResume').hidden), 'menu offers the way back');
+  await page.click('#mResume'); await page.click('#glocke'); await page.click('#btnMenu'); await page.click('#mNeu'); await page.click('#mSolo'); await page.click('#mLos'); await step(40);
   const solo = await page.evaluate(() => { const c = window.__crok; return { M: c.M(), seat: c.seat(), aim: !!c.G.aimDisc, owner: c.G.aimDisc && c.G.aimDisc.owner, count: getComputedStyle(document.getElementById('count')).display, mu: document.getElementById('mu').disabled }; });
   console.log('practice:', solo); need(solo.M === null && solo.seat === 0 && solo.aim && solo.owner === 0 && solo.count !== 'none' && !solo.mu, 'practice works after a match');
   console.log('errors', errs); need(errs.length === 0, 'no script errors');

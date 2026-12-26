@@ -336,9 +336,11 @@ function restY(d) {
   if (d.st === DITCH) return -C.DITCH_DROP + C.H_DISC / 2;
   return C.H_DISC / 2;
 }
+let leer = false;
 const qYaw = new THREE.Quaternion(), qTilt = new THREE.Quaternion(), AX = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 function syncMeshes(dt) {
   const sgn = sg();
+  if (leer !== !!view.leeresBrett) { leer = !leer; for (const m of meshes.values()) m.visible = !leer; shadowFrames = 20; }      // put away while the menu lies on the board
   if (replay && G.phase !== 'moving') return;      // the real discs wait unseen while the copies run
   for (const d of world.discs) {
     const m = meshes.get(d.id);
@@ -362,7 +364,7 @@ function syncMeshes(dt) {
     else { y = ty; d.yv = 0; }
     m.position.set(d.x * sgn, y, d.z * sgn);
     if (Math.abs(vx - vor.x) + Math.abs(vy - y) + Math.abs(vz - vor.z) > 1e-4) shadowFrames = 20;
-    sh.visible = y - ty < 1.2; sh.position.set(d.x * sgn, ty - C.H_DISC / 2 + 0.02, d.z * sgn);
+    sh.visible = y - ty < 1.2 && !leer; sh.position.set(d.x * sgn, ty - C.H_DISC / 2 + 0.02, d.z * sgn);
     qYaw.setFromAxisAngle(UP, -d.a);
     if (d.st === DITCH && y > ty + 0.02) {     // tipping over the edge of the playing surface
       const r = Math.hypot(d.x, d.z) || 1, t = clamp((r - C.R_SURF) / (1.3 * C.R_DISC), 0, 1);
@@ -452,7 +454,7 @@ function fitView() {
     view.T = Math.max(view.T, (tyMax - tyMin) * H / (2 * (bandBot - view.oben - luft)));
   }
   view.shift = bandBot - (H / 2 - (tyMin / view.T) * H / 2);
-  cam.fov = 2 * Math.atan(view.T) * 180 / Math.PI;
+  cam.fov = view.fov = 2 * Math.atan(view.T) * 180 / Math.PI;
   cam.setViewOffset(W, H, 0, -view.shift, W, H);
   const a = toScreen(-10, 0, 0), b = toScreen(10, 0, 0);
   view.pxPerCm = Math.hypot(b.x - a.x, b.y - a.y) / 20;          // flick strength is always measured against this seat view
@@ -460,18 +462,19 @@ function fitView() {
 function placeCamera() {
   if (tisch) return tischPose();
   const { W, H } = view;
-  setPose(...headPose(cs.sx, cs.el, cs.fw, cs.fx, cs.fz, cs.px, cs.pz));
+  const kopf = headPose(cs.sx, cs.el, cs.fw, cs.fx, cs.fz, cs.px, cs.pz), p = view.pose, menue = p ? p.k : 0;
+  /* The menu looks at the same table from elsewhere: view.pose says from where (e), at what (t) and through which lens (stubenmenue.js);
+     k leads from the seat to there. */
+  if (menue) {
+    const mix = (a, b) => a + (b - a) * menue;
+    cam.position.set(mix(kopf[0], p.e[0]), mix(kopf[1], p.e[1]), mix(kopf[2], p.e[2])); cam.lookAt(mix(kopf[3], p.t[0]), mix(0, p.t[1]), mix(kopf[4], p.t[2])); cam.updateMatrixWorld(true);
+    cam.fov = mix(view.fov, p.fov);
+  } else { setPose(...kopf); cam.fov = view.fov; }
   const m = cam.matrixWorld.elements;
   cs.rx = m[0]; cs.rz = m[2]; cs.sq = clamp(m[9], 0.12, 1);
-  const seit = view.seit || 0;                  // the picture moved aside while a sheet covers the right half (zettel.js)
-  cam.setViewOffset(W, H, seit, -view.shift, W, H);
-  /* The title screen: view.buehne says where on the screen the figure opposite belongs and how large (zettel.js). */
-  const b = view.buehne;
-  if (b && b.m > 0.001) {
-    const F = toScreen(b.px, b.py, b.pz), k = 1 + (b.z - 1) * b.m;
-    cam.setViewOffset(W, H, seit + F.x - (F.x + (b.x - F.x) * b.m) / k, -view.shift + F.y - (F.y + (b.y - F.y) * b.m) / k, W / k, H / k);
-    return;
-  }
+  const seit = (view.seit || 0) * (1 - menue);  // the picture moved aside while a sheet covers the right half (zettel.js)
+  cam.setViewOffset(W, H, seit, -view.shift * (1 - menue), W, H);
+  if (menue) return;
   const z = cs.zoom;
   if (z > 1.002 || cs.shake > 0.01) {
     const F = toScreen(0, 0, 0), sh = cs.shake * 9;
@@ -618,7 +621,7 @@ const wieImSitz = () => ({ sxT: 0, elT: heimEl(), fwT: 0, fx: 0, fz: 0, pxT: 0, 
 function resetView() { zug.fw = zug.el = false; if (tisch) { Object.assign(cs, wieImSitz()); return; } cs.sxT = SX0; cs.elT = EL_HOME; cs.fwT = FW0; cs.fx = 0; cs.fz = 0; cs.pxT = 0; cs.pzT = 0; }
 function layout() {
   view.W = window.innerWidth; view.H = window.innerHeight; view.g = parseFloat(getComputedStyle($('app')).getPropertyValue('--g')) || 1;      // how much larger signs and buttons are here (index.html)
-  view.oben = $('tools').getBoundingClientRect().bottom || 50; view.links = $('zPin').getBoundingClientRect().right; view.rechts = $('leiste').getBoundingClientRect().left;       // the bar at the top: how far down it reaches, and the gap in it when the phone lies on its side (sitz.js)
+  view.oben = $('tools').getBoundingClientRect().bottom || 50; view.links = $('zPin').getBoundingClientRect().right; view.rechts = view.W;       // the bar at the top: how far down it reaches, and the gap in it when the phone lies on its side (sitz.js)
   renderer.setSize(view.W, view.H, false);
   fx.width = Math.round(view.W * DPR); fx.height = Math.round(view.H * DPR);
   view.flick = view.H >= view.W ? clamp(view.H * 0.24 - Math.max(0, 760 - view.H) * 0.28, 116, 230) : clamp(view.H * 0.18, 56, 150);
@@ -778,6 +781,8 @@ function ringAt(x, z, rCm, col, dur = 0.5, w = 4) { fxRings.push({ x, z, r: rCm,
 const CONF = ['255,201,74', '76,155,255', '255,100,85', '255,243,220', '120,220,150'];
 const fuerAlle = (x, y, z, fn) => { for (const s of blicke()) fn(vonSeite(s, () => toScreen(x, y, z))); };
 function confettiFrom(x, z, n) { fuerAlle(x, 1, z, (s) => burst(s.x, s.y, n, { sp: 330, up: 380, g: 900, drag: 1.2, life: 1.7, size: 7, cols: CONF, kind: 'conf' })); }
+/* over the stage it comes down from above, across the whole width */
+function konfettiRegen() { for (let i = 0; i < 9; i++) burst(view.W * (i + 0.5) / 9, -20 - 40 * (i % 3), 12, { sp: 150, up: -60, g: 420, drag: 1.6, life: 2.6, size: 8, cols: CONF, kind: 'conf' }); }
 function dustAt(x, z) { fuerAlle(x, 0, z, (s) => burst(s.x, s.y, 9, { sp: 55, up: 30, life: 0.7, size: 9, cols: ['200,160,110', '150,110,70'], kind: 'dust', flat: true })); }
 function projR(x, z, r) {
   const s = toScreen(x, C.H_DISC, z), p = toScreen(x + r * cs.rx * sg(), C.H_DISC, z + r * cs.rz * sg());
@@ -1389,6 +1394,11 @@ function finishRound() {
   M.res = { board, tw: M.tw.slice(), tot, add, gw };
   M.phase = ende ? 'matchEnd' : 'roundEnd';
 }
+/* The large pair of numbers on the slate: what the round counted, or, on stage, how the whole match ended */
+function tafelStand(z, mitte) {
+  $('rtTot0').textContent = z[0]; $('rtTot1').textContent = z[1]; $('rtMitte').innerHTML = mitte;
+  $('roundTafel').classList.toggle('links', z[0] > z[1]); $('roundTafel').classList.toggle('rechts', z[1] > z[0]);
+}
 function showRound() {
   if (!M || M.phase === 'play' || !M.res) return;
   histRound();
@@ -1423,10 +1433,16 @@ function showRound() {
       b.textContent = nameOf(s) + ': ' + (parts.length ? parts.join(' + ') + ' = ' + r.tot[s] : '0');
       row.className = 'i' + s; row.append(b); calc.append(row);
     } }
+  $('rtName0').textContent = nameOf(0); $('rtName1').textContent = nameOf(1); tafelStand(r.tot, Modi.anzeige(M).mitte);
   TI.ok = [false, false]; rundeUi();
+  /* The end of the match belongs to whoever won: their figure on stage, the score below it. The board with its count is one tap away. */
+  const feier = end && M.gefeiert !== M.v && FEIERT && window.__auftritt && window.__auftritt.sieg(Modi.sieger(M), title);
+  if (feier) M.gefeiert = M.v;                 // once, not again on coming back from the menu
+  if (feier) tafelStand(M.modus === 'spiel' ? Modi.runden(M) : Modi.endstand(M), M.modus === 'spiel' ? 'Runden' : M.modus === 'match' ? 'Spiele' : 'Punkte');
+  $('round').classList.toggle('sieg', !!feier && !M.tisch); $('roundDetail').hidden = true; $('roundMehr').textContent = feier && !M.tisch ? 'Brett ansehen' : 'Einzelheiten';
   if (M.tisch) { TI.ende = true; closeOv(); } else openOv('round');          // at the table each player has the result at their own end (tisch.js)
   scoreHud();
-  if (end) { snd.twenty(3); confettiFrom(0, 0, 60); }
+  if (end) { snd.twenty(3); if (feier && !M.tisch) konfettiRegen(); else confettiFrom(0, 0, 60); }
 }
 /* The next round begins once both have seen the result and said so: on two phones each on their own, at the table each at
    their own end (tisch.js). Passing one device back and forth, or against the computer, one tap is enough. */
@@ -1444,6 +1460,7 @@ function rundeUi() {                           // the button and the line above 
 }
 function nextRound() {
   if (!M || M.phase === 'play') return;
+  if (window.__auftritt) window.__auftritt.schluss();
   TI.ende = false; wipeBoard();
   if (M.phase === 'matchEnd') { M.first = 1 - M.first; Object.assign(M, { round: 1, nr: 1, games: [0, 0], starter: M.first, pts: [0, 0], won: [] }); M.steine = steineNeu(); }
   else Modi.weiter(M);
@@ -1564,20 +1581,24 @@ function tutPoll() {                           // tasks that are not a shot
   const h = st.hint && st.hint();
   if (h && $('tutText').textContent !== h) tutShow(h);
 }
+/* Before the first disc both figures face each other for a moment (auftritt.js). Returns the seconds the first turn waits for it: on two
+   devices none, because the other one may be quicker. */
+const FEIERT = !TEST || !!window.__CROK_AUFTRITT;
+function auftakt() { return FEIERT && window.__auftritt ? window.__auftritt.gegenueber() : 0; }
 function startSolo() { net.fresh = false; leaveMatch(); wipeBoard(); closeOv(); resetView(); hud(); G.cued = false; after(0.25, nextDisc); }
 function startLocal(amTisch, teil) {
   net.fresh = false; leaveMatch(); wipeBoard(); resetView();
-  newMatch('local', amTisch ? { tisch: true, geteilt: !!teil } : null); seat = 0; enterMatch();
+  newMatch('local', amTisch ? { tisch: true, geteilt: !!teil } : null); seat = 0; enterMatch(); const erst = auftakt();
   if (teil) toast('Gerät flach in die Mitte legen. Jeder hat seine Hälfte. Wer wartet, kann sich umsehen.', 5);
   else if (amTisch) toast('Gerät flach in die Mitte legen. Jeder schnipst von seiner Seite.', 4.5);
   else toast(nameOf(0) + ' beginnt. ' + Modi.MODI[M.modus].kurz, 4);
-  after(0.3, beginTurn);
+  after(0.3 + erst, beginTurn);
 }
 function startKi() {
   net.fresh = false; leaveMatch(); wipeBoard(); resetView();
-  newMatch('local', { ki: 'mittel' }); seat = 0; enterMatch();
+  newMatch('local', { ki: 'mittel' }); seat = 0; enterMatch(); const erst = auftakt();
   toast('Du beginnst, deine Steine: ' + deineSteine(0) + '. ' + Modi.MODI[M.modus].kurz, 4);
-  after(0.3, beginTurn);
+  after(0.3 + erst, beginTurn);
 }
 /* ---------- the computer as the other player ----------
    Which shot: computer.js. Here is only the course of its turn, along the same way as a move from another phone: the figure
@@ -1659,6 +1680,7 @@ const resumeUi = () => {                       // which match goes on: after a r
   const st = M ? null : lokal.da(), an = M ? M.mode === 'online' : false; $('mResume').hidden = !M && !st; $('mNeuText').textContent = M || st ? 'Neue Partie' : 'Spielen';
   if (M || st) $('mResumeSub').textContent = an ? 'auf zwei Geräten' : (M || st).ki ? 'gegen den Computer' : (M || st).geteilt ? 'Geteilt, an diesem Gerät' : (M || st).tisch ? 'Am Tisch, an diesem Gerät' : 'Im Wechsel, an diesem Gerät';
 };
+let auftaktT = -1e9;                             // not again when the same match is merely loaded a second time
 function loadState(st) {
   wipeBoard();
   M = { mode: 'online', id: st.id, v: st.v, round: st.round, first: st.first, starter: st.starter, turn: st.turn, left: st.left.slice(), tw: st.tw.slice(), pts: st.pts.slice(),
@@ -1666,7 +1688,8 @@ function loadState(st) {
   seat = Math.max(0, M.seats.indexOf(net.cid));
   for (const [u, o, x, z] of st.discs) { const d = K.addDisc(world, o, x, z); d.uid = u; addMesh(d); }
   net.pending = null;
-  enterMatch(); katzeStell(st.kz); if (kz) kz.g = st.kzg || 0; M.kg = st.kg || 0; M.kgv = M.v; M.kt = st.kt || null;
+  enterMatch(); if (st.phase === 'play' && st.round === 1 && st.nr !== undefined && st.nr <= 1 && !st.discs.length && st.left[0] + st.left[1] === 2 * DISCS && performance.now() - auftaktT > 60000) { auftaktT = performance.now(); auftakt(); }
+  katzeStell(st.kz); if (kz) kz.g = st.kzg || 0; M.kg = st.kg || 0; M.kgv = M.v; M.kt = st.kt || null;
   net.publish();
   if (M.phase === 'play') after(0.3, beginTurn); else showRound();
 }
@@ -1822,7 +1845,7 @@ const net = {
       if (free.length && this.cid < free[0]) {              // two people waiting: the one with the smaller name sets up the board
         const o = others.find((p) => p.presence.cid === free[0]).presence, sein = Modi.gibt(o.modus) ? o.modus : 'spiel', gast = this.gast && !o.gast;
         newMatch('online', { seats: [this.cid, free[0]], modus: o.modus === undefined || gast ? sein : settings.modus, steine: [settings.stein, gibtStein(o.stein) ? o.stein : settings.stein ^ 1], kw: gast ? 1 : 0, kf: gast ? (int(o.katze, 0, 4) ? o.katze : 0) : settings.katze, kb: gast ? (gibtBrett(o.brett) ? o.brett : 0) : settings.brett });
-        seat = 0; enterMatch(); this.publish();
+        seat = 0; enterMatch(); this.publish(); auftakt();
         toast('Verbunden. Du beginnst, deine Steine: ' + deineSteine(0) + '. ' + modusSatz(), 4.5);
         after(0.4, beginTurn);
         return;
@@ -2360,6 +2383,9 @@ $('btnFull').parentNode.hidden = randlos || !kannVoll;      // nothing to switch
 click('btnFull', () => { settings.voll = !isFull(); saveSettings(); toggleFull(); });
 click('btnSound', () => { settings.sound = !settings.sound; saveSettings(); snd.setOn(settings.sound); setSoundIcon(); if (settings.sound) snd.ui(); });
 click('btnClear', () => { G.tw = 0; G.shots = 0; G.streak = 0; hud(); clearBoard(); });
+click('glocke', () => leisteOffen(!$('leiste').classList.contains('auf')));
+function leisteOffen(auf) { $('leiste').classList.toggle('auf', auf); $('glocke').setAttribute('aria-expanded', String(auf)); if (auf) { $('sensPanel').hidden = true; emoOffen(false); } }
+document.addEventListener('click', (e) => { if (!e.target.closest('#glocke')) leisteOffen(false); });
 click('btnMenu', () => { net.fresh = false; $('joinChip').hidden = true; resumeUi(); $('sensPanel').hidden = true; openOv('menu'); lobbyUi(); });
 /* The start menu shows the figure and one or two buttons. Everything to choose lies in sheets on top of it: 'neu', 'steine', 'mehr'. */
 function menuBlatt(name) {
@@ -2372,7 +2398,6 @@ $('mBlaetter').addEventListener('click', (e) => { if (e.target === $('mBlaetter'
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('mBlaetter').hidden) menuBlatt(null); });
 click('mRuf', () => net.enter(true));
 click('mResume', () => { const st = M ? null : lokal.da(); if (st) lokal.weiter(st); else if (M && M.phase !== 'play') showRound(); else closeOv(); });
-click('mSolo', startSolo);
 click('mTut', startTutorial);
 click('tutSkip', () => tutEnd(false));
 click('mHelp', () => { $('helpProbe').hidden = !net.link; $('helpText').scrollTop = 0; openOv('help'); });
@@ -2388,11 +2413,8 @@ click('histClear', () => {                     // asks once more before it throw
 });
 /* The names of both are asked for once, before the first match on one device; either may stay empty. */
 const lokalLos = (amTisch, teil) => { if (!settings.name2Gefragt && (!TEST || window.__CROK_NAME)) frageName(() => startLocal(amTisch, teil), true); else startLocal(amTisch, teil); };
-click('mLocal', () => lokalLos(false));
-click('mTisch', () => lokalLos(true));
-if ($('mKi')) click('mKi', startKi);
-click('mTeil', () => lokalLos(true, true));
-click('mOnline', () => net.enter(net.waiting || (net.invited && !net.host)));
+/* What the big sign in „Neue Partie“ starts, by what lies chosen on the board (stubenmenue.js) */
+const LOS = { mLocal: () => lokalLos(false), mTisch: () => lokalLos(true), mTeil: () => lokalLos(true, true), mKi: startKi, mSolo: startSolo, mOnline: () => net.enter(net.waiting || (net.invited && !net.host)) };
 click('joinChip', () => net.enter(true));
 /* The mode: chosen in the menu for the next match, explained behind the small i there and on the score at the top. */
 function showModus() {
@@ -2429,7 +2451,7 @@ function frageName(weiter, zuZweit) {
   ich.value = nameRein(settings.name); er.value = nameRein(settings.name2) || (nameZwei && rooms.list[0] ? nameRein(rooms.list[0].name) : '');
   $('nameFeld2').hidden = !mitZwei; ich.enterKeyHint = mitZwei ? 'next' : 'done';
   $('nameTitel').textContent = nameZwei ? 'Wer spielt?' : 'Wie heißt du?';
-  $('nameText').textContent = nameZwei ? 'Die Namen zeigen, wer dran ist. Ohne Namen steht dort die Farbe der Steine. Ändern geht im Menü oben links.' : mitZwei ? 'Dein Name zeigt, wer dran ist, und steht auf dem anderen Gerät neben deiner Figur.' : 'Dein Name steht auf dem anderen Gerät neben deiner Figur.';
+  $('nameText').textContent = nameZwei ? 'Die Namen zeigen, wer dran ist. Ohne Namen steht dort die Farbe der Steine. Ändern geht im Menü oben rechts.' : mitZwei ? 'Dein Name zeigt, wer dran ist, und steht auf dem anderen Gerät neben deiner Figur.' : 'Dein Name steht auf dem anderen Gerät neben deiner Figur.';
   $('nameGo').firstChild.textContent = weiter ? 'Weiter' : 'Fertig'; openOv('nameKarte'); (nameZwei && ich.value ? er : ich).focus();
 }
 function nameFertig() {
@@ -2468,7 +2490,11 @@ click('appGo', () => { if (install) { install.prompt(); install = null; $('appGo
 click('lobbyBack', () => { net.leave(); resumeUi(); openOv('menu'); lobbyUi(); });
 click('passGo', () => { if (!M) return; seat = M.turn; resetView(); cs.sx = cs.sxT; cs.el = cs.elT; cs.fw = cs.fwT; closeOv(); beginTurn(); emoDrueben(); });
 click('roundGo', weiter);
-click('roundMenu', () => { leaveMatch(); wipeBoard(); resumeUi(); openOv('menu'); lobbyUi(); });
+click('roundMehr', () => {                        // from the stage to the board; there it opens and closes the whole count
+  if ($('round').classList.contains('sieg')) { $('round').classList.remove('sieg'); window.__auftritt.schluss(); tafelStand(M.res.tot, Modi.anzeige(M).mitte); $('roundMehr').textContent = 'Einzelheiten'; return; }
+  const d = $('roundDetail'); d.hidden = !d.hidden; $('roundMehr').textContent = d.hidden ? 'Einzelheiten' : 'Weniger';
+});
+click('roundMenu', () => { if (window.__auftritt) window.__auftritt.schluss(); leaveMatch(); wipeBoard(); resumeUi(); openOv('menu'); lobbyUi(); });
 click('btnView', resetView);
 click('modeBtn', () => setMode(G.mode === 'view' ? 'flick' : 'view'));
 EMO.forEach((e, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = e; b.setAttribute('aria-label', EMO_NAME[i]); b.addEventListener('click', () => { snd.resume(); sendEmo(i); }); $('emoBar').appendChild(b); });
@@ -2587,6 +2613,8 @@ function tick(dt, echt = dt) {                  // echt: what the clock says has
   haloMat.opacity = 0.2 * fl; ofen.uFl.value = fl; stube.takt(now / 1000, fl);
   for (let i = 0; i < flames.length; i++) flames[i].scale.set(3.6 * (0.9 + 0.15 * fl), 7 * (fl + 0.05 * Math.sin(now / 110 + i * 2)), 1);
   placeCamera();
+  if (window.__auftritt) window.__auftritt.takt(dt);      // both figures on stage, before and after a match (auftritt.js)
+  if (window.__menue) window.__menue.takt(dt);            // the table as a menu (stubenmenue.js)
   if (window.__zettel) window.__zettel.takt(dt);          // the score sheet on the table (zettel.js)
   if (window.__tisch) window.__tisch.takt();               // the score sheets at both ends of the table (tisch.js)
   syncMeshes(dt);
@@ -2604,7 +2632,7 @@ function render() {
   seite();
   for (let i = 0; i < 3; i++) ofen.schritt();
   stube.pxH.value = renderer.domElement.height / 2 * cam.projectionMatrix.elements[5];
-  nach.zeichne(scene, cam, frameDt, replay ? replay.ms.map((q) => q[1]) : meshes.values(), geteilt ? haelften : null); if (window.__sitz) window.__sitz.eigen.zeichne(); drawFx(frameDt);
+  if (!window.__auftritt || !window.__auftritt.voll()) nach.zeichne(scene, cam, frameDt, replay ? replay.ms.map((q) => q[1]) : meshes.values(), geteilt ? haelften : null); if (window.__sitz) window.__sitz.eigen.zeichne(); drawFx(frameDt);
 }
 /* Steps for phones that are too slow, best first: [dots per point, effects] (tempo and stufe in optik.js). The lens stays longest, it makes the
    picture; ambient occlusion costs more and is missed less. */
@@ -2679,11 +2707,11 @@ function start() {
 const hot = window.claude && window.claude.hot;
 if (hot && hot.ready) hot.ready(start); else start();
 
-window.__szene = { BRETTER, legeBrett, THREE, scene, cam, renderer, stube, nach, pace, ofen, TABLE_Y, RAIL_TOP, R_OUT, discGeo, discMat, shadowGeo, shadowMat, G, cs, view, M: () => M, world: () => world, dirty: () => { shadowFrames = 20; }, figurRegt: (n) => { figurSoll = figurSoll ? Math.min(figurSoll, n) : n; },
+window.__szene = { placeCamera, los: (k) => LOS[k](), partner: () => (net.link && rooms.list[0] ? { name: nameRein(rooms.list[0].name) || 'Mitspieler', fig: rooms.list[0].fig } : null), BRETTER, legeBrett, THREE, scene, cam, renderer, stube, nach, pace, ofen, TABLE_Y, RAIL_TOP, R_OUT, discGeo, discMat, shadowGeo, shadowMat, G, cs, view, M: () => M, world: () => world, dirty: () => { shadowFrames = 20; }, figurRegt: (n) => { figurSoll = figurSoll ? Math.min(figurSoll, n) : n; },
   sg, C, settings, saveSettings, farben: discHud, STEINE, steinMat, replay: () => replay,
   tisch: () => tisch, geteilt: () => geteilt, teile(an) { if (!M || !M.tisch) return; M.geteilt = an; if (M.phase === 'play' && G.phase !== 'moving') lokal.merke(); tischPruefe(); }, vonSeite, tischLuft, platz, drehung, TI, setMode, ptr, askReplay, canReplay, tischOk, lobbyUi, EMO, EMO_NAME, EMO_PAUSE, UMZCH, snd, buzz, keepAwake,
   katze: { da: () => !!kz && !kz.p && !replay, streichle: () => streichle(), bild: () => katzbild }, K, Modi, ansage: { banner, toast, cue }, net, toScreen, resetView, nameOf, lokalName, seat: () => seat, hist: () => hist,
   kopf: () => headPose(cs.sx, cs.el, cs.fw, cs.fx, cs.fz, cs.px, cs.pz), heimKopf: () => headPose(SX0, EL_HOME, FW0, 0, 0),
-  heim: (c) => { c.copy(cam, false); const p = headPose(SX0, EL_HOME, FW0, 0, 0); c.position.set(p[0], p[1], p[2]); c.lookAt(p[3], 0, p[4]); c.setViewOffset(view.W, view.H, 0, -view.shift, view.W, view.H); c.updateMatrixWorld(true); } };      // for the figure opposite
+  heim: (c) => { c.copy(cam, false); c.fov = view.fov; const p = headPose(SX0, EL_HOME, FW0, 0, 0); c.position.set(p[0], p[1], p[2]); c.lookAt(p[3], 0, p[4]); c.setViewOffset(view.W, view.H, 0, -view.shift, view.W, view.H); c.updateMatrixWorld(true); } };      // for the figure opposite
 if (TEST) window.__crok = { brett: () => [brettDa, brettSoll()], TI, G, K, C, cs, view, settings, tick, render, toScreen, toBoard, discPx, ptr, setMode, world: () => world, launch, placeCamera, flickVector, snd, DISC_MAX, net, M: () => M, seat: () => seat, packState, validState, startLocal, startKi, ki, startSolo, nextRound, startTutorial, T: () => T, addMesh, scoreHud, panBy, replay: () => replay, lastShot: () => lastShot, askReplay, kz: () => kz, katzeStell, streichle, katzbild, haeufig, kzTat: () => kzTat, kzDenk: () => kzDenk, denkt, steinRutscht, strikeSpeed, pxPerCm, PX_PER_CM, hist: () => hist, showHist, finishRound, showRound };
 click('btnSens', () => { $('sensPanel').hidden = !$('sensPanel').hidden; });

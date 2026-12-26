@@ -67,6 +67,15 @@ export function spiegel(S, halter, { x, z, gross }) {
 
   return {
     lage,
+    /* Eine Figur groß auf der Bühne (auftritt.js), bis ende(f): o.orte() nennt, wo sie steht (wie lage, auch mehrmals), o.breit das Seitenverhältnis des
+       Bildes, o.ab und o.um den Ausschnitt in Teilen ihrer Höhe, o.dreh, wie weit sie zur Seite schaut, o.weich, wie weit sie unten ausläuft, o.vorher zeichnet den Grund dahinter. */
+    buehne(f, stimmung, hoch, fertig, o) {
+      if (!S.nach.ok()) return false;
+      for (const q of zeigt.slice()) if (q.f === f || !q.o) ende(q);
+      setz(f); const now = performance.now(), q = { f, o, bild: neuesBild(), sek: 1e9, fertig, hoch: hoch * gross, t0: now, vor: now, zuletzt: 0, a: 0, weg: false };
+      zeigt.push(q); this.kamera(q); f.setGreif(null); f.setUmsehen(0, 0, 0); f.setMood('ruhig'); f.update(now / 1000, blick, true); f.setMood(stimmung); return true;
+    },
+    fest: () => zeigt.some((q) => q.o),
     laeuft: (f) => (f ? zeigt.some((q) => q.f === f) : zeigt.length > 0),
     /* hoch: Scheitel über dem Tisch bei Größe 1. Gibt false zurück, wenn diese Grafikkarte das nicht kann. */
     zeige(f, stimmung, sek, seite, hoch, fertig) {
@@ -87,13 +96,13 @@ export function spiegel(S, halter, { x, z, gross }) {
     },
     ende(f) { for (const q of zeigt.slice()) if (!f || q.f === f) ende(q); },
     kamera(q) {
-      const unten = S.TABLE_Y + q.hoch * 0.1, h = q.hoch * 1.22, y = unten + h / 2, d = h / 2 / Math.tan(10 * Math.PI / 180);
-      kam.near = 40; kam.fov = 20; kam.aspect = KLEIN; kam.updateProjectionMatrix(); kam.position.set(x, y + d * 0.06, z + d); halter.updateMatrixWorld(true); halter.localToWorld(kam.position); kam.up.set(0, 1, 0); kam.lookAt(halter.localToWorld(blick.set(x, y, z))); kam.updateMatrixWorld(true); blick.copy(kam.position);
+      const o = q.o || {}, unten = S.TABLE_Y + q.hoch * (o.ab === undefined ? 0.1 : o.ab), h = q.hoch * (o.um || 1.22), y = unten + h / 2, d = h / 2 / Math.tan(10 * Math.PI / 180), w = o.dreh || 0;
+      kam.near = 40; kam.fov = 20; kam.aspect = o.breit || KLEIN; kam.updateProjectionMatrix(); kam.position.set(x + Math.sin(w) * d, y + d * 0.06, z + Math.cos(w) * d); halter.updateMatrixWorld(true); halter.localToWorld(kam.position); kam.up.set(0, 1, 0); kam.lookAt(halter.localToWorld(blick.set(x, y, z))); kam.updateMatrixWorld(true); blick.copy(kam.position);
     },
     takt(now) {
       for (const q of zeigt.slice()) {
         if (q.arm) { q.T = eile(q, now); if (S.ptr.mode === 'stroke' || S.ptr.mode === 'grab' || q.T > AUSHOLEN + 0.75) { ende(q); continue; } q.f.update(q.uhr + q.T - q.start, blick); armKamera(q); continue; }
-        const t = (now - q.t0) / 1000; if (S.ptr.mode === 'stroke' || S.ptr.mode === 'grab') q.weg = true;      // jetzt wird geschnipst: den Platz räumen
+        const t = (now - q.t0) / 1000; if (!q.o && (S.ptr.mode === 'stroke' || S.ptr.mode === 'grab')) q.weg = true;      // jetzt wird geschnipst: den Platz räumen
         const dt = Math.max(0, now - q.vor) / 1000, zu = q.weg || t > q.sek; q.vor = now;
         q.a = zu ? q.a - dt / (q.weg ? 0.12 : ZU) : Math.min(1, q.a + Math.min(0.1, dt) / AUF); if (zu && q.a <= 0) { ende(q); continue; }
         this.kamera(q); q.f.update(now / 1000, blick);
@@ -104,7 +113,8 @@ export function spiegel(S, halter, { x, z, gross }) {
       if (!zeigt.length) return;
       const now = performance.now(), { W, H } = S.view, voll = Math.min(renderer.getPixelRatio(), 2), auto = renderer.autoClear, schatten = renderer.shadowMap.needsUpdate;
       for (const q of zeigt) {
-        const l = q.arm ? { x: W / 2, y: H, h: H, w: 0 } : lage(q.seite), BREIT = q.arm ? W / H : KLEIN, dpr = q.arm ? Math.min(voll, 1.5) : voll, b = Math.round(l.h * BREIT * dpr), h = Math.round(l.h * dpr), k = sanft(eng(q.a));
+        if (q.o && q.o.vorher) q.o.vorher();
+        const orte = q.o ? q.o.orte() : [q.arm ? { x: W / 2, y: H, h: H, w: 0 } : lage(q.seite)], l = orte[0], BREIT = q.arm ? W / H : q.o ? q.o.breit : KLEIN, dpr = q.arm ? Math.min(voll, 1.5) : voll, b = Math.round(l.h * BREIT * dpr), h = Math.round(l.h * dpr), k = sanft(eng(q.a));
         if (q.bild.width !== b || q.bild.height !== h) { q.bild.setSize(b, h); q.zuletzt = 0; }
         if (q.arm || now - q.zuletzt >= TAKT) {
           q.zuletzt = now; if (q.arm) armKamera(q); else this.kamera(q);
@@ -114,10 +124,12 @@ export function spiegel(S, halter, { x, z, gross }) {
           for (const o of zeigt) o.f.group.visible = true;
           scene.background = grund; renderer.setClearColor(G, ca);
         }
-        /* Einheitsquadrat auf den Schirm: Größe, an den unteren Rand, gedreht, an seinen Platz */
-        const zoom = 0.86 + 0.14 * k; M1.makeScale(l.h * BREIT * zoom, l.h * zoom, 1); M2.makeTranslation(0, l.h * zoom / 2 - (1 - k) * l.h * 0.18, 0); M3.makeRotationZ(-l.w); u.uM.value.makeScale(2 / W, 2 / H, 1).multiply(M2.clone().makeTranslation(l.x - W / 2, H / 2 - l.y, 0)).multiply(M3).multiply(M2).multiply(M1);
-        u.tB.value = q.bild.texture; u.uA.value = k; u.uW.value = q.arm ? 0 : 0.12; u.uPx.value.set(dpr / b, dpr / h); u.toneMappingExposure.value = renderer.toneMappingExposure;
-        renderer.autoClear = false; renderer.setRenderTarget(null); renderer.render(tSzene, tKam);
+        u.tB.value = q.bild.texture; u.uA.value = q.o && q.o.alpha ? k * q.o.alpha() : k; u.uW.value = q.arm ? 0 : q.o ? q.o.weich : 0.12; u.uPx.value.set(dpr / b, dpr / h); u.toneMappingExposure.value = renderer.toneMappingExposure;
+        renderer.autoClear = false; renderer.setRenderTarget(null);
+        for (const l of orte) {                                        // Einheitsquadrat auf den Schirm: Größe, an den unteren Rand, gedreht, an seinen Platz
+          const zoom = 0.86 + 0.14 * k; M1.makeScale(l.h * BREIT * zoom, l.h * zoom, 1); M2.makeTranslation(0, l.h * zoom / 2 - (1 - k) * l.h * 0.18, 0); M3.makeRotationZ(-l.w); u.uM.value.makeScale(2 / W, 2 / H, 1).multiply(M2.clone().makeTranslation(l.x - W / 2, H / 2 - l.y, 0)).multiply(M3).multiply(M2).multiply(M1);
+          renderer.render(tSzene, tKam);
+        }
       }
       renderer.autoClear = auto; renderer.shadowMap.needsUpdate = schatten;
     }

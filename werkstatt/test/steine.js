@@ -16,7 +16,7 @@ const fake = require('./fakeroom.js');
     const c = await browser.newContext({ viewport: { width: 360, height: 622 } }), P = await mk(c, { ver: 6, set: 2 }); let s;
     s = await P.evaluate(() => [__crok.settings.stein, 'set' in __crok.settings]); ok('alte Einstellung: aus dem Paar Silber gegen Gold wird Silber', s[0] === 4 && !s[1], s);
     await P.evaluate(() => __crok.startLocal()); await step(P, 60); s = await sagt(P); ok('ein Gerät, nichts weiter gewählt: Silber, zweite Person Gold', s.st === '4,5' && s.wer.join() === 'Silber,Gold' && s.p[1] === '#ecbb4c', s);
-    await P.click('#btnMenu'); await waehle(P, 8, 1); s = await sagt(P); ok('mitten in der Partie gewählt: gilt noch nicht', s.st === '4,5', s);
+    await P.click('#glocke'); await P.click('#btnMenu'); await waehle(P, 8, 1); s = await sagt(P); ok('mitten in der Partie gewählt: gilt noch nicht', s.st === '4,5', s);
     await P.evaluate(() => __crok.startLocal(true)); await step(P, 60); s = await sagt(P); ok('Am Tisch: jede Seite ihre Wahl', s.st === '4,8' && s.p[1] === '#45d898' && s.hud === s.p.join(), s);
     await P.evaluate(() => { const c = __crok, M = c.M(); M.phase = 'matchEnd'; M.res = { board: [0, 0], tw: [0, 0], tot: [0, 0], add: [0, 0] }; c.settings.stein2 = 3; c.nextRound(); }); await step(P, 60); s = await sagt(P); ok('nächste Partie: neue Wahl gilt', s.st === '4,3', s);
     await P.evaluate(() => { __crok.settings.stein2 = 6; __crok.startLocal(); }); await step(P, 60); s = await sagt(P); ok('Silber und Weiß ähneln sich: die zweite Seite hat einen blauen Ring', s.st === '4,6' && s.wer.join() === 'Silber,Ring-Weiß' && s.p[1] === '#4c9bff', s);
@@ -30,12 +30,12 @@ const fake = require('./fakeroom.js');
   };
   const paar = async (x, y, was) => {
     const c = await browser.newContext({ viewport: { width: 390, height: 700 } }), A = await mk(c), B = await mk(c); let a, b;
-    await waehle(A, x); await A.evaluate(() => { __crok.settings.stein2 = 9; }); await B.evaluate((y) => { __crok.settings.stein = y; }, y); await A.click('#mNeu'); await A.click('#mOnline');
+    await waehle(A, x); await A.evaluate(() => { __crok.settings.stein2 = 9; }); await B.evaluate((y) => { __crok.settings.stein = y; }, y); await A.click('#mNeu'); await A.click('#mOnline'); await A.click('#mLos');
     for (let i = 0; i < 60; i++) { await step(A, 6); await step(B, 6); a = await sagt(A); b = await sagt(B); if (a.aim && b.aim) break; }
     const soll = a.seat ? [y, x] : [x, y];
     ok(was + ': jeder hat seine Steine, beide Geräte zeigen dasselbe', a.st === soll.join() && b.st === a.st && a.p.join() === b.p.join() && a.p[0] !== a.p[1] && a.zwei && b.zwei && a.seat !== b.seat, [a, b]);
     if (x !== y) {                               // one of them changes their mind: from the next match on, also on the other phone
-      await A.click('#btnMenu'); await waehle(A, 7); await A.click('#mResume'); await step(B, 30);
+      await A.click('#glocke'); await A.click('#btnMenu'); await waehle(A, 7); await A.click('#mResume'); await step(B, 30);
       ok(was + ': neue Wahl ändert die laufende Partie nicht', (await sagt(B)).st === a.st);
       await A.evaluate(() => { const M = __crok.M(); M.phase = 'matchEnd'; M.res = { board: [0, 0], tw: [0, 0], tot: [0, 0], add: [0, 0] }; }); await B.evaluate(() => { const M = __crok.M(); M.phase = 'matchEnd'; M.res = { board: [0, 0], tw: [0, 0], tot: [0, 0], add: [0, 0] }; });
       await B.evaluate(() => __crok.nextRound()); for (let i = 0; i < 12; i++) { await step(A, 10); await step(B, 10); }

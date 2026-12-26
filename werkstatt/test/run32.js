@@ -17,7 +17,7 @@ const N1 = 'Maximiliane', N2 = 'Lisa Wommmmm', vor = process.argv[2];
   };
   const S = (o) => ({ 'crokinole.settings.v5': { ver: 6, set: 2, ...o } });
   await Promise.all([lauf('wechsel', 360, 640, { ...S({ name: N1, nameGefragt: true }), 'crokinole.rooms.v1': [{ code: 'namen23', fig: 'fuchs', name: 'Lisa', t: 1 }] }, async (p, bild, ende, text) => {
-    await p.click('#mNeu'); await p.click('#mLocal'); ok('vor der ersten Partie wird gefragt', await p.isVisible('#nameIn2')); ok('bekannter Name vorgeschlagen', await p.inputValue('#nameIn2') === 'Lisa'); await bild('frage');
+    await p.click('#mNeu'); await p.click('#mDa'); await p.click('#mLocal'); await p.click('#mLos'); ok('vor der ersten Partie wird gefragt', await p.isVisible('#nameIn2')); ok('bekannter Name vorgeschlagen', await p.inputValue('#nameIn2') === 'Lisa'); await bild('frage');
     await p.fill('#nameIn2', N2); await p.click('#nameGo'); await p.evaluate(() => go(1.5)); ok('Leiste', (await text('#zPin .dran .name')).startsWith(N1), await text('#zPin')); await bild('eins');
     await p.evaluate(() => { const c = __crok, d = c.G.aimDisc; c.M().turn = 1; c.M().left[0]--; c.world().discs.length = 0; c.G.aimDisc = null; c.G.phase = 'wait'; }); await p.evaluate(() => { __crok.nextRound; });
     await ende('roundEnd', [2, 0]); ok('Rundenende', (await text('#round')).includes(N1 + ' gewinnt') && (await text('#roundTab')).includes(N2), await text('#roundTitle')); await bild('runde');
@@ -26,12 +26,12 @@ const N1 = 'Maximiliane', N2 = 'Lisa Wommmmm', vor = process.argv[2];
     await p.evaluate(() => __crok.showHist()); ok('Verlauf', (await text('#histList')).includes(N2 + ' gewinnt') && (await text('#histList')).includes(N1 + ' : ' + N2), await text('#histList')); await bild('verlauf');
     ok('nirgends eine Farbe', !/Silber|Gold|Blau|Rot\b/.test(await text('#histList')));
   }), lauf('tisch', 360, 640, S({ name: N1, name2: N2, name2Gefragt: true }), async (p, bild, ende, text) => {
-    await p.click('#mNeu'); await p.click('#mTisch'); ok('Tisch: keine zweite Frage', !await p.isVisible('#nameKarte')); await p.evaluate(() => go(1.5)); await p.waitForTimeout(200); await p.evaluate(() => go(0.2));
+    await p.click('#mNeu'); await p.click('#mDa'); await p.click('#mTisch'); await p.click('#mLos'); ok('Tisch: keine zweite Frage', !await p.isVisible('#nameKarte')); await p.evaluate(() => go(1.5)); await p.waitForTimeout(200); await p.evaluate(() => go(0.2));
     ok('Tisch: eigene und andere Seite', await text('.tS.s0 .tM strong') === 'Du bist dran' && await text('.tS.s1 .tM strong') === N1 + ' ist dran', await text('.tS.s1 .tM strong')); await bild('spiel');
     await ende('roundEnd', [2, 0]); await p.evaluate(() => go(0.2)); ok('Tisch: Ergebnis', (await text('.tS.s1 .tBlatt')).includes(N1 + ' gewinnt'), await text('.tS.s1 h3')); await bild('runde');
   }), lauf('leer', 800, 380, S({}), async (p, bild, ende, text) => {
-    await p.click('#mNeu'); await p.click('#mLocal'); await bild('frage'); await p.click('#nameGo'); await p.evaluate(() => go(1.5)); ok('ohne Namen bleibt die Farbe', (await text('#zPin')).includes('Silber dran'), await text('#zPin'));
-    await p.click('#btnMenu'); await p.click('#mNameK'); await p.fill('#nameIn', 'Thomas'); await p.press('#nameIn', 'Enter'); await p.fill('#nameIn2', 'thomas'); await p.press('#nameIn2', 'Enter');
+    await p.click('#mNeu'); await p.click('#mDa'); await p.click('#mLocal'); await p.click('#mLos'); await bild('frage'); await p.click('#nameGo'); await p.evaluate(() => go(1.5)); ok('ohne Namen bleibt die Farbe', (await text('#zPin')).includes('Silber dran'), await text('#zPin'));
+    await p.click('#glocke'); await p.click('#btnMenu'); await p.click('#mNameK'); await p.fill('#nameIn', 'Thomas'); await p.press('#nameIn', 'Enter'); await p.fill('#nameIn2', 'thomas'); await p.press('#nameIn2', 'Enter');
     ok('Ändern mitten in der Partie', await p.evaluate(() => document.querySelector('#scRow0 .nm').textContent === 'Thomas'));
     ok('zweimal derselbe Name: zweite Person nach Farbe', await p.evaluate(() => document.querySelector('#scRow1 .nm').textContent === 'Gold'));
     await p.click('#mResume'); await p.evaluate(() => go(1)); await bild('spiel');

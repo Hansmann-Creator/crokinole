@@ -14,7 +14,7 @@ async function seite(c) {
 }
 const teile = {
   async partie(c) {
-    const p = await seite(c); await p.evaluate(() => { const b = document.getElementById('mKi'); if (b) b.click(); else window.__crok.startKi(); });
+    const p = await seite(c); await p.evaluate(() => { const b = document.getElementById('mKi'); if (b) { b.click(); document.getElementById('mLos').click(); } else window.__crok.startKi(); });
     const r = await p.evaluate(async () => {
       const k = window.__crok, z = { ich: 0, ki: 0, pass: 0, titel: [], turn: new Set(), zeit: 0, hud: '' }; let warten = 0, wart = 0, letzte = -1;
       for (let i = 0; i < 400000 && z.titel.length < 12; i++) {
