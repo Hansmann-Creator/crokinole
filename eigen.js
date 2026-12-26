@@ -47,6 +47,7 @@ export function spiegel(S, halter, { x, z, gross }) {
   const BREIT = 1.36;                                                  // Breite zu Höhe des kleinen Bildes: Platz für winkende Arme
 
   return {
+    lage,
     laeuft: (f) => (f ? zeigt.some((q) => q.f === f) : zeigt.length > 0),
     /* hoch: Scheitel über dem Tisch bei Größe 1. Gibt false zurück, wenn diese Grafikkarte das nicht kann. */
     zeige(f, stimmung, sek, seite, hoch, fertig) {

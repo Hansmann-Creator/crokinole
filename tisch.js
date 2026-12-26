@@ -4,6 +4,7 @@
    - Der Zettel liegt am äußersten Rand: Dort beginnt kein Schuss, und die Ränder des Geräts gehören ohnehin dem Betriebssystem.
    - Alles, was das Spiel zu sagen hat, steht auf diesem Zettel, für jeden aufrecht: Hinweise, Ergebnis der Runde, Pause.
    Braucht window.__szene aus game.js, das einmal je Bild takt() ruft. */
+import { AB, spruch, gibt } from './sprueche.js';
 const S = window.__szene, $ = (i) => document.getElementById(i), D = document, wurzel = $('tisch');
 const ZCH = {
   flick: '<svg viewBox="0 0 24 24"><circle cx="16.5" cy="12" r="5"/><path d="M2.5 12H8M4.5 7.5h5M4.5 16.5h5"/></svg>',
@@ -14,7 +15,7 @@ const ZCH = {
   menu: '<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'
 };
 const EMO_NAME = ['Winken', 'Klatschen', 'Staunen', 'Verlegen', 'Weinen', 'Jubeln'];
-/* offen: '' der Stand, 'emo' die sechs Gesichter, 'pause' Menü an diesem Ende */
+/* offen: '' der Stand, 'emo' die sechs Gesichter oder die sechs Sprüche der eigenen Figur, 'pause' Menü an diesem Ende */
 const seiten = [0, 1].map((s) => {
   const el = D.createElement('div'); el.className = 'tS s' + s;
   el.innerHTML = `<div class="tFig" aria-hidden="true"><img alt=""><i></i></div><div class="tInnen">
@@ -33,6 +34,8 @@ for (const p of seiten) {
   druck(p.q('.tUm'), () => { if (S.seat() === p.s) S.setMode(S.G.mode === 'view' ? 'flick' : 'view'); });
   druck(p.q('.tEmoAuf'), () => seite(p, 'emo')); druck(p.q('.tMenu'), () => seite(p, 'pause'));
   S.EMO.forEach((e, i) => { const b = D.createElement('button'); b.type = 'button'; b.textContent = e; b.setAttribute('aria-label', EMO_NAME[i]); druck(b, () => emote(p, i)); p.q('.tEmo').append(b); });
+  for (let i = 0; i < 6; i++) { const b = D.createElement('button'); b.type = 'button'; b.className = 'wort'; druck(b, () => emote(p, AB + i)); p.q('.tEmo').append(b); }
+  { const b = D.createElement('button'); b.type = 'button'; b.className = 'tUmE'; b.innerHTML = S.UMZCH; b.setAttribute('aria-label', 'Sprüche zeigen'); druck(b, () => { const an = p.q('.tEmo').classList.toggle('worte'); b.setAttribute('aria-label', an ? 'Gesichter zeigen' : 'Sprüche zeigen'); }); p.q('.tEmo').append(b); }
   { const b = D.createElement('button'); b.type = 'button'; b.className = 'tZu'; b.innerHTML = ZCH.zu; b.setAttribute('aria-label', 'Schließen'); druck(b, () => seite(p, '')); p.q('.tEmo').append(b); }
 }
 
@@ -42,9 +45,11 @@ $('gl').addEventListener('pointerdown', () => { for (const p of seiten) if (p.of
 const figur = (s) => { const w = window.__sitz ? window.__sitz.wahl() : 'frida'; return s === 0 || !window.__sitz ? w : window.__sitz.andere(w); };
 function emote(p, i) {
   const jetzt = performance.now(); p.offen = ''; p.key = ''; if (jetzt - p.emoAt < S.EMO_PAUSE) return; p.emoAt = jetzt;
+  if (gibt(i)) rufe(p, spruch(figur(p.s), i));
   if (S.geteilt() && window.__sitz && window.__sitz.emoVon(p.s, i)) return;                          // geteilter Bildschirm: Die Figur sitzt dem anderen immer gegenüber
   if (!S.geteilt() && S.platz() === 1 - p.s && S.cs.el < 1.35 && window.__sitz && window.__sitz.emo(i)) return;      // der andere sieht sich gerade um: Dann sitzt die Figur ihm wirklich gegenüber und spielt es selbst
   if (!S.geteilt() && window.__sitz && window.__sitz.eigenes(i, p.s)) return;                                        // sonst erscheint sie am Rand der Person, die getippt hat, für sie aufrecht
+  if (gibt(i)) return;
   const f = p.q('.tFig'); f.firstElementChild.src = figur(p.s) + '.jpg'; f.lastElementChild.textContent = S.EMO[i];
   f.className = 'tFig'; void f.offsetWidth; f.className = 'tFig go e' + i; clearTimeout(p.figT); p.figT = setTimeout(() => { f.className = 'tFig'; }, 2500);
 }
@@ -60,6 +65,13 @@ function sagt(text, dauer, wem = -1, gross = false) {
     clearTimeout(p.sagtT);
     p.sagtT = setTimeout(() => { if (p.offen === 'pause' || S.TI.ende) return; const e = p.q('.tSagt'); e.textContent = text; e.className = 'tSagt an' + (gross ? ' gross' : ''); p.sagtT = setTimeout(() => { e.className = 'tSagt'; }, dauer * 1000); }, wart);
   }
+}
+
+/* Ein Spruch: Er steht als Sprechblase auf dem Zettel der anderen Person, neben dem Gesicht dessen, der ihn ruft */
+function rufe(von, text) {
+  const p = seiten[1 - von.s]; if (p.offen === 'pause' || S.TI.ende) return;
+  clearTimeout(p.sagtT); const e = p.q('.tSagt'), im = D.createElement('img'), b = teil('span', 'ruf an', text); im.src = figur(von.s) + '.jpg'; im.alt = ''; im.style.setProperty('--per', `var(--p${von.s})`);
+  e.replaceChildren(im, b); e.className = 'tSagt an ruft'; p.sagtT = setTimeout(() => { e.className = 'tSagt'; }, 3000);
 }
 
 /* ---------- was auf dem Zettel steht ---------- */
@@ -95,7 +107,7 @@ function male(p, M, brett) {
   zeile.textContent = text; zeile.style.fontSize = text.length > 14 ? (280 / text.length).toFixed(1) + 'px' : '';      // ein langer Name rückt nicht an die Zahlen
 q('.tM small').innerHTML = klein; q('.tM small').setAttribute('aria-label', an.sagt);
   const um = q('.tUm'); um.setAttribute('aria-pressed', String(S.G.mode === 'view')); um.disabled = !dran;
-  q('.tK').hidden = p.offen === 'emo' || !!blatt; q('.tEmo').hidden = p.offen !== 'emo' || !!blatt; q('.tEmoAuf').disabled = satt; q('.tEmoAuf').setAttribute('aria-expanded', String(p.offen === 'emo'));
+  q('.tK').hidden = p.offen === 'emo' || !!blatt; q('.tEmo').hidden = p.offen !== 'emo' || !!blatt; q('.tEmo').querySelectorAll('.wort').forEach((b, i) => { b.textContent = spruch(figur(ich), AB + i); }); q('.tEmoAuf').disabled = satt; q('.tEmoAuf').setAttribute('aria-expanded', String(p.offen === 'emo'));
   q('.tStand').hidden = !!blatt; const b = q('.tBlatt'); b.hidden = !blatt;
   if (blatt) { stille(p); b.replaceChildren(...(blatt === 'pause' ? pause(p) : ergebnis(p, M))); } else b.textContent = '';
 }

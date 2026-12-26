@@ -4,6 +4,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
 import { baueStube, TISCH } from './stube.js';
 import { backofen, nachbild, WIRFT } from './optik.js';
 import { denke, streue, STAERKEN } from './computer.js';
+import * as Ruf from './sprueche.js';
 
 const K = window.CrokCore, C = K.C;
 const { BOARD, HOLE, DITCH, GONE } = K;
@@ -2089,16 +2090,20 @@ function sendTap(sx, sy) {
    it: on the other phone it plays at once; with one phone for both it plays as soon as the phone has been handed over
    (emoWart, one place per player). Whoever chose it sees the own figure do it, small, at the own edge of the screen (eigen.js);
    the emoji itself only stands in while that figure is still on its way through the net. */
+const UMZCH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h14a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-7.5L7 20v-4H5a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2z"/><path d="M7.5 8.700h9M7.5 12h6"/></svg><span aria-hidden="true">😀</span>';      // a bubble leads to the lines, a face back to the faces
 const emoWart = [null, null];
 let emoWeg = 0;
 function showEmo(i) {                          // from the other phone
   regung = performance.now();
-  if (window.__sitz && window.__sitz.emo(i)) return;                    // the figure opposite plays it
+  const da = !!window.__sitz && window.__sitz.emo(i);                   // the figure opposite plays it
+  if (Ruf.gibt(i)) { if (window.__sitz) Ruf.ruftDrueben(Ruf.spruch(window.__sitz.werDrueben(), i)); return; }      // and says it
+  if (da) return;
   const el = $('emoIn');
   el.textContent = EMO[i]; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
 }
 function ownEmo(i) {
   const el = $('emoOut'), b = el.firstElementChild, da = !!window.__sitz && window.__sitz.eigenes(i);
+  if (Ruf.gibt(i)) { el.className = ''; if (window.__sitz) Ruf.rufeSelbst(Ruf.spruch(window.__sitz.meine(seat), i)); return; }
   b.textContent = EMO[i]; el.className = ''; void el.offsetWidth; if (da) return; el.className = 'go e' + i;
   clearTimeout(emoWeg); emoWeg = setTimeout(() => { el.className = ''; }, 2600);
 }
@@ -2115,12 +2120,17 @@ function sendEmo(i) {
   else if (M && !M.ki) emoWart[seat] = i;
   ownEmo(i);                                   // practising: nobody else there to see it
 }
-function emoOffen(auf) { $('emoBar').hidden = !auf; $('btnEmo').setAttribute('aria-expanded', String(auf)); }
+/* The bar shows either the faces or the lines of one's own figure (sprueche.js); it opens on whichever was used last. */
+function emoWorte(an) {
+  $('emoBar').classList.toggle('worte', an); $('emoUm').setAttribute('aria-label', an ? 'Gesichter zeigen' : 'Sprüche zeigen');
+  if (an && window.__sitz) { const w = window.__sitz.meine(seat); $('emoBar').querySelectorAll('.wort').forEach((b, i) => { b.textContent = Ruf.spruch(w, Ruf.AB + i); }); }
+}
+function emoOffen(auf) { if (auf) emoWorte($('emoBar').classList.contains('worte')); $('emoBar').hidden = !auf; $('btnEmo').setAttribute('aria-expanded', String(auf)); }
 function heardExtras(pr) {                     // each new tap and each new face of the other phone, once
   if (window.__sitz) window.__sitz.hoert(pr);  // which figure the other one has picked
   const t = pr.tap, m = pr.emo, num = (v) => typeof v === 'number' && Number.isFinite(v);
   if (Array.isArray(t) && t.length === 3 && t.every(num)) { const k = String(t[2]); if (tapSeen !== null && k !== tapSeen && Math.hypot(t[0], t[1]) <= 70) fingerTap(t[0], t[1], 1 - seat, false); tapSeen = k; } else tapSeen = '';
-  if (Array.isArray(m) && m.length === 2 && m.every(num)) { const k = String(m[1]); if (emoSeen !== null && k !== emoSeen && EMO[m[0]]) showEmo(m[0]); emoSeen = k; } else emoSeen = '';        // none: a page opened anew counts from one again
+  if (Array.isArray(m) && m.length === 2 && m.every(num)) { const k = String(m[1]); if (emoSeen !== null && k !== emoSeen && (EMO[m[0]] || Ruf.gibt(m[0]))) showEmo(m[0]); emoSeen = k; } else emoSeen = '';        // none: a page opened anew counts from one again
 }
 
 /* ---------- buttons ---------- */
@@ -2291,6 +2301,8 @@ click('roundMenu', () => { leaveMatch(); wipeBoard(); resumeUi(); openOv('menu')
 click('btnView', resetView);
 click('modeBtn', () => setMode(G.mode === 'view' ? 'flick' : 'view'));
 for (let i = 0; i < EMO.length; i++) { const b = document.createElement('button'); b.type = 'button'; b.textContent = EMO[i]; b.setAttribute('aria-label', EMO_NAME[i]); b.addEventListener('click', () => { snd.resume(); sendEmo(i); }); $('emoBar').appendChild(b); }
+for (let i = 0; i < 6; i++) { const b = document.createElement('button'); b.type = 'button'; b.className = 'wort'; b.addEventListener('click', () => { snd.resume(); sendEmo(Ruf.AB + i); }); $('emoBar').appendChild(b); }
+{ const b = document.createElement('button'); b.type = 'button'; b.id = 'emoUm'; b.innerHTML = UMZCH; $('emoBar').appendChild(b); b.addEventListener('click', () => emoWorte(!$('emoBar').classList.contains('worte'))); }
 click('btnEmo', () => { emoOffen($('emoBar').hidden); $('sensPanel').hidden = true; });      // flicking is the normal state; looking around and sliding the disc is switched on here
 const SLIDERS = [['sens', 'sens', (v) => v + ' %'], ['mu', 'mu', (v) => (v / 100).toFixed(2).replace('.', ',')], ['rest', 'e', (v) => v + ' %'], ['off', 'off', (v) => v + ' %']];
 function showSliders() { for (const [id, key, fmt] of SLIDERS) { $(id).value = settings[key]; $(id + 'Out').textContent = fmt(settings[key]); } }
@@ -2437,7 +2449,7 @@ function frame(now) {
   if (now - lastT < (ruhe ? BILD_RUHE : BILD_MIN)) return;
   const raw = (now - lastT) / 1000 || 0.016, dt = Math.min(0.05, raw);
   lastT = now; frameDt = dt; if (!ruhe) watchPace(raw);
-  sicher(() => tick(dt, Math.max(dt, Math.min(0.16, raw)))); sicher(figurSchritt, now);
+  sicher(() => tick(dt, Math.max(dt, Math.min(0.16, raw)))); sicher(figurSchritt, now); sicher(Ruf.takt);
   if (!glWeg) sicher(render);
 }
 /* The phone may take the graphics memory away from a page in the background. The library sets itself up again afterwards;
@@ -2467,7 +2479,7 @@ if (hot && hot.ready) hot.ready(start); else start();
 
 window.__szene = { THREE, scene, cam, renderer, stube, nach, ofen, TABLE_Y, RAIL_TOP, R_OUT, discGeo, discMat, shadowGeo, shadowMat, G, cs, view, M: () => M, world: () => world, dirty: () => { shadowFrames = 20; }, figurRegt: (n) => { figurSoll = figurSoll ? Math.min(figurSoll, n) : n; },
   sg, C, settings, saveSettings, farben: discHud, STEINE, steinMat, replay: () => replay,
-  tisch: () => tisch, geteilt: () => geteilt, teile(an) { if (!M || !M.tisch) return; M.geteilt = an; if (M.phase === 'play' && G.phase !== 'moving') lokal.merke(); tischPruefe(); }, vonSeite, tischLuft, platz, drehung, TI, setMode, ptr, askReplay, canReplay, nextRound, lobbyUi, EMO, EMO_PAUSE, snd, keepAwake,
+  tisch: () => tisch, geteilt: () => geteilt, teile(an) { if (!M || !M.tisch) return; M.geteilt = an; if (M.phase === 'play' && G.phase !== 'moving') lokal.merke(); tischPruefe(); }, vonSeite, tischLuft, platz, drehung, TI, setMode, ptr, askReplay, canReplay, nextRound, lobbyUi, EMO, EMO_PAUSE, UMZCH, snd, keepAwake,
   K, Modi, ansage: { banner, toast, cue }, net, toScreen, resetView, nameOf, lokalName, seat: () => seat, hist: () => hist,
   kopf: () => headPose(cs.sx, cs.el, cs.fw, cs.fx, cs.fz, cs.px, cs.pz), heimKopf: () => headPose(SX0, EL_HOME, FW0, 0, 0),
   heim: (c) => { c.copy(cam, false); const p = headPose(SX0, EL_HOME, FW0, 0, 0); c.position.set(p[0], p[1], p[2]); c.lookAt(p[3], 0, p[4]); c.setViewOffset(view.W, view.H, 0, -view.shift, view.W, view.H); c.updateMatrixWorld(true); } };      // for the figure opposite

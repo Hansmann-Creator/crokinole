@@ -61,6 +61,7 @@
 <link rel="modulepreload" href="sitz.js">
 <link rel="modulepreload" href="eigen.js">
 <link rel="modulepreload" href="reaktion.js">
+<link rel="modulepreload" href="sprueche.js">
 <link rel="modulepreload" href="figuren.js">
 <link rel="modulepreload" href="sammelfigur.js">
 <link rel="modulepreload" href="filmfigur.js">
@@ -470,6 +471,16 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 /* Sechs Emotes, zwei nebeneinander am rechten Rand: so bleiben Gesicht und Brett frei */
 #emoBar{top:calc(var(--st) + 166px);right:calc(var(--sr) + 10px);display:grid;grid-template-columns:46px 46px;gap:1px;padding:4px;border:0;border-radius:20px;background:linear-gradient(#3b0f06,#64200f 60%,#7a2c16);box-shadow:inset 0 2px 4px rgba(15,3,0,.75),0 0 0 1.5px #dcb57c,0 4px 12px 1px rgba(20,8,2,.6)}
 #emoBar button{width:46px;height:46px;font-size:27px;border-radius:14px}#emoBar button:active{background:rgba(243,217,180,.25);transform:scale(.92)}
+/* Dieselbe Leiste zeigt auch die Sprüche der eigenen Figur; die Taste unten wechselt */
+:is(#emoBar,.tEmo) .wort{display:none;font:400 19px/1.05 var(--hand);color:#3a2c22;background:var(--papier);border-radius:13px;white-space:nowrap}
+#emoBar.worte{grid-template-columns:auto;gap:5px;padding:6px}#emoBar.worte button:not(.wort,#emoUm),.tEmo.worte button:not(.wort,.tUmE,.tZu){display:none}:is(#emoBar,.tEmo).worte .wort{display:block}
+#emoBar .wort{width:auto;height:40px;padding:0 11px;font-size:19px;border-radius:13px}#emoBar .wort:active{background:#ffe9a8}
+#emoBar #emoUm{grid-column:1/-1;width:100%;height:40px;display:grid;place-items:center;border-radius:14px;background:rgba(243,217,180,.16)}:is(#emoUm,.tUmE) svg{width:27px;height:27px;fill:none;stroke:#f3d9b4;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}:is(#emoUm,.tUmE) span,.worte :is(#emoUm,.tUmE) svg{display:none}.worte :is(#emoUm,.tUmE) span{display:inline;font-size:24px}
+#app:has(#rufDrueben:not([hidden])) #gegName{visibility:hidden!important}
+/* Die Sprechblase (sprueche.js): Papier und Tinte wie alles, was man liest. --sy: auf welcher Höhe die Spitze sitzt */
+.ruf{position:absolute;left:0;top:0;width:max-content;padding:7px 13px 8px;border-radius:17px;background:#fffaf0;color:#3a2c22;font:400 calc(23px*var(--g,1))/1.05 var(--hand);text-align:center;text-wrap:balance;pointer-events:none;opacity:0;scale:.5;transform-origin:0 var(--sy,50%);transition:opacity .18s,scale .18s;filter:drop-shadow(0 3px 5px rgba(20,8,2,.5))}
+.ruf.li{transform-origin:100% var(--sy,50%)}.ruf.an{opacity:1;scale:1;transition:opacity .12s,scale .3s cubic-bezier(.3,1.8,.5,1)}
+.ruf::after{content:"";position:absolute;left:-11px;top:calc(var(--sy,50%) - 8px);width:14px;height:16px;background:inherit;clip-path:polygon(0 70%,100% 0,100% 100%)}.ruf.li::after{left:auto;right:-11px;clip-path:polygon(100% 70%,0 0,0 100%)}
 #btnEmo[aria-expanded=true]{box-shadow:inset 0 2px 4px rgba(15,3,0,.75),0 0 0 3px #ffc93f,0 3px 7px 1px rgba(20,8,2,.55)}#btnEmo:disabled svg{opacity:.5}
 #sensPanel{top:calc(var(--st) + 64px);width:264px;max-height:calc(100% - 80px);padding:12px 16px 10px}
 #sensPanel label{font-size:19px}#sensPanel small{font-size:14px;line-height:1.15}#sensPanel .quick small{font-size:14px}
@@ -507,7 +518,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 /* das kleine i: am Stand oben und neben der Moduswahl im Menü */
 #zPin:not(:disabled)::after,.iZch{content:"i";display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:#8a4423;color:#ffeccb;font:700 13px/1 Georgia,serif;box-shadow:0 1px 3px rgba(30,8,0,.55)}
 #zPin:not(:disabled)::after{position:absolute;right:-7px;bottom:-7px}
-@media (orientation:landscape) and (max-height:600px){#emoBar{top:calc(var(--st) + 100px);right:calc(var(--sr) + 68px)}}
+@media (orientation:landscape) and (max-height:600px){#emoBar{top:calc(var(--st) + 100px);right:calc(var(--sr) + 68px)}#emoBar.worte{grid-template-columns:auto auto}}
 #app.weihnacht #zPin::before{display:none}
 #zPin::before{content:"";position:absolute;left:50%;top:-5px;width:11px;height:11px;margin-left:-5.5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff9d8a,#c8281c 45%,#7d0f08);box-shadow:1px 3px 3px rgba(30,8,0,.5)}
 /* Je Seite: wer (und ob er dran ist), groß die Punkte, darunter die Steine, die noch kommen; gewonnene Spiele als kleine Pokale.
@@ -683,7 +694,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
    Jeder hat an seinem Ende eine eigene Hälfte (.tS), auf dem Kopf stehend für den anderen. Ganz am Rand liegt sein Zettel, darüber in den
    Ecken neben dem Brett die Knöpfe; die Mitte bleibt frei, dort nimmt der Finger Anlauf. Gemessen wird in tisch.js. */
 #tisch{position:absolute;inset:0;overflow:hidden;pointer-events:none;display:none}#app.amTisch #tisch{display:block}
-#app.amTisch :is(#top,#toast,#cue,#banner,#emoBar,#emoIn,#emoOut,#rpChip,#rpTag,#joinChip,#gegName){display:none!important}
+#app.amTisch :is(#top,#toast,#cue,#banner,#emoBar,#emoIn,#emoOut,#rufDrueben,#rufMeine,#rpChip,#rpTag,#joinChip,#gegName){display:none!important}
 #labels>i{position:absolute;width:0;height:0}
 /* Geteilter Bildschirm: eine Holzleiste trennt die beiden Bilder */
 .tStrich{position:absolute;display:none;background:linear-gradient(var(--ri),#2e1104,#a8713a 35%,#dcb57c 50%,#a8713a 65%,#2e1104);box-shadow:0 0 7px 1px rgba(20,8,2,.6)}#app.geteilt .tStrich{display:block}
@@ -712,6 +723,9 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px;touch-action:p
 .tS:not(.dran) .tUm{opacity:0;pointer-events:none}
 .tEmo{display:flex;justify-content:center;gap:1px;width:max-content;margin:0 auto 8px;padding:3px;border-radius:26px;pointer-events:auto;background:linear-gradient(#3b0f06,#64200f 60%,#7a2c16);box-shadow:inset 0 2px 4px rgba(15,3,0,.75),0 0 0 1.5px #dcb57c,0 4px 12px 1px rgba(20,8,2,.6)}
 .tEmo button{width:46px;height:44px;padding:0;border:0;border-radius:22px;background:none;font-size:26px;line-height:1;cursor:pointer}.tEmo button:active{transform:scale(.9)}.tEmo .tZu{width:40px;display:grid;place-items:center}
+#app .tEmo button:not(.wort){width:41px}.tEmo .tUmE{display:grid;place-items:center}.tEmo.worte{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:6px;border-radius:20px}.tEmo.worte .wort{width:auto;height:38px;padding:0 11px;font-size:19px;border-radius:12px}#app .tEmo.worte :is(.tUmE,.tZu){width:100%;height:38px}
+.tEmo[hidden]{display:none!important}
+.tSagt.ruft{grid-template-columns:auto auto;justify-content:center;gap:17px}.tSagt.ruft img{width:44px;height:44px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2.5px var(--per)}.tSagt .ruf{position:relative;background:#fff;font-size:24px;filter:drop-shadow(0 1px 2px rgba(20,8,2,.45))}
 .tBlatt{padding:4px 8px 6px;text-align:center;pointer-events:auto}.tBlatt h3{margin:0;font:400 25px/1.1 var(--hand)}.tBlatt h3.i{color:var(--ich)}.tBlatt h3.e{color:var(--er)}
 .tErg{display:flex;justify-content:center;align-items:center;gap:12px;font-size:38px;line-height:40px}.tErg span:first-child{color:var(--ich)}.tErg span:last-child{color:var(--er)}.tErg small{font-size:16px;color:#5b4736}
 .tErg .vorn{padding:0 13px;background:radial-gradient(closest-side,transparent 88%,var(--ocker) 89%,var(--ocker) 96%,transparent 98%) center/100% 100% no-repeat}

@@ -4,8 +4,9 @@
 import { figur, lade, bereit, NAMEN } from './figuren.js';
 import * as R from './reaktion.js';
 import { spiegel } from './eigen.js';
+import { vonSelbst, spruch, ruftDrueben } from './sprueche.js';
 const S = window.__szene, { THREE, scene, C } = S, KANTE = -64, SEITE = 4, GROSS = 0.92, KLEIN = 0.5, LUFT = 1.03, $ = (i) => document.getElementById(i);
-const EMO = ['winkt', 'klatscht', 'staunt', 'verlegen', 'weint', 'jubelt'], DAUER = [2.4, 2.4, 2.4, 2.6, 3.2, 2.6];
+const EMO = ['winkt', 'klatscht', 'staunt', 'verlegen', 'weint', 'jubelt', 'winkt', 'klatscht', 'kichert', 'staunt', 'knurrt', 'jubelt'], DAUER = [2.4, 2.4, 2.4, 2.6, 3.2, 2.6, 2.6, 2.6, 2.6, 2.4, 2.4, 2.8];      // ab 6: die Bewegung zu den Sprüchen (sprueche.js)
 const licht = new THREE.SpotLight(0xffe2c4, 1.5, 0, 0.42, 0.9, 0); licht.position.set(-34, 78, 40); licht.target.position.set(SEITE, 30, KANTE - 10);
 const halter = new THREE.Group(); halter.add(licht, licht.target); scene.add(halter);      // liegt das Gerät zwischen beiden, geht die Kamera um den Tisch, und die Figur setzt sich ihr gegenüber
 
@@ -140,7 +141,8 @@ const liegt = () => S.world().discs.filter((d) => d.st === K.BOARD && d !== S.G.
 function ruehre(liste, stark, fall) {
   if (!akt || performance.now() < vorrang || eigen.laeuft(akt)) return;
   const m = R.waehle(liste, wer, zuletzt), k = Math.min(1.4, stark * R.laut(wer)); zuletzt = [m, zuletzt[0]]; geruehrt = performance.now();
-  zeige(m, R.dauer(m, k), k); if (protokoll) protokoll.push({ fall, m, k: +k.toFixed(2), wer });
+  zeige(m, R.dauer(m, k), k); if (S.M() && S.M().ki) { const i = vonSelbst(m, fall, geruehrt); if (i >= 0) ruftDrueben(spruch(wer, i)); }      // der Computer hat niemanden, der für ihn tippt
+  if (protokoll) protokoll.push({ fall, m, k: +k.toFixed(2), wer });
 }
 function antworte(now) {
   const w = S.world(), m = S.M(), P = S.G.phase, f = ihr();
@@ -296,7 +298,14 @@ window.__sitz = {
   legtAuf, holtAus, holtVor, ergebnis,
   /* Ein selbst gewähltes Emote: löst ab, was gerade läuft, und bis es fertig ist, kommt keine eigene Regung dazwischen */
   emo(i) { besetze(); if (!akt || !EMO[i]) return false; zeige(EMO[i], DAUER[i]); vorrang = bis; return true; },
-  eigenes, eigen, fuerBlick, emoVon,
+  eigenes, eigen, fuerBlick, emoVon, meine,
+  /* Für die Sprechblase: wessen Spruch, und wo auf dem Bildschirm der Kopf gegenüber gerade ist (null: nicht zu sehen) */
+  werDrueben: () => { const m = S.M(); return m && m.mode === 'online' && gegner ? gegner : wer || wahl(); },
+  kopfBild() {
+    if (!akt || !akt.group.visible) return null;
+    const n = schau ? eng(-schau[0] * 0.5, -17, 17) / mass : 0, l = jetzt(-BREIT + Math.min(0, n), hoehe() * 0.7), r = jetzt(BREIT + Math.max(0, n), hoehe() * 0.7), u = jetzt(0, 4);
+    return r.z >= 1 || r.y < 0 || r.y > S.view.H ? null : { l: l.x, r: r.x, m: r.y, unten: u.y };
+  },
   protokoll(an) { return an === undefined ? protokoll : (protokoll = an ? [] : null); },
   nebenDa: () => !!neben && !!akt && akt !== neben, moods: () => { const a = [akt, neben].map((f) => f && f.mood); return S.platz() ? a : a.reverse(); },
   schritt, aktuell: () => akt, scheitel: () => akt ? hoehe() * akt.group.scale.x : 62, zeige, wahl, andere
