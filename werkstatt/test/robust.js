@@ -1,5 +1,5 @@
 // Was eine App aushalten muss: Neuladen mitten in der Partie an einem Gerät, verlorener Grafikspeicher, ein Fehler im Bildtakt, kaputte
-// Einstellungen, tote Leitung zum Vermittler, sparsames Zeichnen. Aufruf: node werkstatt/test/robust.js [partie|grafik|takt|netz] (ohne Angabe alles).
+// Einstellungen, tote Leitung zum Vermittler, sparsames Zeichnen. Aufruf: node werkstatt/test/robust.js [partie|grafik|treiber|stufen|takt|netz] (ohne Angabe alles).
 // PW = Pfad zu playwright. Der Teil netz braucht werkstatt/vendor (siehe README).
 const { chromium } = require(process.env.PW || '/opt/node-tools/node_modules/playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const root = path.resolve(__dirname, '../..'), TYP = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.json': 'application/json', '.woff2': 'font/woff2' };
@@ -34,6 +34,22 @@ const teile = {
     const hell = () => p.evaluate(async () => { const k = window.__crok; for (let i = 0; i < 45; i++) { k.tick(1 / 60); k.render(); } const gl = document.getElementById('gl').getContext('webgl2'), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, a = new Uint8Array(W * H * 4); k.render(); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, a); let s = 0; for (let i = 0; i < a.length; i += 4) s += a[i] + a[i + 1] + a[i + 2]; return s / W / H / 3; });
     const vor = await hell(); await p.evaluate(async () => { const x = document.getElementById('gl').getContext('webgl2').getExtension('WEBGL_lose_context'); x.loseContext(); await new Promise((r) => setTimeout(r, 300)); x.restoreContext(); await new Promise((r) => setTimeout(r, 500)); });
     const nach = await hell(); ok('Bild nach verlorenem Grafikspeicher wie vorher', vor > 10 && Math.abs(vor - nach) < vor * 0.03, vor.toFixed(1) + ' / ' + nach.toFixed(1)); ok('keine Skriptfehler', !p.fehler.length, p.fehler.join()); await c.close();
+  },
+  /* Grafiktreiber, die die Tiefe des Bildes nicht herausgeben oder gar kein geglättetes Bild können: Unschärfe muss trotzdem da sein. */
+  async treiber(b) {
+    for (const [art, tiefe, glatt] of [['', 1, true], ['tiefe', 2, true], ['schwarz', 2, false]]) {
+      const c = await kontext(b), p = await seite(c); await p.click('#mNeu'); await p.click('#mTeil');
+      const z = await p.evaluate((art) => { const k = window.__crok, S = window.__szene, gl = S.renderer.getContext(), o = gl.blitFramebuffer.bind(gl);
+        gl.blitFramebuffer = (...a) => { if (art === 'tiefe') a[8] &= ~gl.DEPTH_BUFFER_BIT; if (art !== 'schwarz' && a[8]) o(...a); }; S.nach.neu();
+        for (let i = 0; i < 10; i++) { k.tick(1 / 60); k.render(); } return { ...S.nach.zustand(), ok: S.nach.ok(), err: gl.getError() }; }, art);
+      ok('Treiber ' + (art || 'heil') + ': Unschärfe und Bild sind da', z.ok && z.tiefe === tiefe && z.glatt === glatt && !z.err, JSON.stringify(z)); ok('keine Skriptfehler', !p.fehler.length, p.fehler.join()); await c.close();
+    }
+  },
+  async stufen(b) {
+    const c = await kontext(b), p = await seite(c), r = await p.evaluate(async () => { const { tempo } = await import('./optik.js'), aus = {};
+      const lauf = (name, sek, f) => { let i = 0, T = 0, n = 0; const t = tempo([0, 1, 2, 3, 4, 5], (x) => { i = x; }, () => true); while (T < sek) { const d = f(i, T, n++); t.miss(d); T += d; } aus[name] = i; }, q = (x) => Math.max(1 / 60, x);
+      lauf('laden', 60, (i, T, n) => T < 10 && n % 3 === 0 ? 0.08 : 1 / 60); lauf('sparen', 120, () => 1 / 30); lauf('langsam', 60, (i) => q([0.027, 0.018, 0.015, 0.012, 0.011, 0.01][i])); lauf('heiss', 300, (i, T) => T > 60 && T < 120 ? q([0.04, 0.03, 0.022, 0.017, 0.016, 0.01][i]) : 1 / 60); return aus; });
+    ok('Bildstufen: nach Laderucklern, Stromsparen und Hitze wieder voll, langsames Gerät eine Stufe tiefer', r.laden === 0 && r.sparen === 0 && r.heiss === 0 && r.langsam === 1, JSON.stringify(r)); await c.close();
   },
   async takt(b) {
     const c = await kontext(b), p = await seite(c, { test: false });

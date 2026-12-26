@@ -2,7 +2,7 @@
    Disc physics and the rules for a shot live in physics.js, the sounds in sound.js. */
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
 import { baueStube, TISCH } from './stube.js';
-import { backofen, nachbild, WIRFT } from './optik.js';
+import { backofen, nachbild, tempo, WIRFT } from './optik.js';
 import { denke, streue, STAERKEN } from './computer.js';
 import * as Ruf from './sprueche.js';
 
@@ -2205,7 +2205,7 @@ function menuBlatt(name) {
   $('mBlaetter').hidden = !name; for (const b of $('mBlaetter').children) { b.hidden = b.dataset.b !== name; b.scrollTop = 0; }
   if (name === 'steine') { steinFuer = 0; zeigeSteine(); }
 }
-click('mNeu', () => menuBlatt('neu')); click('mStein', () => menuBlatt('steine')); click('mMehr', () => menuBlatt('mehr'));
+click('mNeu', () => menuBlatt('neu')); click('mStein', () => menuBlatt('steine')); click('mMehr', () => { bildZeile(); menuBlatt('mehr'); });
 for (const b of document.querySelectorAll('.mZu')) b.addEventListener('click', () => { snd.resume(); snd.ui(); menuBlatt(null); });
 $('mBlaetter').addEventListener('click', (e) => { if (e.target === $('mBlaetter')) menuBlatt(null); });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('mBlaetter').hidden) menuBlatt(null); });
@@ -2428,22 +2428,19 @@ function render() {
   stube.pxH.value = renderer.domElement.height / 2 * cam.projectionMatrix.elements[5];
   nach.zeichne(scene, cam, frameDt, replay ? replay.ms.map((q) => q[1]) : meshes.values(), geteilt ? haelften : null); if (window.__sitz) window.__sitz.eigen.zeichne(); drawFx(frameDt);
 }
-/* A phone that cannot draw sixty pictures a second gets a slightly coarser picture instead of a stuttering one, step by
-   step: fewer pixels, then without lens and ambient occlusion, then the bare picture. Judged on two seconds at a time. */
-const pace = { n: 0, sum: 0, skip: 90, last: 0, back: null, egal: 0 };
-function setDpr(v) { DPR = v; renderer.setPixelRatio(v); layout(); }
+/* Steps for phones that are too slow, best first: [dots per point, effects] (tempo and stufe in optik.js). The lens stays longest, it makes the
+   picture; ambient occlusion costs more and is missed less. */
+function setDpr(v) { if (v === DPR) return; DPR = v; renderer.setPixelRatio(v); layout(); }
+const LEITER = [[2, 3], [1.625, 3], [1.625, 2], [1.25, 2], [1.25, 1], [1.25, 0]].map(([d, q]) => [Math.min(d, DPR), q]).filter(([d, q], i, l) => !i || d !== l[i - 1][0] || q !== l[i - 1][1]);
+const pace = tempo(LEITER, ([d, q]) => { nach.stufe = q; setDpr(d); }, () => G.phase !== 'moving' && !replay);
 function watchPace(raw) {
-  if (raw > 0.25 || (window.__sitz && window.__sitz.eigen.laeuft())) return;      // the page was in the background, or for two seconds there is a second figure to draw
-  if (pace.skip > 0) { pace.skip--; return; }          // the first frames still work out light and shaders
-  pace.n++; pace.sum += raw;
-  if (pace.n < 120) return;
-  const avg = pace.sum / pace.n; pace.n = 0; pace.sum = 0;
-  if (pace.back && avg > pace.last * 0.93) { pace.back(); pace.back = null; pace.egal = avg; return; }      // it did not help: the phone itself holds the pace (saving power), so the good picture stays
-  pace.back = null;
-  if (avg <= Math.max(0.0235, pace.egal * 1.3)) return;      // egal: a pace at which a coarser picture gained nothing; tried again only if it gets clearly worse, as when the phone runs hot
-  const d = DPR, q = nach.stufe; pace.last = avg; pace.skip = 10;
-  if (d > 1.7) setDpr(1.625); else if (q > 0) nach.stufe = q - 1; else if (d > 1.3) setDpr(1.25); else { pace.skip = Infinity; return; }
-  pace.back = () => { nach.stufe = q; setDpr(d); };
+  if (raw > 0.25 || !ofen.fertig() || (window.__sitz && window.__sitz.eigen.laeuft())) return;      // the page was in the background, the light is still being worked out, or for two seconds there is a second figure to draw
+  pace.miss(raw);
+}
+/* One quiet line under „Mehr“: what this phone shows, so that two phones can be compared. */
+function bildZeile() {
+  const t = pace.stand(), z = nach.zustand(), q = nach.ok() ? nach.stufe : -1;
+  $('mBild').textContent = `Grafik: Stufe ${t.von - t.i} von ${t.von}${t.bilder ? ', ' + t.bilder + ' Bilder/s' : ''}, Unschärfe ${q > 1 && z.tiefe ? 'an' : 'aus'} (${[q, z.tiefe, z.glatt ? 4 : 0, DPR.toFixed(2)].join('/')})`;
 }
 /* A step that fails is reported and left out; the next picture comes all the same. (One error used to stop the game for good.) */
 let fehler = 0;
@@ -2467,7 +2464,7 @@ function frame(now) {
    back, the page starts afresh; the match is noted and goes on. */
 let glWeg = false, glT = 0;
 gl.addEventListener('webglcontextlost', () => { glWeg = true; glWarte(); });
-gl.addEventListener('webglcontextrestored', () => { glWeg = false; clearTimeout(glT); setTimeout(() => { nach.neu(); lichtNeu(); shadowFrames = 30; pace.skip = 90; }, 0); });
+gl.addEventListener('webglcontextrestored', () => { glWeg = false; clearTimeout(glT); setTimeout(() => { nach.neu(); lichtNeu(); shadowFrames = 30; pace.neu(); }, 0); });
 function glWarte() {
   clearTimeout(glT);
   glT = setTimeout(() => {
